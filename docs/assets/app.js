@@ -1,10 +1,10 @@
-import { layoutTree } from "./layout.js?v=3";
-import { layoutOutline, outlineHTML } from "./list.js?v=3";
-import { layoutWheel, wheelHTML } from "./wheel.js?v=3";
-import { relationship, sentenceFor } from "./relate.js?v=3";
-import { pravaraFor } from "./vedic.js?v=3";
-import { renderJatagam } from "./chart.js?v=3";
-import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=3";
+import { layoutTree } from "./layout.js?v=4";
+import { layoutOutline, outlineHTML } from "./list.js?v=4";
+import { layoutWheel, wheelHTML } from "./wheel.js?v=4";
+import { relationship, sentenceFor } from "./relate.js?v=4";
+import { pravaraFor } from "./vedic.js?v=4";
+import { renderJatagam } from "./chart.js?v=4";
+import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=4";
 
 const DEFAULTS = {
   site: { title: "Family Tree", subtitle: "", intro: "", footer: "", default_person: "home", repo: "" },
@@ -103,6 +103,8 @@ function initTrees() {
     state.trees = [{
       id: "default",
       label: CFG.site?.title || "Family Tree",
+      title: CFG.site?.title || "Family Tree",
+      subtitle: CFG.site?.subtitle || "",
       folder: "data",
       default: true,
     }];
@@ -110,6 +112,8 @@ function initTrees() {
     state.trees = configured.map((t) => ({
       id: String(t.id),
       label: t.label || t.id,
+      title: t.title || CFG.site?.title || "Family Tree",
+      subtitle: t.subtitle || CFG.site?.subtitle || "",
       folder: (t.folder || `data/trees/${t.id}`).replace(/\/$/, ""),
       default: !!t.default,
       auth: t.auth || null,
@@ -422,9 +426,15 @@ function applyTheme() {
 
 function applyText() {
   const { site, text, narratives } = CFG;
-  document.title = site.title;
-  $("#site-title").textContent = site.title;
-  $("#site-subtitle").textContent = site.subtitle || "";
+  const tree = treeById(state.tree);
+  const treeTitle = DATA?.title || tree?.title || site.title;
+  const treeSubtitle = DATA?.subtitle || tree?.subtitle || site.subtitle || "";
+  const generated = DATA?.generated_at;
+  document.title = treeSubtitle ? `${treeTitle} · ${treeSubtitle}` : treeTitle;
+  $("#site-title").textContent = treeTitle;
+  $("#site-subtitle").textContent = treeSubtitle;
+  $("#site-updated").textContent = generated ? formatUpdated(generated) : "";
+  $("#site-updated").hidden = !generated;
   $("#search").placeholder = text.search_placeholder;
   $("#tab-tree").textContent = text.tree_tab;
   $("#tab-people").textContent = text.people_tab;
@@ -658,6 +668,16 @@ function avatarHTML(person, className = "avatar") {
 
 function clamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));
+}
+
+function formatUpdated(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return `Updated ${d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}`;
+  } catch {
+    return "";
+  }
 }
 
 function defaultFocus() {

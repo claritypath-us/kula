@@ -3,6 +3,8 @@
  "generated_at": "2026-11-08T22:37:35+00:00",
  "source": "Google Sheet",
  "home": "P-1001",
+ "title": "Celestial",
+ "subtitle": "Sample family tree",
  "counts": {
   "people": 81,
   "hidden_living": 0,
