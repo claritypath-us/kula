@@ -38,9 +38,10 @@ gitignored).
 - Frontend is ES modules in `docs/assets/`, no build step. Modules are pure
   string/DOM-free where possible so they can be tested in Node via
   `data:` URL imports: `node --test scripts/test_frontend.mjs`.
-- The **Wheel** view (`docs/assets/wheel.js`) is a radial, sunburst-like
-  descendant chart rooted on the focus person. It reuses the list view's
-  pill styling and supports zoom, pan, rotate, click-to-re-root, parent/up
+- The **Wheel** view (`docs/assets/wheel.js`) is a true SVG sunburst rooted
+  on the focus person. It renders filled arc segments, places female spouses
+  above the focus and male spouses below, shows children in the next outer
+  ring, and supports zoom, pan, rotate, click-to-re-root, parent/up
   navigation, a top-ancestor shortcut, and a paternal/maternal Vedic lineage
   trace with a dashed spine and ॐ markers.
 
@@ -108,7 +109,7 @@ gitignored).
 
 ```bash
 .venv/bin/python -m scripts.panchang validate
-.venv/bin/python -m unittest scripts.test_panchang scripts.test_horoscope
+.venv/bin/python -m unittest scripts.test_panchang scripts.test_horoscope scripts.test_import_gedcom
 node --test scripts/test_frontend.mjs
 ```
 

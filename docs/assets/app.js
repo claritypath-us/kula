@@ -1,10 +1,10 @@
-import { layoutTree } from "./layout.js?v=4";
-import { layoutOutline, outlineHTML } from "./list.js?v=4";
-import { layoutWheel, wheelHTML } from "./wheel.js?v=4";
-import { relationship, sentenceFor } from "./relate.js?v=4";
-import { pravaraFor } from "./vedic.js?v=4";
-import { renderJatagam } from "./chart.js?v=4";
-import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=4";
+import { layoutTree } from "./layout.js?v=5";
+import { layoutOutline, outlineHTML } from "./list.js?v=5";
+import { layoutWheel, wheelHTML } from "./wheel.js?v=5";
+import { relationship, sentenceFor } from "./relate.js?v=5";
+import { pravaraFor } from "./vedic.js?v=5";
+import { renderJatagam } from "./chart.js?v=5";
+import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=5";
 
 const DEFAULTS = {
   site: { title: "Family Tree", subtitle: "", intro: "", footer: "", default_person: "home", repo: "" },
@@ -822,7 +822,7 @@ function wheelOptions() {
   const dark = CFG.theme.mode === "dark" || (CFG.theme.mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
   return {
     maxGenerations: CFG.layout.generations_down ?? 5,
-    ringStep: 160,
+    ringWidth: 70,
     mode: dark ? "dark" : "light",
     lineage: state.lineage,
   };
@@ -841,16 +841,14 @@ function centerWheel(L) {
   const fitK = Math.min((usableW - pad * 2) / L.width, (vh - pad * 2) / L.height);
   state.k = clamp(fitK, 0.35, 1.2);
   state.rotate = 0;
-  state.x = usableW / 2 - L.centerX * state.k;
-  state.y = vh / 2 - L.centerY * state.k;
+  state.x = usableW / 2;
+  state.y = vh / 2;
   applyWheelTransform();
 }
 
 function applyWheelTransform() {
-  const cx = state.layout?.centerX ?? 0;
-  const cy = state.layout?.centerY ?? 0;
   $("#wheel-canvas").style.transform =
-    `translate(${state.x}px, ${state.y}px) translate(${cx}px, ${cy}px) rotate(${state.rotate}deg) scale(${state.k}) translate(${-cx}px, ${-cy}px)`;
+    `translate(${state.x}px, ${state.y}px) rotate(${state.rotate}deg) scale(${state.k})`;
 }
 
 function renderListStage(focusId, { preserveScroll = false } = {}) {
@@ -1205,9 +1203,9 @@ function markSelectedCards() {
       && (row.dataset.person === state.selected || row.dataset.family === state.selected);
     row.classList.toggle("selected", on);
   }
-  for (const pill of $$(".wheel-pill")) {
-    pill.classList.toggle("selected", pill.dataset.card === state.selected);
-    pill.classList.toggle("me", pill.dataset.card === state.meId);
+  for (const arc of $$(".wheel-arc")) {
+    arc.classList.toggle("selected", arc.dataset.card === state.selected);
+    arc.classList.toggle("me", arc.dataset.card === state.meId);
   }
 }
 
@@ -2030,9 +2028,9 @@ function bindEvents() {
 
   $("#wheel-canvas").addEventListener("click", (e) => {
     if (dragMoved) return;
-    const pill = e.target.closest("[data-card]");
-    if (pill) {
-      const id = pill.dataset.card;
+    const arc = e.target.closest("[data-card]");
+    if (arc) {
+      const id = arc.dataset.card;
       if (id && IDX.people[id]) {
         if (e.shiftKey || e.metaKey || e.ctrlKey) {
           selectPerson(id);
@@ -2274,7 +2272,7 @@ function setMe(id) {
   refreshMeChip();
   markSelectedCards();
   $$(".card").forEach((c) => c.classList.toggle("me", c.dataset.card === id));
-  $$(".wheel-pill").forEach((p) => p.classList.toggle("me", p.dataset.card === id));
+  $$(".wheel-arc").forEach((p) => p.classList.toggle("me", p.dataset.card === id));
 }
 
 boot().catch((err) => {

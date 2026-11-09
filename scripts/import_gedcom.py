@@ -453,7 +453,60 @@ def build_families(
                 fam["children"].append(person["id"])
             person["parent_family"] = fam_id
 
+    # Atomic-family inference: when two people are married, treat every child
+    # of either partner as a child of both. This matches how the sheet is
+    # currently authored (one child listed per parent) and keeps the UI simple.
+    infer_atomic_families(families, people_by_id)
+
     return families
+
+
+def infer_atomic_families(families: list[dict[str, Any]], people_by_id: dict[str, Any]):
+    """Merge children across married partners.
+
+    For every union with both a father and a mother, collect all children that
+    either partner already has in any family and add them to that union. If a
+    child had no parent family (or only a single-parent family), promote the
+    two-parent union to their primary parent_family.
+    """
+    # parent_id -> set of children ids across all families
+    children_of: dict[str, set[str]] = {}
+    for fam in families:
+        for parent_id in (fam.get("father"), fam.get("mother")):
+            if not parent_id:
+                continue
+            children_of.setdefault(parent_id, set()).update(fam.get("children", []))
+
+    def parents_count(fam_id: str) -> int:
+        fam = next((f for f in families if f["id"] == fam_id), None)
+        if not fam:
+            return 0
+        return sum(1 for p in (fam.get("father"), fam.get("mother")) if p)
+
+    for fam in families:
+        father = fam.get("father")
+        mother = fam.get("mother")
+        if not father or not mother:
+            continue
+        inferred = set()
+        inferred.update(children_of.get(father, set()))
+        inferred.update(children_of.get(mother, set()))
+        for child_id in inferred:
+            if child_id not in fam["children"]:
+                fam["children"].append(child_id)
+            child = people_by_id.get(child_id)
+            if not child:
+                continue
+            current = child.get("parent_family")
+            if not current or parents_count(current) < 2:
+                child["parent_family"] = fam["id"]
+
+    # Refresh children_of in case any child gained a two-parent family.
+    for fam in families:
+        for parent_id in (fam.get("father"), fam.get("mother")):
+            if not parent_id:
+                continue
+            children_of.setdefault(parent_id, set()).update(fam.get("children", []))
 
 
 def build_graph(people_by_id: dict[str, Any], families: list[dict[str, Any]]) -> dict[str, Any]:

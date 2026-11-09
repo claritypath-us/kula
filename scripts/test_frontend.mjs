@@ -680,43 +680,44 @@ test("people with Vedic roots and Jatakam charts get marker icons", () => {
 // ---------- Wheel view ----------
 
 test("wheel layout places the focus at the centre and descendants outward", () => {
-  const L = layoutWheel(index, focus, { maxGenerations: 4, ringStep: 160, mode: "light" });
+  const L = layoutWheel(index, focus, { maxGenerations: 4, ringWidth: 70, mode: "light" });
   assert.ok(L, "wheel layout should be produced");
   assert.equal(L.focusId, focus);
 
   const focusNode = L.nodes.find((n) => n.id === focus);
   assert.ok(focusNode, "focus must be a node");
   assert.equal(focusNode.generation, 0);
-  assert.equal(focusNode.radius, 0);
+  assert.equal(focusNode.innerRadius, 0);
+  assert.ok(focusNode.outerRadius > 0, "focus should have an outer radius");
   assert.equal(Math.round(focusNode.x), 0);
   assert.equal(Math.round(focusNode.y), 0);
 
   for (const n of L.nodes) {
     assert.ok(Number.isFinite(n.x) && Number.isFinite(n.y), `${n.id} has a bad position`);
-    assert.ok(n.radius >= 0, `${n.id} has a negative radius`);
+    assert.ok(n.outerRadius >= n.innerRadius, `${n.id} has an invalid annulus`);
     assert.ok(n.generation >= 0, `${n.id} has a negative generation`);
   }
 
-  // Descendants are further out than their ancestors.
-  for (const link of L.links) {
-    if (link.kind === "to-person") {
-      assert.ok(link.to.radius > link.from.radius,
-        `child ${link.to.id} should be further out than union ${link.from.id}`);
-    }
+  // Children sit in a ring outside their parent's partner.
+  const child = L.nodes.find((n) => n.generation === 1 && !n.isPartner);
+  const partner = L.nodes.find((n) => n.generation === 0 && n.isPartner);
+  if (child && partner) {
+    assert.ok(child.outerRadius > partner.outerRadius,
+      "children should be further out than their parent's partner");
   }
 });
 
 test("wheel layout keeps every visible person unique", () => {
-  const L = layoutWheel(index, focus, { maxGenerations: 5, ringStep: 160, mode: "light" });
+  const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
   const ids = L.nodes.map((n) => n.id);
   assert.equal(new Set(ids).size, ids.length, "wheel has duplicate person nodes");
 });
 
-test("wheel HTML renders pill-shaped nodes with gender icons and lineage badges", () => {
-  const L = layoutWheel(index, focus, { maxGenerations: 4, ringStep: 160, mode: "light" });
+test("wheel HTML renders sunburst arcs and names", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 4, ringWidth: 70, mode: "light" });
   const html = wheelHTML(L);
-  assert.ok(html.includes("wheel-pill"), "each person should render as a wheel pill");
-  assert.ok(html.includes("wheel-gender"), "pills should carry gender icons");
+  assert.ok(html.includes("wheel-sunburst"), "wheel should render as an SVG sunburst");
+  assert.ok(html.includes("wheel-arc"), "each person should render as an arc");
   assert.ok(html.includes("Venkiteswara Iyer"), "the focus name should be rendered");
 });
 

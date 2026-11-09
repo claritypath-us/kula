@@ -1,9 +1,8 @@
 // Radial "wheel" layout for the family tree.
 //
 // This module is pure: it touches no DOM and can be tested outside the browser.
-// It builds a descendant hierarchy from a focus person, allocates angular
-// sectors like a sunburst, and returns node positions plus curved links.
-// Rendering uses the site's existing pill HTML / CSS from list.js.
+// It builds a descendant hierarchy from a focus person, computes a sunburst
+// partition (filled arc segments), and returns SVG-ready geometry.
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -49,30 +48,31 @@ function marksHTML(person) {
   const marks = vedicMarks(person);
   if (!marks.hasRoots && !marks.hasChart) return "";
   const om = marks.hasRoots
-    ? `<span class="outline-mark vedic" title="Vedic roots${marks.gotra ? `: ${esc(marks.gotra)}` : ""}" aria-hidden="true">ॐ</span>`
+    ? `<tspan class="wheel-vedic" dx="0.2em">ॐ</tspan>`
     : "";
   const chart = marks.hasChart
-    ? `<span class="outline-mark jatakam" title="Jatakam available" aria-hidden="true">☉</span>`
+    ? `<tspan class="wheel-chart" dx="0.2em">☉</tspan>`
     : "";
   return om + chart;
 }
 
-// Build the radial tree. People are visible pills; unions are internal nodes
-// that determine branch colour and angular grouping.
+// Build the radial tree. People become sunburst arcs; unions are internal nodes
+// that determine angular grouping. We do not recurse into partners' other
+// unions, keeping the wheel rooted on the focus branch.
 //
-// Visual rings are based on union-depth from the focus:
+// Visual rings (people only):
 //   focus person        -> ring 0
-//   focus's unions      -> ring 1 (hidden connectors)
-//   partners + children -> ring 2
-//   their unions        -> ring 3
-//   their partners/kids -> ring 4
+//   focus's partners    -> ring 1
+//   focus's children    -> ring 2
+//   grandchildren's partners -> ring 3
+//   grandchildren       -> ring 4
 function buildTree(index, focusId, maxGen) {
   const people = index.people;
   const families = index.families;
   const seen = new Set();
   let maxDepth = 0;
 
-  function makePersonNode(id, parentUnion, generation, unionDepth, isPartner) {
+  function makePersonNode(id, parentUnion, generation, isPartner) {
     const p = people[id];
     if (!p) return null;
     return {
@@ -81,27 +81,23 @@ function buildTree(index, focusId, maxGen) {
       person: p,
       parentUnion,
       generation,
-      unionDepth,
       isPartner: Boolean(isPartner),
       children: [],
     };
   }
 
-  function makeUnionNode(fam, parentPerson, unionDepth) {
+  function makeUnionNode(fam, parentPerson) {
     return {
       id: fam.id,
       type: "union",
       family: fam,
       parentPerson,
-      unionDepth,
       generation: parentPerson.generation,
       children: [],
     };
   }
 
   function visitPerson(pNode, depth) {
-    // The person was already added to `seen` when it was created; do not bail
-    // out here or the root/child would be skipped before its unions are built.
     maxDepth = Math.max(maxDepth, depth);
     if (pNode.generation >= maxGen) return;
 
@@ -109,7 +105,7 @@ function buildTree(index, focusId, maxGen) {
     for (const fid of person.families || []) {
       const fam = families[fid];
       if (!fam) continue;
-      const uNode = makeUnionNode(fam, pNode, pNode.unionDepth + 1);
+      const uNode = makeUnionNode(fam, pNode);
       pNode.children.push(uNode);
       visitUnion(uNode, depth + 1);
     }
@@ -122,14 +118,11 @@ function buildTree(index, focusId, maxGen) {
     const parentId = parent?.id;
     const partnerId = partnerOf(fam, parentId);
 
-    // Partner first, then children, so the union reads naturally clockwise.
     if (partnerId && people[partnerId] && !seen.has(partnerId)) {
-      const partnerNode = makePersonNode(partnerId, uNode, uNode.generation, uNode.unionDepth, true);
+      const partnerNode = makePersonNode(partnerId, uNode, uNode.generation, true);
       if (partnerNode) {
         seen.add(partnerId);
         uNode.children.push(partnerNode);
-        // Partners are rendered but we do not recurse into their other unions,
-        // keeping the wheel rooted on the focus branch.
       }
     }
 
@@ -140,7 +133,7 @@ function buildTree(index, focusId, maxGen) {
         || String(a).localeCompare(String(b)));
 
     for (const cid of kidIds) {
-      const cNode = makePersonNode(cid, uNode, uNode.generation + 1, uNode.unionDepth, false);
+      const cNode = makePersonNode(cid, uNode, uNode.generation + 1, false);
       if (cNode) {
         seen.add(cid);
         uNode.children.push(cNode);
@@ -149,13 +142,14 @@ function buildTree(index, focusId, maxGen) {
     }
   }
 
-  const root = makePersonNode(focusId, null, 0, 0, false);
+  const root = makePersonNode(focusId, null, 0, false);
   if (!root) return null;
   seen.add(focusId);
   visitPerson(root, 0);
   return { root, maxDepth };
 }
 
+// Number of visible people in the subtree rooted at node (including node).
 function subtreeSize(node) {
   if (node._size != null) return node._size;
   let size = node.type === "person" ? 1 : 0;
@@ -164,40 +158,183 @@ function subtreeSize(node) {
   return size;
 }
 
-function assignAngles(node, startAngle, endAngle, ringStep) {
-  node.startAngle = startAngle;
-  node.endAngle = endAngle;
-  node.angle = (startAngle + endAngle) / 2;
-
-  // Focus (ring 0) -> unions (ring 1) -> people (ring 2) -> unions (ring 3) ...
-  const ring = node.type === "person" ? node.unionDepth * 2 : node.unionDepth * 2 - 1;
-  node.radius = ring * (ringStep / 2);
-
-  if (!node.children.length) return;
-
-  const total = node.children.reduce((sum, c) => sum + Math.max(subtreeSize(c), 1), 0);
-  let cursor = startAngle;
-  const span = endAngle - startAngle;
-
-  for (const child of node.children) {
-    const childSpan = (Math.max(subtreeSize(child), 1) / total) * span;
-    assignAngles(child, cursor, cursor + childSpan, ringStep);
-    cursor += childSpan;
-  }
-}
-
-function polarToCartesian(radius, angle) {
+function polar(radius, angle) {
+  // angle 0 = top (12 o'clock), increasing clockwise.
   return {
-    x: radius * Math.cos(angle - Math.PI / 2),
-    y: radius * Math.sin(angle - Math.PI / 2),
+    x: radius * Math.sin(angle),
+    y: -radius * Math.cos(angle),
   };
 }
 
-// Material Design-ish palette. Each top-level union branch gets a distinct
-// hue ordered from warm centre outward toward cool teals/blues. Deeper
-// generations lighten so the wheel reads from saturated inside to lighter
-// outside. Colours are emitted as CSS hsl() strings so dark-mode media queries
-// can recede them consistently.
+function normalizeAngle(a) {
+  while (a < 0) a += Math.PI * 2;
+  while (a >= Math.PI * 2) a -= Math.PI * 2;
+  return a;
+}
+
+function midAngle(a0, a1) {
+  // Handle wrap-around across 0/2π.
+  if (a1 < a0) a1 += Math.PI * 2;
+  let m = (a0 + a1) / 2;
+  return normalizeAngle(m);
+}
+
+function span(a0, a1) {
+  if (a1 < a0) a1 += Math.PI * 2;
+  return a1 - a0;
+}
+
+// Assign angular sectors and radii for a sunburst where partners sit one ring
+// outside their spouse and children one ring outside the couple.
+//
+// For the focus, female partners are placed in the upper half of the wheel
+// (toward 12 o'clock) and male partners in the lower half (toward 6 o'clock).
+// For descendants, unions are allocated proportionally within the parent's
+// sector and the partner sits at the inner edge of that union sector.
+function assignSunburst(node, startAngle, endAngle, ringWidth) {
+  node.startAngle = startAngle;
+  node.endAngle = endAngle;
+  node.angle = midAngle(startAngle, endAngle);
+
+  if (node.type === "person") {
+    if (node.isPartner) {
+      // Partners sit one ring outside the spouse.
+      const spouseRing = node.parentUnion?.parentPerson?.ring ?? 0;
+      node.ring = spouseRing + 1;
+    } else if (node.generation === 0) {
+      node.ring = 0;
+    } else {
+      // A (non-partner) child sits one ring outside the parent's union.
+      node.ring = ((node.generation - 1) * 2) + 2;
+    }
+  } else {
+    // Unions are not rendered; they sit between parent and children.
+    node.ring = null;
+  }
+
+  if (node.ring != null) {
+    node.innerRadius = node.ring * ringWidth;
+    node.outerRadius = (node.ring + 1) * ringWidth;
+    if (node.generation === 0 && !node.isPartner) {
+      node.x = 0;
+      node.y = 0;
+    } else {
+      const mid = polar((node.innerRadius + node.outerRadius) / 2, node.angle);
+      node.x = mid.x;
+      node.y = mid.y;
+    }
+  }
+
+  if (!node.children.length) return;
+
+  if (node.type === "person") {
+    // node.children are unions. Allocate their angular spans proportionally.
+    const unions = node.children.filter((c) => c.type === "union");
+    if (!unions.length) return;
+
+    const total = unions.reduce((sum, u) => sum + Math.max(subtreeSize(u), 1), 0);
+    const fullSpan = span(startAngle, endAngle);
+
+    if (node.generation === 0 && !node.isPartner) {
+      // Focus: split partners by gender into upper/lower halves.
+      const females = unions.filter((u) => {
+        const partnerId = partnerOf(u.family, node.id);
+        return peopleByIdInTree?.[partnerId]?.gender === "F";
+      });
+      const males = unions.filter((u) => !females.includes(u));
+
+      const femaleSize = Math.max(females.reduce((s, u) => s + subtreeSize(u), 0), 1);
+      const maleSize = Math.max(males.reduce((s, u) => s + subtreeSize(u), 0), 1);
+      const totalSize = femaleSize + maleSize;
+
+      // Upper half = -π/2 to π/2 in our angle convention (0 at top, clockwise).
+      // Actually with our convention: top = 0, right = π/2, bottom = π, left = 3π/2.
+      // Upper visual half is angles [-π/2, π/2] which maps to [3π/2, 2π] ∪ [0, π/2].
+      let cursor = normalizeAngle(-Math.PI / 2);
+      const femaleSpan = (femaleSize / totalSize) * Math.PI;
+      for (const u of females) {
+        const s = (subtreeSize(u) / femaleSize) * femaleSpan;
+        assignSunburst(u, cursor, normalizeAngle(cursor + s), ringWidth);
+        cursor = normalizeAngle(cursor + s);
+      }
+      cursor = normalizeAngle(Math.PI / 2);
+      const maleSpan = (maleSize / totalSize) * Math.PI;
+      for (const u of males) {
+        const s = (subtreeSize(u) / maleSize) * maleSpan;
+        assignSunburst(u, cursor, normalizeAngle(cursor + s), ringWidth);
+        cursor = normalizeAngle(cursor + s);
+      }
+    } else {
+      let cursor = startAngle;
+      for (const u of unions) {
+        const s = (Math.max(subtreeSize(u), 1) / total) * fullSpan;
+        assignSunburst(u, cursor, normalizeAngle(cursor + s), ringWidth);
+        cursor = normalizeAngle(cursor + s);
+      }
+    }
+  } else {
+    // node is a union. Its children are [partner, child1, child2, ...].
+    // The partner occupies the full union sector at the inner couple ring.
+    // Children divide the sector at the outer child ring.
+    const partner = node.children.find((c) => c.type === "person" && c.isPartner);
+    const children = node.children.filter((c) => c.type === "person" && !c.isPartner);
+
+    if (partner) {
+      assignSunburst(partner, startAngle, endAngle, ringWidth);
+    }
+
+    if (children.length) {
+      const total = children.reduce((sum, c) => sum + Math.max(subtreeSize(c), 1), 0);
+      const fullSpan = span(startAngle, endAngle);
+      let cursor = startAngle;
+      for (const c of children) {
+        const s = (Math.max(subtreeSize(c), 1) / total) * fullSpan;
+        assignSunburst(c, cursor, normalizeAngle(cursor + s), ringWidth);
+        cursor = normalizeAngle(cursor + s);
+      }
+    }
+  }
+}
+
+// SVG path for an annular sector.
+function arcPath(innerRadius, outerRadius, startAngle, endAngle) {
+  if (innerRadius < 0) innerRadius = 0;
+  const s = span(startAngle, endAngle);
+  if (s <= 0) return "";
+  // Normalize so the arc always goes forward from start to end.
+  if (endAngle < startAngle) endAngle += Math.PI * 2;
+  const p0 = polar(innerRadius, startAngle);
+  const p1 = polar(innerRadius, endAngle);
+  const p2 = polar(outerRadius, endAngle);
+  const p3 = polar(outerRadius, startAngle);
+  const largeArc = s > Math.PI ? 1 : 0;
+  return `M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} ` +
+    `A ${innerRadius.toFixed(2)} ${innerRadius.toFixed(2)} 0 ${largeArc} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} ` +
+    `L ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} ` +
+    `A ${outerRadius.toFixed(2)} ${outerRadius.toFixed(2)} 0 ${largeArc} 0 ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} Z`;
+}
+
+// SVG path for a text baseline along the mid-radius of an arc.
+function textArcPath(innerRadius, outerRadius, startAngle, endAngle, id) {
+  const r = (innerRadius + outerRadius) / 2;
+  const s = span(startAngle, endAngle);
+  if (s <= 0) return "";
+  if (endAngle < startAngle) endAngle += Math.PI * 2;
+  const p0 = polar(r, startAngle);
+  const p1 = polar(r, endAngle);
+  const largeArc = s > Math.PI ? 1 : 0;
+  return `<path id="${id}" d="M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${largeArc} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}" fill="none"/>`;
+}
+
+function textFits(innerRadius, outerRadius, startAngle, endAngle, textLength) {
+  const r = (innerRadius + outerRadius) / 2;
+  const s = span(startAngle, endAngle);
+  const arcLen = r * s;
+  return arcLen > textLength * 8; // rough estimate: ~8px per char
+}
+
+// Material Design-ish palette. Each top-level branch gets a distinct hue
+// ordered from warm centre toward cool teals/blues. Deeper generations lighten.
 const BRANCH_HUES = [45, 85, 125, 165, 195, 230, 265, 300, 25, 105, 145, 185];
 
 function branchColor(branchIndex, generation, mode = "light") {
@@ -232,9 +369,11 @@ function rootLabel(mode) {
   return "Ancestor";
 }
 
-function flattenVisible(node, out = []) {
+let peopleByIdInTree = null;
+
+function flattenPeople(node, out = []) {
   if (node.type === "person") out.push(node);
-  for (const c of node.children) flattenVisible(c, out);
+  for (const c of node.children) flattenPeople(c, out);
   return out;
 }
 
@@ -242,7 +381,7 @@ export function layoutWheel(index, focusId, options = {}) {
   if (!index?.people?.[focusId]) return null;
 
   const maxGen = options.maxGenerations ?? 5;
-  const ringStep = options.ringStep ?? 160;
+  const ringWidth = options.ringWidth ?? 70;
   const mode = options.mode === "dark" ? "dark" : "light";
   const lineageMode = ["paternal", "maternal", "both"].includes(options.lineage) ? options.lineage : null;
 
@@ -255,22 +394,21 @@ export function layoutWheel(index, focusId, options = {}) {
   const built = buildTree(index, focusId, maxGen);
   if (!built) return null;
   const { root } = built;
+
+  peopleByIdInTree = index.people;
   subtreeSize(root);
-  assignAngles(root, 0, Math.PI * 2, ringStep);
+  assignSunburst(root, 0, Math.PI * 2, ringWidth);
 
   // Assign branch colours. Top-level unions under the focus get distinct hues.
   const branchMap = new Map();
   let branchCounter = 0;
-  root.children.forEach((union) => {
-    branchMap.set(union.id, branchCounter++);
-  });
+  root.children.forEach((union) => branchMap.set(union.id, branchCounter++));
 
   function resolveBranch(node) {
     if (node.type === "union") {
       const parentBranch = node.parentUnion ? node.parentUnion.branch : branchMap.get(node.id);
       node.branch = parentBranch ?? branchMap.get(node.id) ?? 0;
     } else {
-      // Person inherits branch from the union it belongs to.
       node.branch = node.parentUnion ? node.parentUnion.branch : 0;
     }
     node.branchColor = branchColor(node.branch, node.generation, mode);
@@ -278,15 +416,12 @@ export function layoutWheel(index, focusId, options = {}) {
   }
   resolveBranch(root);
 
-  const visible = flattenVisible(root);
-  const nodeById = new Map(visible.map((n) => [n.id, n]));
+  const visible = flattenPeople(root);
 
-  // Build Vedic lineage spines. Paternal and maternal can be shown separately
-  // or together; each gets its own inward angle and colour so they do not
-  // overlap.
+  // Build Vedic lineage spines inward from the focus.
   const LINEAGE_CONFIG = {
-    paternal: { angle: 0, color: mode === "dark" ? "hsl(40 78% 58%)" : "hsl(40 90% 45%)", label: "Patriarch" },
-    maternal: { angle: -0.55, color: mode === "dark" ? "hsl(330 65% 62%)" : "hsl(330 80% 50%)", label: "Matriarch" },
+    paternal: { angle: -0.2, color: mode === "dark" ? "hsl(40 78% 58%)" : "hsl(40 90% 45%)", label: "Patriarch" },
+    maternal: { angle: 0.2, color: mode === "dark" ? "hsl(330 65% 62%)" : "hsl(330 80% 50%)", label: "Matriarch" },
   };
 
   const activeLineages = lineageMode === "both"
@@ -302,7 +437,7 @@ export function layoutWheel(index, focusId, options = {}) {
 
     const nodes = [];
     path.forEach((id, idx) => {
-      if (idx === 0) return; // focus is already rendered at centre
+      if (idx === 0) return;
       const person = index.people[id];
       const node = {
         id,
@@ -312,8 +447,8 @@ export function layoutWheel(index, focusId, options = {}) {
         lineage: modeKey,
         isLineageRoot: idx === path.length - 1,
       };
-      const radius = idx * ringStep * 0.72;
-      const pos = polarToCartesian(radius, cfg.angle);
+      const radius = idx * ringWidth * 0.72;
+      const pos = polar(radius, cfg.angle);
       node.x = pos.x;
       node.y = pos.y;
       node.radius = radius;
@@ -324,7 +459,7 @@ export function layoutWheel(index, focusId, options = {}) {
 
     if (nodes.length) {
       lineageNodes.push(...nodes);
-      let prev = { x: 0, y: 0 }; // focus
+      let prev = { x: 0, y: 0 };
       for (const node of nodes) {
         lineageLinks.push({
           from: prev, to: node, x1: prev.x, y1: prev.y, x2: node.x, y2: node.y, kind: `lineage-${modeKey}`,
@@ -335,40 +470,8 @@ export function layoutWheel(index, focusId, options = {}) {
   }
 
   const allNodes = [...visible, ...lineageNodes];
-  const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
-  for (const n of allNodes) {
-    if (n.x == null || n.y == null) {
-      const pos = polarToCartesian(n.radius, n.angle);
-      n.x = pos.x;
-      n.y = pos.y;
-    }
-    const pad = 70; // rough pill radius for bounds
-    bounds.minX = Math.min(bounds.minX, n.x - pad);
-    bounds.maxX = Math.max(bounds.maxX, n.x + pad);
-    bounds.minY = Math.min(bounds.minY, n.y - pad);
-    bounds.maxY = Math.max(bounds.maxY, n.y + pad);
-  }
-
-  const links = [];
-  function addDescendantLinks(node) {
-    if (node.type === "person") {
-      for (const u of node.children) {
-        if (u.type !== "union") continue;
-        const uPos = polarToCartesian(u.radius, u.angle);
-        links.push({ from: node, to: u, x1: node.x, y1: node.y, x2: uPos.x, y2: uPos.y, kind: "to-union" });
-        for (const c of u.children) {
-          if (c.type === "person") {
-            links.push({ from: u, to: c, x1: uPos.x, y1: uPos.y, x2: c.x, y2: c.y, kind: "to-person" });
-            addDescendantLinks(c);
-          }
-        }
-      }
-    }
-  }
-  addDescendantLinks(root);
-
-  const width = bounds.maxX - bounds.minX;
-  const height = bounds.maxY - bounds.minY;
+  const maxR = visible.reduce((m, n) => Math.max(m, n.outerRadius || 0), 0);
+  const boundsR = Math.max(maxR, lineageNodes.reduce((m, n) => Math.max(m, n.radius + ringWidth), 0));
 
   return {
     focusId,
@@ -377,87 +480,97 @@ export function layoutWheel(index, focusId, options = {}) {
     nodes: visible,
     lineageNodes,
     allNodes,
-    links,
     lineageLinks,
     lineageMode,
-    width,
-    height,
-    centerX: (bounds.minX + bounds.maxX) / 2,
-    centerY: (bounds.minY + bounds.maxY) / 2,
+    ringWidth,
     maxGeneration: visible.reduce((m, n) => Math.max(m, n.generation), 0),
+    centerX: 0,
+    centerY: 0,
+    width: boundsR * 2,
+    height: boundsR * 2,
   };
 }
 
-// HTML renderer for a wheel node. Uses the same pill shape and typography as
-// the list view so the wheel feels like a circular list.
-export function wheelNodeHTML(node, options = {}) {
-  if (node.type !== "person") return "";
+function wheelArcHTML(node, index) {
+  if (node.type !== "person" || node.ring == null) return "";
   const p = node.person;
-  const isFocus = node.generation === 0 && !node.lineage;
-  const isLineage = Boolean(node.lineage);
-  const isLineageRoot = Boolean(node.isLineageRoot);
   const g = genderInfo(p);
   const years = yearsText(p);
   const marks = marksHTML(p);
-  const cls = ["wheel-pill"];
+  const isFocus = node.generation === 0 && !node.isPartner;
+  const cls = ["wheel-arc"];
   if (isFocus) cls.push("is-focus");
   if (p.hidden) cls.push("is-living");
-  if (isLineage) {
-    cls.push("is-lineage");
-    cls.push(`is-lineage-${node.lineage}`);
+
+  const label = [displayName(p), years].filter(Boolean).join(" · ");
+  const pathId = `wheel-arc-path-${index}`;
+  const textPathId = `wheel-text-path-${index}`;
+
+  let shape;
+  let textPath;
+  if (isFocus) {
+    // The focus is a full central circle, not an annular sector.
+    const r = node.outerRadius;
+    shape = `<circle cx="0" cy="0" r="${r.toFixed(2)}" fill="${node.branchColor}" stroke="none"/>`;
+    textPath = `<path id="${textPathId}" d="M ${(-r * 0.55).toFixed(2)} 0 A ${(r * 0.55).toFixed(2)} ${(r * 0.55).toFixed(2)} 0 1 1 ${(r * 0.55).toFixed(2)} 0" fill="none"/>`;
+  } else {
+    shape = `<path id="${pathId}" d="${arcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle)}" fill="${node.branchColor}" stroke="none"/>`;
+    textPath = textArcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle, textPathId);
   }
-  if (isLineageRoot) cls.push("is-lineage-root");
 
-  const label = [displayName(p), g.label, years].filter(Boolean).join(", ");
-  const style = `--wheel-tone:${node.branchColor};left:${node.x.toFixed(2)}px;top:${node.y.toFixed(2)}px;`;
-
-  const rootBadge = isLineageRoot
-    ? `<span class="wheel-root-label">${esc(rootLabel(node.lineage))}</span>`
+  const showText = isFocus || textFits(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle, label.length);
+  const text = showText
+    ? `<text class="wheel-arc-text ${g.cls}" aria-hidden="true"><textPath href="#${textPathId}" startOffset="50%" text-anchor="middle">${esc(label)}${marks}</textPath></text>`
     : "";
 
-  return `<button type="button" class="${cls.join(" ")}" data-card="${esc(p.id)}"
-    style="${style}" aria-label="${esc(label)}">
-    <span class="wheel-dot" aria-hidden="true"></span>
-    <span class="wheel-gender ${g.cls}" title="${esc(g.label)}" aria-hidden="true">${g.icon}</span>
-    <span class="wheel-id" aria-hidden="true">${esc(p.id)}</span>
-    <span class="wheel-name">${esc(displayName(p))}</span>
-    ${years ? `<span class="wheel-years">${esc(years)}</span>` : ""}
-    ${marks}
-    ${rootBadge}
-  </button>`;
+  return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(label)}">
+    ${shape}
+    ${textPath}
+    ${text}
+  </g>`;
 }
 
-function pathForLink(l) {
-  if (l.kind === "to-union" || l.kind.startsWith("lineage-")) {
-    return `M${l.x1.toFixed(2)} ${l.y1.toFixed(2)} L${l.x2.toFixed(2)} ${l.y2.toFixed(2)}`;
-  }
-  const mx = (l.x1 + l.x2) / 2;
-  const my = (l.y1 + l.y2) / 2;
-  return `M${l.x1.toFixed(2)} ${l.y1.toFixed(2)} Q${mx.toFixed(2)} ${my.toFixed(2)} ${l.x2.toFixed(2)} ${l.y2.toFixed(2)}`;
+function lineageNodeHTML(node, index) {
+  if (node.type !== "person" || !node.lineage) return "";
+  const p = node.person;
+  const isLineageRoot = Boolean(node.isLineageRoot);
+  const r = 14;
+  const d = arcPath(node.radius - r, node.radius + r, node.angle - 0.15, node.angle + 0.15);
+  const cls = ["wheel-arc", "is-lineage", `is-lineage-${node.lineage}`];
+  if (isLineageRoot) cls.push("is-lineage-root");
+  const label = [displayName(p), isLineageRoot ? rootLabel(node.lineage) : ""].filter(Boolean).join(" · ");
+  return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(label)}">
+    <path d="${d}" fill="${node.branchColor}" stroke="none"/>
+    <text class="wheel-arc-text" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle">${esc(displayName(p))}${isLineageRoot ? ` · ${esc(rootLabel(node.lineage))}` : ""}</text>
+  </g>`;
 }
 
-export function wheelLinksSVG(layout) {
+function wheelLinksSVG(layout) {
   const paths = [];
-  if (layout.links.length) {
-    let d = "";
-    for (const l of layout.links) d += pathForLink(l) + " ";
-    paths.push(`<path d="${d}"></path>`);
-  }
-  const lineageKinds = ["lineage-paternal", "lineage-maternal"];
-  for (const kind of lineageKinds) {
-    const group = layout.lineageLinks.filter((l) => l.kind === kind);
-    if (!group.length) continue;
-    let d = "";
-    for (const l of group) d += pathForLink(l) + " ";
-    paths.push(`<path class="${kind}" d="${d}"></path>`);
+  if (layout.lineageLinks.length) {
+    const kinds = ["lineage-paternal", "lineage-maternal"];
+    for (const kind of kinds) {
+      const group = layout.lineageLinks.filter((l) => l.kind === kind);
+      if (!group.length) continue;
+      let d = "";
+      for (const l of group) {
+        d += `M ${l.x1.toFixed(2)} ${l.y1.toFixed(2)} L ${l.x2.toFixed(2)} ${l.y2.toFixed(2)} `;
+      }
+      paths.push(`<path class="${kind}" d="${d}"/>`);
+    }
   }
   if (!paths.length) return "";
-  return `<svg class="wheel-links" aria-hidden="true">${paths.join("")}</svg>`;
+  return `<g class="wheel-links">${paths.join("")}</g>`;
 }
 
 export function wheelHTML(layout) {
   if (!layout) return "";
-  const nodesHTML = layout.allNodes.map((n) => wheelNodeHTML(n)).join("");
-  const linksHTML = wheelLinksSVG(layout);
-  return `${linksHTML}<div class="wheel-nodes">${nodesHTML}</div>`;
+  const arcs = layout.nodes.map((n, i) => wheelArcHTML(n, i)).join("");
+  const lineage = layout.lineageNodes.map((n, i) => lineageNodeHTML(n, i + layout.nodes.length)).join("");
+  const links = wheelLinksSVG(layout);
+  return `<svg class="wheel-sunburst" width="${layout.width}" height="${layout.height}" viewBox="${-layout.width / 2} ${-layout.height / 2} ${layout.width} ${layout.height}" aria-label="Family wheel">
+    ${links}
+    <g class="wheel-arcs">${arcs}</g>
+    <g class="wheel-lineage">${lineage}</g>
+  </svg>`;
 }
