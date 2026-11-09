@@ -7,8 +7,9 @@
 # =====================================================================
 
 site:
-  title: "Peru Iyers (Perumbavoor Iyers)"
-  subtitle: "Family tree and stories"
+  # Fallback title/subtitle when a tree does not declare its own.
+  title: "Family Tree"
+  subtitle: ""
   intro: "Trace how we are connected, read the stories behind the names."
   footer: "Built from our family relatives sheet"
   # Who the tree opens on: a sheet PID such as A001 (patriarch), or "home"
@@ -40,6 +41,8 @@ source:
 trees:
   - id: peru
     label: "Peru Iyers"
+    title: "Peru Iyers"
+    subtitle: "Perumbavoor Iyers"
     folder: "data/trees/peru"
     default: true
     # Per-tree auth (optional). If omitted, the top-level auth.google rules
@@ -54,6 +57,8 @@ trees:
 
   - id: celestial
     label: "Celestial"
+    title: "Celestial"
+    subtitle: "Sample family tree"
     folder: "data/trees/celestial"
 
 theme:

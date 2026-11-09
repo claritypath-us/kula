@@ -27,6 +27,9 @@ gitignored).
   `docs/data/trees/<id>/`. Per-tree `auth.google.allowed_domains` /
   `allowed_emails` can gate the UI on a static site, but the underlying JSON
   files remain public URLs.
+- Each tree can declare `title` and `subtitle` in `config.yml` (or in
+  `tree.json`); the UI header, page title and last-updated timestamp are
+  tree-specific and update when you switch trees.
 - Config: `docs/config.yml` (site, theme, auth, `panchang:` block,
   `source.tabs`, and `trees:`).
 - Python work always uses the uv-managed venv: `uv venv && uv sync`, then

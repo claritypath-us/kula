@@ -690,11 +690,16 @@ def build_tree(gedcom_path: Path, config: dict[str, Any], tree_id: str) -> dict[
             continue
         # Currently inline notes are not stored separately; attach directly.
 
+    # Per-tree title/subtitle from config.yml, if any.
+    tree_cfg = next((t for t in config.get("trees", []) if t.get("id") == tree_id), {})
+
     tree = {
         "schema": "kula.site/2.0",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": f"GEDCOM: {gedcom_path.name}",
         "home": home,
+        "title": tree_cfg.get("title") or config.get("site", {}).get("title") or tree_id,
+        "subtitle": tree_cfg.get("subtitle") or config.get("site", {}).get("subtitle") or "",
         "counts": {
             "people": len(people),
             "hidden_living": 0,

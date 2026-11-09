@@ -48,9 +48,20 @@ const people = Object.fromEntries(tree.people.map((p) => [p.id, p]));
 const families = Object.fromEntries(tree.families.map((f) => [f.id, f]));
 const index = { people, families };
 
+const celestialTree = JSON.parse(read("data/trees/celestial/tree.json"));
+
 const views = ["hourglass", "ancestors", "descendants"];
 const orientations = ["vertical", "horizontal"];
 const focus = tree.home || tree.people[0].id;
+
+test("each tree declares its own title, subtitle and generation timestamp", () => {
+  assert.ok(tree.title, "peru tree should have a title");
+  assert.ok(tree.subtitle, "peru tree should have a subtitle");
+  assert.ok(tree.generated_at, "peru tree should have a generated_at timestamp");
+  assert.notEqual(tree.title, celestialTree.title, "peru and celestial titles should differ");
+  assert.ok(celestialTree.title, "celestial tree should have a title");
+});
+
 const layoutFor = (view, orientation) =>
   layoutTree(index, focus, {
     view,
