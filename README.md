@@ -155,10 +155,10 @@ starts with a single uppercase letter.
 
 ## Tree view
 
-The tree toolbar has two modes: **Tree** and **List**. Tree shows ancestors
-above the focus person and descendants below. Every marriage or union is drawn
-as a circle between the two spouses and slightly below them; children connect
-to the bottom of the circle. Click a union circle to see its partners,
+The tree toolbar has three modes: **Tree**, **List** and **Wheel**. Tree shows
+ancestors above the focus person and descendants below. Every marriage or union
+is drawn as a circle between the two spouses and slightly below them; children
+connect to the bottom of the circle. Click a union circle to see its partners,
 offsprings, relationship date and any future union attributes stored in the
 sheet.
 
@@ -231,6 +231,28 @@ The page scrolls vertically and horizontally, so deep generations and long
 names stay readable. On narrow screens List is the default view, while desktops
 continue to open with the configured `layout.default_view`. The hierarchy views
 remain available and are unchanged.
+
+## Wheel view
+
+**Wheel** is a radial, sunburst-like descendant chart rooted on the focus
+person. The focus sits at the centre; each concentric ring is one generation
+outward, with partners and children arranged clockwise around their parent
+union. The pills reuse the List view's rounded shape, gender icons and ॐ / ☉
+markers, and each partner branch gets its own Material Design hue so the major
+family lines are easy to follow.
+
+Interactions:
+
+* Drag to pan, scroll or pinch to zoom, and **Shift+drag** (or the rotate
+  buttons) to tilt the wheel.
+* Click any person pill to re-root the wheel on that person and explore their
+  descendants.
+* The **↑** button moves up to the current focus's parent.
+* The **Off / Paternal / Maternal** toggle traces Vedic lineage: a dashed spine
+  runs inward from the focus to the patriarch or matriarch, highlighting every
+  ancestor in that line with ॐ markers.
+
+`layout.default_view: wheel` makes the Wheel view the opening view.
 
 ## Mobile layout
 

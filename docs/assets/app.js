@@ -1,5 +1,6 @@
 import { layoutTree } from "./layout.js";
 import { layoutOutline, outlineHTML } from "./list.js";
+import { layoutWheel, wheelHTML } from "./wheel.js";
 import { relationship, sentenceFor } from "./relate.js";
 import { pravaraFor } from "./vedic.js";
 import { renderJatagam } from "./chart.js";
@@ -22,7 +23,8 @@ const DEFAULTS = {
     search_placeholder: "Find a family member…", tree_tab: "Tree", people_tab: "Everyone",
     stories_tab: "Stories", set_me: "This is me", view_tree: "Tree",
     panchang_tab: "Tithis",
-    view_vertical: "Vertical", view_horizontal: "Horizontal", view_list: "List", tagged_people: "Tagged relatives",
+    view_vertical: "Vertical", view_horizontal: "Horizontal", view_list: "List", view_wheel: "Wheel",
+    tagged_people: "Tagged relatives",
     read_story: "Read story", back: "Back",
   },
   presets: {},
@@ -55,10 +57,12 @@ let VEDIC = { gotras: {} };
 let PANCHANG = null;
 const state = {
   focus: null, view: "tree", orientation: "vertical", selected: null, layout: null,
-  k: 1, x: 0, y: 0, meId: null, auth: null, authError: null, authMe: false,
+  k: 1, x: 0, y: 0, rotate: 0, meId: null, auth: null, authError: null, authMe: false,
   tree: null, trees: [],
   // List view: collapsed person ids and the generation last jumped to.
   collapsed: new Set(), listGen: null,
+  // Wheel view: paternal / maternal / null Vedic lineage trace.
+  lineage: null,
 };
 let googleReady = false;
 
@@ -296,7 +300,7 @@ function finishBoot() {
   }
   const narrow = window.innerWidth <= 640;
   state.view = narrow ? "list" : (CFG.layout.default_view || "tree");
-  if (state.view !== "tree" && state.view !== "list") state.view = "tree";
+  if (!["tree", "list", "wheel"].includes(state.view)) state.view = "tree";
   state.orientation = CFG.layout.orientation === "horizontal" ? "horizontal" : "vertical";
 
   renderTreeSelector();
@@ -335,6 +339,10 @@ function buildIndex(data) {
 function renderGenerationsRail() {
   const rail = $("#gen-rail");
   if (!rail) return;
+  if (state.view === "wheel") {
+    rail.hidden = true;
+    return;
+  }
   // The list only offers generations that actually appear beneath the current
   // root, so a disconnected branch's letter cannot become a dead button.
   const gens = state.view === "list" && IDX
@@ -371,7 +379,7 @@ function focusGeneration(gen) {
     const home = defaultFocus();
     pick = candidates.find((p) => p.id === home) || candidates[0];
   }
-  go("tree", pick.id, { v: state.view, o: state.orientation });
+  go("tree", pick.id, { v: state.view, o: state.orientation, l: state.lineage });
 }
 
 // In the list the whole family is already shown, so a generation button expands
@@ -429,6 +437,7 @@ function applyText() {
   const views = $$("#view-switch button");
   views[0].textContent = text.view_tree || "Tree";
   views[1].textContent = text.view_list || "List";
+  views[2].textContent = text.view_wheel || "Wheel";
   const orientations = $$("#orientation-switch button");
   orientations[0].textContent = text.view_vertical;
   orientations[1].textContent = text.view_horizontal;
@@ -672,6 +681,9 @@ function go(route, arg = null, params = {}) {
   // Preserve the current tree across navigation unless explicitly overridden.
   const merged = { tree: state.tree, ...current, ...params };
   if (!merged.tree) delete merged.tree;
+  for (const [k, v] of Object.entries(merged)) {
+    if (v == null || v === "") delete merged[k];
+  }
   const qs = new URLSearchParams(merged).toString();
   const hash = `#/${route}${arg ? `/${encodeURIComponent(arg)}` : ""}${qs ? `?${qs}` : ""}`;
   if (location.hash === hash) route_(); else location.hash = hash;
@@ -714,12 +726,14 @@ function route() {
   } else {
     showView("tree");
     const focus = arg && IDX.people[arg] ? arg : defaultFocus();
-    const view = ["tree", "list"].includes(params.v) ? params.v : state.view;
+    const view = ["tree", "list", "wheel"].includes(params.v) ? params.v : state.view;
     const orientation = ["vertical", "horizontal"].includes(params.o) ? params.o : state.orientation;
+    const lineage = ["paternal", "maternal", "both"].includes(params.l) ? params.l : state.lineage;
     const changed = focus !== state.focus || view !== state.view
-      || orientation !== state.orientation;
+      || orientation !== state.orientation || lineage !== state.lineage;
     state.view = view;
     state.orientation = orientation;
+    state.lineage = lineage;
     if (focus !== state.focus) {
       // A new focus re-roots the list; start that view fully expanded.
       state.collapsed.clear();
@@ -754,6 +768,41 @@ function layoutOptions(view) {
   };
 }
 
+function wheelOptions() {
+  const dark = CFG.theme.mode === "dark" || (CFG.theme.mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  return {
+    maxGenerations: CFG.layout.generations_down ?? 5,
+    ringStep: 160,
+    mode: dark ? "dark" : "light",
+    lineage: state.lineage,
+  };
+}
+
+function centerWheel(L) {
+  const stage = $("#wheel-stage");
+  const vw = stage.clientWidth;
+  const vh = stage.clientHeight;
+  if (!vw || !vh) return;
+  const narrow = vw < 640;
+  const panelOpen = !$("#panel").hidden && !narrow;
+  const usableW = vw - (panelOpen ? 400 : 0);
+
+  const pad = 40;
+  const fitK = Math.min((usableW - pad * 2) / L.width, (vh - pad * 2) / L.height);
+  state.k = clamp(fitK, 0.35, 1.2);
+  state.rotate = 0;
+  state.x = usableW / 2 - L.centerX * state.k;
+  state.y = vh / 2 - L.centerY * state.k;
+  applyWheelTransform();
+}
+
+function applyWheelTransform() {
+  const cx = state.layout?.centerX ?? 0;
+  const cy = state.layout?.centerY ?? 0;
+  $("#wheel-canvas").style.transform =
+    `translate(${state.x}px, ${state.y}px) translate(${cx}px, ${cy}px) rotate(${state.rotate}deg) scale(${state.k}) translate(${-cx}px, ${-cy}px)`;
+}
+
 function renderListStage(focusId, { preserveScroll = false } = {}) {
   const stage = $("#list-stage");
   const top = stage.scrollTop;
@@ -781,19 +830,38 @@ function renderListStage(focusId, { preserveScroll = false } = {}) {
 
 function renderTree(focusId) {
   const isList = state.view === "list";
+  const isWheel = state.view === "wheel";
   const listStage = $("#list-stage");
-  $("#viewport").hidden = isList;
+  const wheelStage = $("#wheel-stage");
+  $("#viewport").hidden = isList || isWheel;
   listStage.hidden = !isList;
+  wheelStage.hidden = !isWheel;
 
   if (isList) {
     if (!renderListStage(focusId)) return;
 
-    for (const b of $$("#view-switch button")) {
-      const on = b.dataset.view === state.view;
-      b.setAttribute("aria-selected", on);
-      b.setAttribute("aria-checked", on);
-    }
+    updateViewSwitch();
     document.body.dataset.treeview = "list";
+    refreshMeChip();
+    renderGenerationsRail();
+    return;
+  }
+
+  if (isWheel) {
+    const L = layoutWheel(IDX, focusId, wheelOptions());
+    if (!L) {
+      $("#tree-empty").hidden = false;
+      return;
+    }
+    $("#tree-empty").hidden = true;
+    state.focus = focusId;
+    state.layout = L;
+    $("#wheel-canvas").innerHTML = wheelHTML(L);
+
+    updateViewSwitch();
+    updateLineageSwitch();
+    document.body.dataset.treeview = "wheel";
+    centerWheel(L);
     refreshMeChip();
     renderGenerationsRail();
     return;
@@ -820,11 +888,7 @@ function renderTree(focusId) {
   svg.style.height = `${L.height}px`;
   svg.innerHTML = linksSVG(L);
 
-  for (const b of $$("#view-switch button")) {
-    const on = b.dataset.view === state.view;
-    b.setAttribute("aria-selected", on);
-    b.setAttribute("aria-checked", on);
-  }
+  updateViewSwitch();
   for (const b of $$("#orientation-switch button")) {
     const on = b.dataset.orientation === state.orientation;
     b.setAttribute("aria-selected", on);
@@ -834,6 +898,22 @@ function renderTree(focusId) {
   centerOn(L);
   refreshMeChip();
   renderGenerationsRail();
+}
+
+function updateViewSwitch() {
+  for (const b of $$("#view-switch button")) {
+    const on = b.dataset.view === state.view;
+    b.setAttribute("aria-selected", on);
+    b.setAttribute("aria-checked", on);
+  }
+}
+
+function updateLineageSwitch() {
+  for (const b of $$("#lineage-switch button")) {
+    const on = b.dataset.lineage === (state.lineage || "");
+    b.setAttribute("aria-selected", on);
+    b.setAttribute("aria-checked", on);
+  }
 }
 
 function cardHTML(c, focusId) {
@@ -974,6 +1054,20 @@ function zoomAt(px, py, factor) {
   applyTransform();
 }
 
+function zoomWheelAt(px, py, factor) {
+  const nk = clamp(state.k * factor, 0.2, 2.4);
+  const ratio = nk / state.k;
+  state.x = px - (px - state.x) * ratio;
+  state.y = py - (py - state.y) * ratio;
+  state.k = nk;
+  applyWheelTransform();
+}
+
+function rotateWheel(delta) {
+  state.rotate = (state.rotate + delta) % 360;
+  applyWheelTransform();
+}
+
 function markSelectedCards() {
   for (const card of $$(".card")) {
     card.classList.toggle("selected", card.dataset.card === state.selected);
@@ -985,6 +1079,10 @@ function markSelectedCards() {
     const on = Boolean(state.selected)
       && (row.dataset.person === state.selected || row.dataset.family === state.selected);
     row.classList.toggle("selected", on);
+  }
+  for (const pill of $$(".wheel-pill")) {
+    pill.classList.toggle("selected", pill.dataset.card === state.selected);
+    pill.classList.toggle("me", pill.dataset.card === state.meId);
   }
 }
 
@@ -1722,6 +1820,99 @@ function bindEvents() {
     go("tree", state.focus, { v: state.view, o: b.dataset.orientation });
   });
 
+  $("#lineage-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-lineage]");
+    if (!b) return;
+    go("tree", state.focus, { v: "wheel", o: state.orientation, l: b.dataset.lineage });
+  });
+
+  // Wheel view: drag to pan, wheel to zoom, Shift+drag to rotate.
+  const wheelStage = $("#wheel-stage");
+  const wheelPointers = new Map();
+  let wheelLastPinch = null;
+  let wheelRotating = false;
+
+  wheelStage.addEventListener("pointerdown", (e) => {
+    wheelPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    wheelRotating = e.shiftKey;
+    dragMoved = false;
+    wheelStage.classList.add("dragging");
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!wheelPointers.has(e.pointerId)) return;
+    const prev = wheelPointers.get(e.pointerId);
+    wheelPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (wheelPointers.size === 1) {
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+      if (wheelRotating || e.shiftKey) {
+        const rect = wheelStage.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const a1 = Math.atan2(prev.y - cy, prev.x - cx);
+        const a2 = Math.atan2(e.clientY - cy, e.clientX - cx);
+        state.rotate = (state.rotate + (a2 - a1) * 180 / Math.PI) % 360;
+        applyWheelTransform();
+      } else {
+        state.x += dx;
+        state.y += dy;
+        applyWheelTransform();
+      }
+    } else if (wheelPointers.size === 2) {
+      const [a, b] = [...wheelPointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const rect = wheelStage.getBoundingClientRect();
+      const cx = (a.x + b.x) / 2 - rect.left;
+      const cy = (a.y + b.y) / 2 - rect.top;
+      if (wheelLastPinch) {
+        dragMoved = true;
+        zoomWheelAt(cx, cy, dist / wheelLastPinch);
+      }
+      wheelLastPinch = dist;
+    }
+  });
+  const endWheelPointer = (e) => {
+    wheelPointers.delete(e.pointerId);
+    if (wheelPointers.size < 2) wheelLastPinch = null;
+    if (!wheelPointers.size) wheelStage.classList.remove("dragging");
+  };
+  window.addEventListener("pointerup", endWheelPointer);
+  window.addEventListener("pointercancel", endWheelPointer);
+
+  wheelStage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const rect = wheelStage.getBoundingClientRect();
+    zoomWheelAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  $("#wheel-rotate-left").addEventListener("click", () => rotateWheel(-30));
+  $("#wheel-rotate-right").addEventListener("click", () => rotateWheel(30));
+  $("#wheel-fit").addEventListener("click", () => state.layout && centerWheel(state.layout));
+  $("#wheel-up").addEventListener("click", () => {
+    const pf = IDX.people[state.focus]?.parent_family;
+    const fam = pf ? IDX.families[pf] : null;
+    const parentId = fam?.father === state.focus ? fam?.mother : fam?.father;
+    if (parentId && IDX.people[parentId]) {
+      go("tree", parentId, { v: "wheel", o: state.orientation, l: state.lineage });
+    }
+  });
+
+  $("#wheel-canvas").addEventListener("click", (e) => {
+    if (dragMoved) return;
+    const pill = e.target.closest("[data-card]");
+    if (pill) {
+      const id = pill.dataset.card;
+      if (id && IDX.people[id]) {
+        if (e.shiftKey || e.metaKey || e.ctrlKey) {
+          selectPerson(id);
+        } else {
+          go("tree", id, { v: "wheel", o: state.orientation, l: state.lineage });
+        }
+      }
+    }
+  });
+
   $("#list-stage").addEventListener("click", (e) => {
     const action = e.target.closest("[data-list-action]");
     if (action) {
@@ -1821,7 +2012,7 @@ function bindEvents() {
       return selectPerson(state.selected);
     }
     if (t.dataset.story) return go("story", t.dataset.story);
-    if (t.dataset.focus) return go("tree", t.dataset.focus, { v: state.view, o: state.orientation });
+    if (t.dataset.focus) return go("tree", t.dataset.focus, { v: state.view, o: state.orientation, l: state.lineage });
   });
 
   document.addEventListener("click", (e) => {
@@ -1836,12 +2027,12 @@ function bindEvents() {
     if (t.dataset.story) return go("story", t.dataset.story);
     if (t.dataset.focus) {
       closeSearch();
-      return go("tree", t.dataset.focus, { v: state.view, o: state.orientation });
+      return go("tree", t.dataset.focus, { v: state.view, o: state.orientation, l: state.lineage });
     }
   });
 
   $("#me-chip").addEventListener("click", () => {
-    if (state.meId) go("tree", state.meId, { v: state.view, o: state.orientation });
+    if (state.meId) go("tree", state.meId, { v: state.view, o: state.orientation, l: state.lineage });
   });
 
   bindTopbar();
@@ -1891,7 +2082,7 @@ function bindEvents() {
       const id = searchItems[activeIndex].id;
       search.value = "";
       closeSearch();
-      go("tree", id, { v: state.view, o: state.orientation });
+      go("tree", id, { v: state.view, o: state.orientation, l: state.lineage });
     } else if (e.key === "Escape") {
       search.value = "";
       closeSearch();
@@ -1930,8 +2121,14 @@ function bindEvents() {
   document.addEventListener("keydown", (e) => {
     if (e.target.matches("input, select, textarea")) return;
     if (e.key === "/") { e.preventDefault(); search.focus(); }
-    if (e.key === "+" || e.key === "=") zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1.15);
-    if (e.key === "-") zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1 / 1.15);
+    if (e.key === "+" || e.key === "=") {
+      if (state.view === "wheel") zoomWheelAt(wheelStage.clientWidth / 2, wheelStage.clientHeight / 2, 1.15);
+      else zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1.15);
+    }
+    if (e.key === "-") {
+      if (state.view === "wheel") zoomWheelAt(wheelStage.clientWidth / 2, wheelStage.clientHeight / 2, 1 / 1.15);
+      else zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1 / 1.15);
+    }
     if (e.key === "Escape") hidePanel();
   });
 
@@ -1947,6 +2144,7 @@ function setMe(id) {
   refreshMeChip();
   markSelectedCards();
   $$(".card").forEach((c) => c.classList.toggle("me", c.dataset.card === id));
+  $$(".wheel-pill").forEach((p) => p.classList.toggle("me", p.dataset.card === id));
 }
 
 boot().catch((err) => {

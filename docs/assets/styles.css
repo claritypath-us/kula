@@ -1070,6 +1070,206 @@ a { color: inherit; }
   to { opacity: 1; transform: none; }
 }
 
+/* ---------- Wheel view ---------- */
+
+.wheel-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  background:
+    radial-gradient(circle at center, color-mix(in srgb, var(--highlight) 10%, transparent) 0%, transparent 60%);
+}
+
+.wheel-stage:active { cursor: grabbing; }
+
+.wheel-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.wheel-links {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wheel-links path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line) 75%, var(--accent));
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+}
+
+.wheel-links path.lineage-paternal,
+.wheel-links path.lineage-maternal {
+  stroke-width: 2px;
+  stroke-dasharray: 6 5;
+}
+
+.wheel-links path.lineage-paternal {
+  stroke: color-mix(in srgb, hsl(40 90% 45%) 80%, var(--highlight));
+}
+
+.wheel-links path.lineage-maternal {
+  stroke: color-mix(in srgb, hsl(330 80% 50%) 80%, var(--highlight));
+}
+
+.wheel-pill.is-lineage-paternal {
+  border-color: color-mix(in srgb, hsl(40 90% 45%) 55%, var(--line));
+  background: color-mix(in srgb, var(--surface) 88%, hsl(40 90% 45%) 12%);
+}
+
+.wheel-pill.is-lineage-maternal {
+  border-color: color-mix(in srgb, hsl(330 80% 50%) 55%, var(--line));
+  background: color-mix(in srgb, var(--surface) 88%, hsl(330 80% 50%) 12%);
+}
+
+.wheel-nodes {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.wheel-pill {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.85rem 0.32rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--wheel-tone, var(--accent)) 45%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, var(--wheel-tone, var(--accent)) 8%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), border-color 0.18s;
+  animation: wheel-node-in 0.45s var(--ease) both;
+}
+
+.wheel-pill:hover {
+  transform: translate(-50%, -50%) scale(1.04);
+  border-color: var(--wheel-tone, var(--accent));
+  box-shadow: var(--shadow);
+  z-index: 2;
+}
+
+.wheel-pill:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--wheel-tone, var(--accent)) 70%, transparent);
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+.wheel-pill.is-focus {
+  padding: 0.55rem 1.1rem 0.55rem 0.7rem;
+  font-size: 1.05rem;
+  border-color: var(--accent);
+  background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--highlight) 22%, var(--surface)));
+  box-shadow: var(--shadow-raised);
+  z-index: 3;
+}
+
+.wheel-pill.is-lineage {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+}
+
+.wheel-pill.is-lineage-root {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--surface) 85%, var(--accent) 15%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow);
+}
+
+.wheel-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--wheel-tone, var(--accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wheel-tone, var(--accent)) 16%, transparent);
+}
+
+.wheel-pill.is-focus .wheel-dot,
+.wheel-pill.is-lineage-root .wheel-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+}
+
+.wheel-gender {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wheel-gender.male { color: var(--male); background: color-mix(in srgb, var(--male) 14%, transparent); }
+.wheel-gender.female { color: var(--female); background: color-mix(in srgb, var(--female) 14%, transparent); }
+.wheel-gender.other { color: var(--other); background: color-mix(in srgb, var(--other) 14%, transparent); }
+
+.wheel-id {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.wheel-name {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.wheel-years {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wheel-pill .outline-mark {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.wheel-root-label {
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@keyframes wheel-node-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
 .empty {
   position: absolute;
   inset: 0;
@@ -1717,6 +1917,22 @@ details summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
 /* The list is a scrolling outline, so orientation and zoom do not apply. */
 body[data-treeview="list"] #orientation-switch,
 body[data-treeview="list"] .zoom {
+  display: none;
+}
+
+/* Wheel view swaps zoom for rotate controls and shows the lineage switch. */
+body[data-treeview="wheel"] #orientation-switch,
+body[data-treeview="wheel"] #tree-zoom {
+  display: none;
+}
+
+body[data-treeview="wheel"] #wheel-controls,
+body[data-treeview="wheel"] #lineage-switch {
+  display: inline-flex;
+}
+
+body:not([data-treeview="wheel"]) #wheel-controls,
+body:not([data-treeview="wheel"]) #lineage-switch {
   display: none;
 }
 

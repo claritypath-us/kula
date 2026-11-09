@@ -33,6 +33,10 @@ gitignored).
 - Frontend is ES modules in `docs/assets/`, no build step. Modules are pure
   string/DOM-free where possible so they can be tested in Node via
   `data:` URL imports: `node --test scripts/test_frontend.mjs`.
+- The **Wheel** view (`docs/assets/wheel.js`) is a radial, sunburst-like
+  descendant chart rooted on the focus person. It reuses the list view's
+  pill styling and supports zoom, pan, rotate, click-to-re-root, and a
+  paternal/maternal Vedic lineage trace with a dashed spine and ॐ markers.
 
 ## Panchangam / tithi calendar (added Nov 2026)
 
@@ -101,6 +105,8 @@ gitignored).
 .venv/bin/python -m unittest scripts.test_panchang scripts.test_horoscope
 node --test scripts/test_frontend.mjs
 ```
+
+`scripts/test_frontend.mjs` covers the wheel layout and HTML renderer as well.
 
 Headless UI smoke test works: `python3 -m http.server` in `docs/`, then
 `google-chrome --headless=new --dump-dom "http://127.0.0.1:PORT/#/panchang"`.

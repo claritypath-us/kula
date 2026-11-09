@@ -47,16 +47,29 @@
             <div class="segmented" id="view-switch" role="tablist" aria-label="Tree view">
               <button type="button" data-view="tree" role="tab">Tree</button>
               <button type="button" data-view="list" role="tab">List</button>
+              <button type="button" data-view="wheel" role="tab">Wheel</button>
             </div>
             <div class="segmented" id="orientation-switch" role="tablist" aria-label="Tree orientation">
               <button type="button" data-orientation="vertical" role="tab">Vertical</button>
               <button type="button" data-orientation="horizontal" role="tab">Horizontal</button>
             </div>
+            <div class="segmented" id="lineage-switch" role="tablist" aria-label="Vedic lineage" hidden>
+              <button type="button" data-lineage="" role="tab">Off</button>
+              <button type="button" data-lineage="paternal" role="tab">Paternal</button>
+              <button type="button" data-lineage="maternal" role="tab">Maternal</button>
+              <button type="button" data-lineage="both" role="tab">Both</button>
+            </div>
           </div>
-          <div class="zoom">
+          <div class="zoom" id="tree-zoom">
             <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
             <button type="button" id="zoom-fit" aria-label="Center on focus">⌖</button>
             <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          </div>
+          <div class="zoom" id="wheel-controls" hidden>
+            <button type="button" id="wheel-up" aria-label="Go to parent">↑</button>
+            <button type="button" id="wheel-rotate-left" aria-label="Rotate left">↺</button>
+            <button type="button" id="wheel-fit" aria-label="Center wheel">⌖</button>
+            <button type="button" id="wheel-rotate-right" aria-label="Rotate right">↻</button>
           </div>
         </div>
         <div class="stage-wrap">
@@ -68,6 +81,9 @@
             </div>
           </div>
           <div class="list-stage" id="list-stage" hidden></div>
+          <div class="wheel-stage" id="wheel-stage" hidden>
+            <div class="wheel-canvas" id="wheel-canvas"></div>
+          </div>
           <div class="empty" id="tree-empty" hidden>
             <p>No one to show yet. Check <code>docs/data/tree.json</code>.</p>
           </div>

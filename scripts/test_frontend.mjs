@@ -24,6 +24,7 @@ async function loadModule(relativePath) {
 const { layoutTree } = await loadModule("assets/layout.js");
 const { layoutGraph } = await loadModule("assets/graph.js");
 const { layoutOutline, outlineHTML } = await loadModule("assets/list.js");
+const { layoutWheel, wheelHTML } = await loadModule("assets/wheel.js");
 const { relationship, sentenceFor } = await loadModule("assets/relate.js");
 const { normalizeGotra, pravaraFor } = await loadModule("assets/vedic.js");
 const { RASI_BOXES, GRAHA_ORDER, degText, renderSouthIndianChart, renderChartReport, renderJatagam } =
@@ -554,6 +555,88 @@ test("people with Vedic roots and Jatakam charts get marker icons", () => {
   assert.ok(html.includes("☉"), "the planet glyph should be rendered");
   assert.ok(html.includes("Jatakam available"), "Jatakam markers carry a descriptive title");
   assert.ok(!html.includes("Jadagam"), "the spelling is Jatagam/Jatakam, not Jadagam");
+});
+
+// ---------- Wheel view ----------
+
+test("wheel layout places the focus at the centre and descendants outward", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 4, ringStep: 160, mode: "light" });
+  assert.ok(L, "wheel layout should be produced");
+  assert.equal(L.focusId, focus);
+
+  const focusNode = L.nodes.find((n) => n.id === focus);
+  assert.ok(focusNode, "focus must be a node");
+  assert.equal(focusNode.generation, 0);
+  assert.equal(focusNode.radius, 0);
+  assert.equal(Math.round(focusNode.x), 0);
+  assert.equal(Math.round(focusNode.y), 0);
+
+  for (const n of L.nodes) {
+    assert.ok(Number.isFinite(n.x) && Number.isFinite(n.y), `${n.id} has a bad position`);
+    assert.ok(n.radius >= 0, `${n.id} has a negative radius`);
+    assert.ok(n.generation >= 0, `${n.id} has a negative generation`);
+  }
+
+  // Descendants are further out than their ancestors.
+  for (const link of L.links) {
+    if (link.kind === "to-person") {
+      assert.ok(link.to.radius > link.from.radius,
+        `child ${link.to.id} should be further out than union ${link.from.id}`);
+    }
+  }
+});
+
+test("wheel layout keeps every visible person unique", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 5, ringStep: 160, mode: "light" });
+  const ids = L.nodes.map((n) => n.id);
+  assert.equal(new Set(ids).size, ids.length, "wheel has duplicate person nodes");
+});
+
+test("wheel HTML renders pill-shaped nodes with gender icons and lineage badges", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 4, ringStep: 160, mode: "light" });
+  const html = wheelHTML(L);
+  assert.ok(html.includes("wheel-pill"), "each person should render as a wheel pill");
+  assert.ok(html.includes("wheel-gender"), "pills should carry gender icons");
+  assert.ok(html.includes("Venkiteswara Iyer"), "the focus name should be rendered");
+});
+
+test("paternal and maternal lineage spines trace back from a descendant", () => {
+  // Pick a descendant with parents (not the founder focus).
+  const descendant = tree.people.find((p) => p.parent_family && p.generation === "B")?.id || focus;
+  for (const mode of ["paternal", "maternal"]) {
+    const L = layoutWheel(index, descendant, { maxGenerations: 4, ringStep: 160, mode: "light", lineage: mode });
+    assert.ok(L.lineageNodes.length, `${mode} lineage should produce nodes`);
+    assert.equal(L.lineageMode, mode);
+    assert.ok(L.lineageLinks.length, `${mode} lineage should produce links`);
+
+    const root = L.lineageNodes.find((n) => n.isLineageRoot);
+    assert.ok(root, `${mode} lineage should mark a root patriarch/matriarch`);
+    assert.ok(root.y < 0, `${mode} lineage root should sit above the focus`);
+
+    const html = wheelHTML(L);
+    assert.ok(html.includes("is-lineage"), `${mode} lineage nodes are styled`);
+    assert.ok(html.includes("is-lineage-root"), `${mode} lineage root is styled`);
+  }
+});
+
+test("both lineages can be shown together without overlapping", () => {
+  const descendant = tree.people.find((p) => p.parent_family && p.generation === "B")?.id || focus;
+  const L = layoutWheel(index, descendant, { maxGenerations: 4, ringStep: 160, mode: "light", lineage: "both" });
+  assert.ok(L.lineageNodes.length > 1, "both lineages should produce nodes");
+  assert.equal(L.lineageMode, "both");
+
+  const paternal = L.lineageNodes.filter((n) => n.lineage === "paternal");
+  const maternal = L.lineageNodes.filter((n) => n.lineage === "maternal");
+  assert.ok(paternal.length, "paternal spine should exist");
+  assert.ok(maternal.length, "maternal spine should exist");
+
+  const paternalAngle = paternal[0].angle;
+  const maternalAngle = maternal[0].angle;
+  assert.notEqual(paternalAngle, maternalAngle, "paternal and maternal spines should be at different angles");
+
+  const html = wheelHTML(L);
+  assert.ok(html.includes("is-lineage-paternal"), "paternal nodes are styled");
+  assert.ok(html.includes("is-lineage-maternal"), "maternal nodes are styled");
 });
 
 // ---------- Vedic gotra / pravara ----------
