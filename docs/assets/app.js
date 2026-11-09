@@ -1,10 +1,10 @@
-import { layoutTree } from "./layout.js?v=2";
-import { layoutOutline, outlineHTML } from "./list.js?v=2";
-import { layoutWheel, wheelHTML } from "./wheel.js?v=2";
-import { relationship, sentenceFor } from "./relate.js?v=2";
-import { pravaraFor } from "./vedic.js?v=2";
-import { renderJatagam } from "./chart.js?v=2";
-import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=2";
+import { layoutTree } from "./layout.js?v=3";
+import { layoutOutline, outlineHTML } from "./list.js?v=3";
+import { layoutWheel, wheelHTML } from "./wheel.js?v=3";
+import { relationship, sentenceFor } from "./relate.js?v=3";
+import { pravaraFor } from "./vedic.js?v=3";
+import { renderJatagam } from "./chart.js?v=3";
+import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=3";
 
 const DEFAULTS = {
   site: { title: "Family Tree", subtitle: "", intro: "", footer: "", default_person: "home", repo: "" },
@@ -665,6 +665,30 @@ function defaultFocus() {
   const id = wanted === "home" ? DATA.home : wanted;
   if (id && IDX.people[id]) return id;
   return DATA.people[0]?.id || null;
+}
+
+function parentOf(id) {
+  const p = IDX.people[id];
+  if (!p) return null;
+  const fam = IDX.families[p.parent_family];
+  if (!fam) return null;
+  // Prefer the father as the upward parent; fall back to the mother.
+  if (fam.father && fam.father !== id && IDX.people[fam.father]) return fam.father;
+  if (fam.mother && fam.mother !== id && IDX.people[fam.mother]) return fam.mother;
+  return null;
+}
+
+function topAncestorOf(id) {
+  const seen = new Set();
+  let current = id;
+  while (current) {
+    if (seen.has(current)) break;
+    seen.add(current);
+    const next = parentOf(current);
+    if (!next) break;
+    current = next;
+  }
+  return current === id ? null : current;
 }
 
 // ---------- Routing ----------
@@ -1889,13 +1913,16 @@ function bindEvents() {
   $("#wheel-rotate-left").addEventListener("click", () => rotateWheel(-30));
   $("#wheel-rotate-right").addEventListener("click", () => rotateWheel(30));
   $("#wheel-fit").addEventListener("click", () => state.layout && centerWheel(state.layout));
+
+  // Wheel navigation: back out to the parent of the current focus, or jump to
+  // the oldest known ancestor along the parent chain.
   $("#wheel-up").addEventListener("click", () => {
-    const pf = IDX.people[state.focus]?.parent_family;
-    const fam = pf ? IDX.families[pf] : null;
-    const parentId = fam?.father === state.focus ? fam?.mother : fam?.father;
-    if (parentId && IDX.people[parentId]) {
-      go("tree", parentId, { v: "wheel", o: state.orientation, l: state.lineage });
-    }
+    const parentId = parentOf(state.focus);
+    if (parentId) go("tree", parentId, { v: "wheel", o: state.orientation, l: state.lineage });
+  });
+  $("#wheel-root").addEventListener("click", () => {
+    const rootId = topAncestorOf(state.focus);
+    if (rootId) go("tree", rootId, { v: "wheel", o: state.orientation, l: state.lineage });
   });
 
   $("#wheel-canvas").addEventListener("click", (e) => {

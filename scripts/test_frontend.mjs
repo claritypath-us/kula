@@ -639,6 +639,22 @@ test("both lineages can be shown together without overlapping", () => {
   assert.ok(html.includes("is-lineage-maternal"), "maternal nodes are styled");
 });
 
+test("wheel layout reports the parent of the focus for back navigation", () => {
+  // Pick a descendant with a known parent family.
+  const descendant = tree.people.find((p) => p.parent_family && p.generation === "B")?.id || focus;
+  const L = layoutWheel(index, descendant, { maxGenerations: 4, ringStep: 160, mode: "light" });
+  assert.ok(L.parentId, "descendant focus should have a parentId");
+  const parent = people[L.parentId];
+  assert.ok(parent, "parentId should resolve to a real person");
+  const parentFam = families[people[descendant].parent_family];
+  assert.ok(parentFam.father === L.parentId || parentFam.mother === L.parentId,
+    "parentId should belong to the focus's parent family");
+
+  // The founder has no parent.
+  const founderL = layoutWheel(index, focus, { maxGenerations: 4, ringStep: 160, mode: "light" });
+  assert.equal(founderL.parentId, null, "founder focus should have no parentId");
+});
+
 // ---------- Vedic gotra / pravara ----------
 
 test("gotra normalisation ignores case, spacing, punctuation and a trailing 'gotra'", () => {
