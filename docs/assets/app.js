@@ -1,10 +1,10 @@
-import { layoutTree } from "./layout.js";
-import { layoutOutline, outlineHTML } from "./list.js";
-import { layoutWheel, wheelHTML } from "./wheel.js";
-import { relationship, sentenceFor } from "./relate.js";
-import { pravaraFor } from "./vedic.js";
-import { renderJatagam } from "./chart.js";
-import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js";
+import { layoutTree } from "./layout.js?v=2";
+import { layoutOutline, outlineHTML } from "./list.js?v=2";
+import { layoutWheel, wheelHTML } from "./wheel.js?v=2";
+import { relationship, sentenceFor } from "./relate.js?v=2";
+import { pravaraFor } from "./vedic.js?v=2";
+import { renderJatagam } from "./chart.js?v=2";
+import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=2";
 
 const DEFAULTS = {
   site: { title: "Family Tree", subtitle: "", intro: "", footer: "", default_person: "home", repo: "" },
