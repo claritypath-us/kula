@@ -1,419 +1,456 @@
-// Fan charts (pedigree wheels) with a configurable number of rings.
+// Radial "wheel" layout for the family tree.
 //
-// Two directions:
-//   up   = ancestor fan: focus at the centre, parents, grandparents, ...
-//          radiate outward one ring per generation. Missing ancestors are
-//          dim placeholders so the fan stays balanced.
-//   down = descendant fan: focus at the centre, children, grandchildren, ...
-//          radiate outward. Every sector is a real person; there are no
-//          placeholders. Siblings are ordered by birth year.
-//
-// Uses d3-hierarchy (loaded as a global script) to partition the tree into
-// equal-angle sectors. Deep rings have very thin wedges, so their labels are
-// dropped; pan and zoom do the reading.
+// This module is pure: it touches no DOM and can be tested outside the browser.
+// It builds a descendant hierarchy from a focus person, allocates angular
+// sectors like a sunburst, and returns node positions plus curved links.
+// Rendering uses the site's existing pill HTML / CSS from list.js.
 
-const d3 = typeof window !== "undefined" ? window.d3 : null;
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
 
-function genderTone(p) {
-  if (!p || p.hidden) return "var(--other)";
-  if (p.gender === "M") return "var(--male)";
-  if (p.gender === "F") return "var(--female)";
-  return "var(--other)";
+function displayName(p) {
+  return p?.name?.display || "Unnamed";
 }
 
 function yearsText(p) {
   if (!p || p.hidden) return "";
   const b = p.birth?.year;
   const d = p.death?.year;
-  if (b && d) return `${b}–${d}`;
-  if (b) return String(b);
-  if (d) return String(d);
+  if (b && d) return `${b} – ${d}`;
+  if (b) return `b. ${b}`;
+  if (d) return `d. ${d}`;
   return "";
 }
 
-function displayName(p) {
-  return p?.name?.display || "Unknown";
+function genderInfo(p) {
+  if (!p) return { cls: "other", icon: "·", label: "Gender not recorded" };
+  if (p.gender === "M") return { cls: "male", icon: "♂", label: "Male" };
+  if (p.gender === "F") return { cls: "female", icon: "♀", label: "Female" };
+  return { cls: "other", icon: "·", label: "Gender not recorded" };
 }
 
-function initials(p) {
-  if (!p || p.hidden) return "?";
-  const words = displayName(p).replace(/[\/()]/g, " ").split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
-  const first = words[0]?.[0] || "?";
-  const last = words.length > 1 ? words[words.length - 1][0] : "";
-  return (first + last).toUpperCase();
+function partnerOf(fam, id) {
+  if (!fam) return null;
+  if (fam.father === id) return fam.mother || null;
+  if (fam.mother === id) return fam.father || null;
+  return null;
 }
 
-// Manual SVG annular-sector path. Avoids pulling in d3-shape just for d3.arc.
-function sectorPath(startAngle, endAngle, innerR, outerR) {
-  const p = (angle, r) => {
-    const a = angle - Math.PI / 2;
-    return [Math.cos(a) * r, Math.sin(a) * r];
-  };
-  const [x0, y0] = p(startAngle, innerR);
-  const [x1, y1] = p(endAngle, innerR);
-  const [x2, y2] = p(endAngle, outerR);
-  const [x3, y3] = p(startAngle, outerR);
-  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
-  return `M${x0} ${y0} A${innerR} ${innerR} 0 ${largeArc} 1 ${x1} ${y1} L${x2} ${y2} A${outerR} ${outerR} 0 ${largeArc} 0 ${x3} ${y3} Z`;
+function vedicMarks(person) {
+  const vedic = person?.vedic && typeof person.vedic === "object" ? person.vedic : {};
+  const hasRoots = ["gotra", "veda", "shakha", "sutra", "nakshatra", "kula_devatha",
+    "sampradaya", "acharya_thirumaligai", "purvikam", "parvata"]
+    .some((k) => String(vedic[k] || "").trim());
+  return { hasRoots, hasChart: Boolean(vedic.chart), gotra: String(vedic.gotra || "").trim() };
 }
 
-// Build a full binary ancestor tree of `rings` generations.
-// Each node stores the person (or null) and the path [0,1,0,...] where
-// 0 = father, 1 = mother so the visual order is consistent.
-function ancestorTree(index, focusId, rings) {
-  const build = (id, depth, path) => {
-    const person = id ? index.people[id] : null;
-    const node = { id, person, depth, path, children: [] };
-    if (depth >= rings) return node;
-    const fam = person?.parent_family ? index.families[person.parent_family] : null;
-    const fatherId = fam?.father && index.people[fam.father] ? fam.father : null;
-    const motherId = fam?.mother && index.people[fam.mother] ? fam.mother : null;
-    node.children.push(build(fatherId, depth + 1, [...path, 0]));
-    node.children.push(build(motherId, depth + 1, [...path, 1]));
-    return node;
-  };
-  return build(focusId, 0, []);
+function marksHTML(person) {
+  const marks = vedicMarks(person);
+  if (!marks.hasRoots && !marks.hasChart) return "";
+  const om = marks.hasRoots
+    ? `<span class="outline-mark vedic" title="Vedic roots${marks.gotra ? `: ${esc(marks.gotra)}` : ""}" aria-hidden="true">ॐ</span>`
+    : "";
+  const chart = marks.hasChart
+    ? `<span class="outline-mark jatakam" title="Jatakam available" aria-hidden="true">☉</span>`
+    : "";
+  return om + chart;
 }
 
-// A person's children across every union they are part of, deduplicated and
-// ordered by birth year (unknown years last, then by name) so siblings read
-// eldest-first around the fan.
-function childIdsOf(index, id) {
-  const person = index.people[id];
-  if (!person) return [];
-  const kids = [];
-  for (const fid of person.families || []) {
-    const fam = index.families[fid];
-    for (const c of fam?.children || []) {
-      if (index.people[c] && !kids.includes(c)) kids.push(c);
-    }
-  }
-  kids.sort((a, b) =>
-    (index.people[a].birth?.year ?? 9999) - (index.people[b].birth?.year ?? 9999)
-    || displayName(index.people[a]).localeCompare(displayName(index.people[b])));
-  return kids;
-}
+// Build the radial tree. People are visible pills; unions are internal nodes
+// that determine branch colour and angular grouping.
+//
+// Visual rings are based on union-depth from the focus:
+//   focus person        -> ring 0
+//   focus's unions      -> ring 1 (hidden connectors)
+//   partners + children -> ring 2
+//   their unions        -> ring 3
+//   their partners/kids -> ring 4
+function buildTree(index, focusId, maxGen) {
+  const people = index.people;
+  const families = index.families;
+  const seen = new Set();
+  let maxDepth = 0;
 
-// Build a descendant tree of `rings` generations. Each person appears once:
-// when cousins marry, their children descend via two paths; `placed` keeps
-// the first occurrence so the fan holds the focus plus every descendant
-// exactly once. `trail` additionally guards against a data cycle.
-function descendantTree(index, focusId, rings) {
-  const placed = new Set([focusId]);
-  const build = (id, depth, trail) => {
-    const node = { id, person: index.people[id], depth, children: [] };
-    if (depth >= rings) return node;
-    const seen = new Set(trail).add(id);
-    for (const c of childIdsOf(index, id)) {
-      if (seen.has(c) || placed.has(c)) continue;
-      placed.add(c);
-      node.children.push(build(c, depth + 1, seen));
-    }
-    return node;
-  };
-  return build(focusId, 0, new Set());
-}
-
-// Deepest ancestor generation actually present in the data, so the ancestor
-// fan can size itself to the family instead of drawing rings of placeholders.
-function knownAncestorDepth(index, focusId, cap) {
-  let depth = 0;
-  let frontier = [focusId];
-  const seen = new Set(frontier);
-  while (frontier.length && depth < cap) {
-    const next = [];
-    for (const id of frontier) {
-      const fam = index.people[id]?.parent_family
-        ? index.families[index.people[id].parent_family]
-        : null;
-      for (const pid of [fam?.father, fam?.mother]) {
-        if (pid && index.people[pid] && !seen.has(pid)) {
-          seen.add(pid);
-          next.push(pid);
-        }
-      }
-    }
-    if (!next.length) break;
-    depth += 1;
-    frontier = next;
-  }
-  return depth;
-}
-
-// Deepest descendant generation actually present in the data.
-function knownDescendantDepth(index, focusId, cap) {
-  let depth = 0;
-  let frontier = [focusId];
-  const seen = new Set(frontier);
-  while (frontier.length && depth < cap) {
-    const next = [];
-    for (const id of frontier) {
-      for (const cid of childIdsOf(index, id)) {
-        if (!seen.has(cid)) {
-          seen.add(cid);
-          next.push(cid);
-        }
-      }
-    }
-    if (!next.length) break;
-    depth += 1;
-    frontier = next;
-  }
-  return depth;
-}
-
-// Label tiers by how much arc a wedge has: full = name + years, name =
-// name only, initials when the wedge is thin, none for slivers and missing
-// ancestors.
-function labelTier(isUnknown, isCenter, arc) {
-  if (isUnknown) return "none";
-  if (isCenter || arc >= 104) return "full";
-  if (arc >= 64) return "name";
-  if (arc >= 26) return "initials";
-  return "none";
-}
-
-// Partition a hierarchy into the fan and map each node to a sector.
-// `leafWeighted` gives every leaf an equal angle (descendant fans); otherwise
-// every node counts equally (the full binary ancestor fan).
-function sectorsFromRoot(rootData, rings, width, height, margin, leafWeighted) {
-  const radius = Math.min(width, height) / 2 - margin;
-  const innerRadius = radius * 0.22;
-  const ringWidth = (radius - innerRadius) / rings;
-
-  let root = d3.hierarchy(rootData);
-  if (leafWeighted) {
-    root.sum((d) => (d.children && d.children.length ? 0 : 1));
-  } else {
-    root.sum(() => 1).sort((a, b) => {
-      for (let i = 0; i < Math.max(a.data.path.length, b.data.path.length); i += 1) {
-        const av = a.data.path[i] ?? 0;
-        const bv = b.data.path[i] ?? 0;
-        if (av !== bv) return av - bv;
-      }
-      return 0;
-    });
-  }
-  d3.partition().size([2 * Math.PI, rings + 1])(root);
-
-  // Spread into a plain array: descendants() may return a cross-realm array
-  // when d3 is loaded in a VM context (as the Node tests do).
-  const sectors = [...root.descendants()].map((d) => {
-    const p = d.data.person;
-    const isUnknown = !p;
-    const isCenter = d.depth === 0;
-    const span = d.x1 - d.x0;
-    const midAngle = (d.x0 + d.x1) / 2;
-    const innerR = isCenter ? 0 : innerRadius + (d.depth - 1) * ringWidth;
-    const outerR = isCenter ? innerRadius : innerRadius + d.depth * ringWidth;
-    // Labels sit mid-ring and run along the spoke. The chord available to a
-    // label is roughly span * mid-ring radius.
-    const midR = isCenter ? innerRadius * 0.62 : innerRadius + (d.depth - 0.5) * ringWidth;
-    const labelX = Math.cos(midAngle - Math.PI / 2) * midR;
-    const labelY = Math.sin(midAngle - Math.PI / 2) * midR;
-    const arc = span * midR;
-    // Tangential labels follow the ring rather than the spoke. This uses the
-    // wedge's arc as the available text width and keeps names out of adjacent
-    // generations. Flip the lower half so labels remain upright.
-    let rotate = 0;
-    if (!isCenter) {
-      let angle = (midAngle * 180) / Math.PI;
-      if (angle > 90 && angle < 270) angle += 180;
-      rotate = angle;
-    }
-
-    const dPath = isCenter
-      ? `M0 -${innerRadius} A${innerRadius} ${innerRadius} 0 1 1 0 ${innerRadius} A${innerRadius} ${innerRadius} 0 1 1 0 -${innerRadius} Z`
-      : sectorPath(d.x0, d.x1, innerR, outerR);
-
+  function makePersonNode(id, parentUnion, generation, unionDepth, isPartner) {
+    const p = people[id];
+    if (!p) return null;
     return {
-      id: d.data.id,
+      id,
+      type: "person",
       person: p,
-      depth: d.depth,
-      path: d.data.path,
-      unknown: isUnknown,
-      center: isCenter,
-      d: dPath,
-      startAngle: d.x0,
-      endAngle: d.x1,
-      innerRadius: innerR,
-      outerRadius: outerR,
-      labelX,
-      labelY,
-      rotate,
-      textAnchor: "middle",
-      span,
-      arc,
-      label: labelTier(isUnknown, isCenter, arc),
-      rim: !isUnknown && !isCenter && arc >= 18,
-      tone: genderTone(p),
-      name: isUnknown ? "Unknown" : displayName(p),
-      initials: isUnknown ? "?" : initials(p),
-      years: isUnknown ? "" : yearsText(p),
+      parentUnion,
+      generation,
+      unionDepth,
+      isPartner: Boolean(isPartner),
+      children: [],
     };
+  }
+
+  function makeUnionNode(fam, parentPerson, unionDepth) {
+    return {
+      id: fam.id,
+      type: "union",
+      family: fam,
+      parentPerson,
+      unionDepth,
+      generation: parentPerson.generation,
+      children: [],
+    };
+  }
+
+  function visitPerson(pNode, depth) {
+    // The person was already added to `seen` when it was created; do not bail
+    // out here or the root/child would be skipped before its unions are built.
+    maxDepth = Math.max(maxDepth, depth);
+    if (pNode.generation >= maxGen) return;
+
+    const person = pNode.person;
+    for (const fid of person.families || []) {
+      const fam = families[fid];
+      if (!fam) continue;
+      const uNode = makeUnionNode(fam, pNode, pNode.unionDepth + 1);
+      pNode.children.push(uNode);
+      visitUnion(uNode, depth + 1);
+    }
+  }
+
+  function visitUnion(uNode, depth) {
+    maxDepth = Math.max(maxDepth, depth);
+    const fam = uNode.family;
+    const parent = uNode.parentPerson;
+    const parentId = parent?.id;
+    const partnerId = partnerOf(fam, parentId);
+
+    // Partner first, then children, so the union reads naturally clockwise.
+    if (partnerId && people[partnerId] && !seen.has(partnerId)) {
+      const partnerNode = makePersonNode(partnerId, uNode, uNode.generation, uNode.unionDepth, true);
+      if (partnerNode) {
+        seen.add(partnerId);
+        uNode.children.push(partnerNode);
+        // Partners are rendered but we do not recurse into their other unions,
+        // keeping the wheel rooted on the focus branch.
+      }
+    }
+
+    const kidIds = (fam.children || [])
+      .filter((cid) => people[cid] && cid !== parentId && !seen.has(cid))
+      .sort((a, b) => (people[a]?.birth?.year ?? 9999) - (people[b]?.birth?.year ?? 9999)
+        || displayName(people[a]).localeCompare(displayName(people[b]))
+        || String(a).localeCompare(String(b)));
+
+    for (const cid of kidIds) {
+      const cNode = makePersonNode(cid, uNode, uNode.generation + 1, uNode.unionDepth, false);
+      if (cNode) {
+        seen.add(cid);
+        uNode.children.push(cNode);
+        visitPerson(cNode, depth + 1);
+      }
+    }
+  }
+
+  const root = makePersonNode(focusId, null, 0, 0, false);
+  if (!root) return null;
+  seen.add(focusId);
+  visitPerson(root, 0);
+  return { root, maxDepth };
+}
+
+function subtreeSize(node) {
+  if (node._size != null) return node._size;
+  let size = node.type === "person" ? 1 : 0;
+  for (const c of node.children) size += subtreeSize(c);
+  node._size = size;
+  return size;
+}
+
+function assignAngles(node, startAngle, endAngle, ringStep) {
+  node.startAngle = startAngle;
+  node.endAngle = endAngle;
+  node.angle = (startAngle + endAngle) / 2;
+
+  // Focus (ring 0) -> unions (ring 1) -> people (ring 2) -> unions (ring 3) ...
+  const ring = node.type === "person" ? node.unionDepth * 2 : node.unionDepth * 2 - 1;
+  node.radius = ring * (ringStep / 2);
+
+  if (!node.children.length) return;
+
+  const total = node.children.reduce((sum, c) => sum + Math.max(subtreeSize(c), 1), 0);
+  let cursor = startAngle;
+  const span = endAngle - startAngle;
+
+  for (const child of node.children) {
+    const childSpan = (Math.max(subtreeSize(child), 1) / total) * span;
+    assignAngles(child, cursor, cursor + childSpan, ringStep);
+    cursor += childSpan;
+  }
+}
+
+function polarToCartesian(radius, angle) {
+  return {
+    x: radius * Math.cos(angle - Math.PI / 2),
+    y: radius * Math.sin(angle - Math.PI / 2),
+  };
+}
+
+// Material Design-ish palette. Each top-level union branch gets a distinct
+// hue ordered from warm centre outward toward cool teals/blues. Deeper
+// generations lighten so the wheel reads from saturated inside to lighter
+// outside. Colours are emitted as CSS hsl() strings so dark-mode media queries
+// can recede them consistently.
+const BRANCH_HUES = [45, 85, 125, 165, 195, 230, 265, 300, 25, 105, 145, 185];
+
+function branchColor(branchIndex, generation, mode = "light") {
+  const hue = BRANCH_HUES[branchIndex % BRANCH_HUES.length];
+  const baseSat = mode === "dark" ? 52 : 58;
+  const baseLight = mode === "dark" ? 40 : 54;
+  const genDelta = generation * 5;
+  const sat = Math.max(32, baseSat - genDelta * 0.35);
+  const light = Math.min(mode === "dark" ? 58 : 72, baseLight + genDelta);
+  return `hsl(${hue} ${sat.toFixed(1)}% ${light.toFixed(1)}%)`;
+}
+
+// Trace a Vedic lineage spine from the focus back through fathers or mothers.
+function lineagePath(index, focusId, mode) {
+  const people = index.people;
+  const families = index.families;
+  const path = [];
+  let id = focusId;
+  const seen = new Set();
+  while (id && people[id] && !seen.has(id)) {
+    seen.add(id);
+    path.push(id);
+    const fam = families[people[id]?.parent_family];
+    id = mode === "maternal" ? fam?.mother : fam?.father;
+  }
+  return path;
+}
+
+function rootLabel(mode) {
+  if (mode === "maternal") return "Matriarch";
+  if (mode === "paternal") return "Patriarch";
+  return "Ancestor";
+}
+
+function flattenVisible(node, out = []) {
+  if (node.type === "person") out.push(node);
+  for (const c of node.children) flattenVisible(c, out);
+  return out;
+}
+
+export function layoutWheel(index, focusId, options = {}) {
+  if (!index?.people?.[focusId]) return null;
+
+  const maxGen = options.maxGenerations ?? 5;
+  const ringStep = options.ringStep ?? 160;
+  const mode = options.mode === "dark" ? "dark" : "light";
+  const lineageMode = ["paternal", "maternal", "both"].includes(options.lineage) ? options.lineage : null;
+
+  const built = buildTree(index, focusId, maxGen);
+  if (!built) return null;
+  const { root } = built;
+  subtreeSize(root);
+  assignAngles(root, 0, Math.PI * 2, ringStep);
+
+  // Assign branch colours. Top-level unions under the focus get distinct hues.
+  const branchMap = new Map();
+  let branchCounter = 0;
+  root.children.forEach((union) => {
+    branchMap.set(union.id, branchCounter++);
   });
 
-  return { sectors, radius, innerRadius, ringWidth };
-}
-
-// Ancestor fan: focus at the centre, one ring per ancestor generation.
-// `cap` bounds the automatic ring count; `rings` forces an exact count.
-// Auto = deepest known ancestor + one placeholder ring, at least 4.
-export function layoutWheel(index, focusId, options = {}) {
-  if (!d3 || !index.people[focusId]) return null;
-
-  const cap = Math.max(3, Math.min(10, options.cap ?? 7));
-  const rings = options.rings
-    ? Math.max(2, Math.min(10, options.rings))
-    : Math.max(4, Math.min(cap, knownAncestorDepth(index, focusId, cap) + 1));
-
-  const size = 2 * (96 + rings * 46) + 24;
-  const width = options.width ?? size;
-  const height = options.height ?? size;
-  const margin = options.margin ?? 14;
-
-  const part = sectorsFromRoot(ancestorTree(index, focusId, rings), rings, width, height, margin, false);
-
-  return {
-    mode: "up",
-    width,
-    height,
-    rings,
-    ...part,
-    focus: { x: width / 2, y: height / 2 },
-  };
-}
-
-// Descendant fan: focus at the centre, one ring per descendant generation.
-// Every sector is a real person (no placeholders), so the ring count never
-// exceeds the family's known descendant depth.
-export function layoutDescendantFan(index, focusId, options = {}) {
-  if (!d3 || !index.people[focusId]) return null;
-
-  const cap = Math.max(3, Math.min(10, options.cap ?? 7));
-  const available = knownDescendantDepth(index, focusId, cap);
-  const rings = Math.max(1, options.rings
-    ? Math.min(Math.max(2, Math.min(10, options.rings)), Math.max(1, available))
-    : Math.min(cap, Math.max(1, available)));
-
-  const size = 2 * (96 + rings * 46) + 24;
-  const width = options.width ?? size;
-  const height = options.height ?? size;
-  const margin = options.margin ?? 14;
-
-  const part = sectorsFromRoot(descendantTree(index, focusId, rings), rings, width, height, margin, true);
-
-  return {
-    mode: "down",
-    width,
-    height,
-    rings,
-    ...part,
-    focus: { x: width / 2, y: height / 2 },
-  };
-}
-
-export function renderWheelSVG(layout, { onSelect } = {}) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", `-${layout.width / 2} -${layout.height / 2} ${layout.width} ${layout.height}`);
-  svg.setAttribute("class", "wheel-chart");
-  svg.style.width = "100%";
-  svg.style.height = "100%";
-
-  const group = document.createElementNS(ns, "g");
-  svg.appendChild(group);
-
-  for (const s of layout.sectors) {
-    const g = document.createElementNS(ns, "g");
-    g.setAttribute("class", `wheel-sector depth-${s.depth}${s.unknown ? " unknown" : ""}`);
-    g.setAttribute("data-id", s.id || "");
-    g.setAttribute("role", "button");
-    g.setAttribute("tabindex", s.unknown ? "-1" : "0");
-    g.setAttribute("aria-label", s.name);
-
-    const path = document.createElementNS(ns, "path");
-    path.setAttribute("d", s.d);
-    path.setAttribute("fill", s.unknown ? "transparent"
-      : `color-mix(in srgb, ${s.tone} ${s.center ? 18 : 9}%, var(--surface))`);
-    path.setAttribute("stroke", s.unknown ? "var(--line)" : s.tone);
-    path.setAttribute("stroke-opacity", s.unknown ? "0.48" : "0.72");
-    path.setAttribute("stroke-width", s.depth === 0 ? "2.5" : "1");
-    g.appendChild(path);
-
-    // Preserve the complete name and lifespan without forcing long text into
-    // narrow wedges. Native SVG titles work with mouse, touch and assistive tech.
-    const title = document.createElementNS(ns, "title");
-    title.textContent = s.unknown ? "Unknown ancestor"
-      : [s.name, s.years].filter(Boolean).join(" · ");
-    g.appendChild(title);
-
-    // Tone accent on the outer rim for non-focus sectors wide enough to see.
-    if (s.rim) {
-      const rim = document.createElementNS(ns, "path");
-      rim.setAttribute("d", s.d);
-      rim.setAttribute("fill", "none");
-      rim.setAttribute("stroke", s.tone);
-      rim.setAttribute("stroke-width", "4");
-      rim.setAttribute("class", "wheel-rim");
-      g.appendChild(rim);
+  function resolveBranch(node) {
+    if (node.type === "union") {
+      const parentBranch = node.parentUnion ? node.parentUnion.branch : branchMap.get(node.id);
+      node.branch = parentBranch ?? branchMap.get(node.id) ?? 0;
+    } else {
+      // Person inherits branch from the union it belongs to.
+      node.branch = node.parentUnion ? node.parentUnion.branch : 0;
     }
+    node.branchColor = branchColor(node.branch, node.generation, mode);
+    for (const c of node.children) resolveBranch(c);
+  }
+  resolveBranch(root);
 
-    if (s.label !== "none") {
-      const text = document.createElementNS(ns, "text");
-      text.setAttribute("x", s.labelX);
-      text.setAttribute("y", s.labelY);
-      text.setAttribute("text-anchor", s.textAnchor);
-      text.setAttribute("dominant-baseline", "middle");
-      text.setAttribute("transform", s.depth > 0 ? `rotate(${s.rotate}, ${s.labelX}, ${s.labelY})` : "");
+  const visible = flattenVisible(root);
+  const nodeById = new Map(visible.map((n) => [n.id, n]));
 
-      // The label runs tangentially, so its width is bounded by the wedge arc.
-      // Reserve a little room at both ends; never allow text to cross a sector.
-      const maxChars = Math.max(2, Math.floor((s.arc - 12) / 6.4));
-      const words = s.name.trim().split(/\\s+/).filter(Boolean);
-      const compact = words.length > 1
-        ? `${words[0]} ${words[words.length - 1][0]}.`
-        : s.name;
-      const candidate = s.label === "initials" ? s.initials
-        : (s.center && s.name.length > maxChars ? compact : s.name);
-      const labelName = candidate.length > maxChars
-        ? (maxChars <= 3 ? s.initials.slice(0, maxChars)
-          : `${candidate.slice(0, Math.max(1, maxChars - 1))}…`)
-        : candidate;
-      const showYears = s.years && s.label === "full" && s.arc >= 118;
-      const tspanName = document.createElementNS(ns, "tspan");
-      tspanName.textContent = labelName;
-      tspanName.setAttribute("x", s.labelX);
-      tspanName.setAttribute("dy", showYears ? "-0.55em" : "0");
-      text.appendChild(tspanName);
+  // Build Vedic lineage spines. Paternal and maternal can be shown separately
+  // or together; each gets its own inward angle and colour so they do not
+  // overlap.
+  const LINEAGE_CONFIG = {
+    paternal: { angle: 0, color: mode === "dark" ? "hsl(40 78% 58%)" : "hsl(40 90% 45%)", label: "Patriarch" },
+    maternal: { angle: -0.55, color: mode === "dark" ? "hsl(330 65% 62%)" : "hsl(330 80% 50%)", label: "Matriarch" },
+  };
 
-      if (showYears) {
-        const tspanYears = document.createElementNS(ns, "tspan");
-        tspanYears.textContent = s.years;
-        tspanYears.setAttribute("x", s.labelX);
-        tspanYears.setAttribute("dy", "1.15em");
-        tspanYears.setAttribute("class", "wheel-years");
-        text.appendChild(tspanYears);
+  const activeLineages = lineageMode === "both"
+    ? ["paternal", "maternal"]
+    : (lineageMode ? [lineageMode] : []);
+
+  const lineageNodes = [];
+  const lineageLinks = [];
+  for (const modeKey of activeLineages) {
+    const cfg = LINEAGE_CONFIG[modeKey];
+    const path = lineagePath(index, focusId, modeKey);
+    if (path.length <= 1) continue;
+
+    const nodes = [];
+    path.forEach((id, idx) => {
+      if (idx === 0) return; // focus is already rendered at centre
+      const person = index.people[id];
+      const node = {
+        id,
+        type: "person",
+        person,
+        generation: -idx,
+        lineage: modeKey,
+        isLineageRoot: idx === path.length - 1,
+      };
+      const radius = idx * ringStep * 0.72;
+      const pos = polarToCartesian(radius, cfg.angle);
+      node.x = pos.x;
+      node.y = pos.y;
+      node.radius = radius;
+      node.angle = cfg.angle;
+      node.branchColor = cfg.color;
+      nodes.push(node);
+    });
+
+    if (nodes.length) {
+      lineageNodes.push(...nodes);
+      let prev = { x: 0, y: 0 }; // focus
+      for (const node of nodes) {
+        lineageLinks.push({
+          from: prev, to: node, x1: prev.x, y1: prev.y, x2: node.x, y2: node.y, kind: `lineage-${modeKey}`,
+        });
+        prev = node;
       }
-
-      g.appendChild(text);
-    }
-
-    group.appendChild(g);
-
-    if (!s.unknown && onSelect) {
-      g.addEventListener("click", (e) => {
-        e.stopPropagation();
-        onSelect(s.id);
-      });
-      g.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(s.id);
-        }
-      });
     }
   }
 
-  return svg;
+  const allNodes = [...visible, ...lineageNodes];
+  const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (const n of allNodes) {
+    if (n.x == null || n.y == null) {
+      const pos = polarToCartesian(n.radius, n.angle);
+      n.x = pos.x;
+      n.y = pos.y;
+    }
+    const pad = 70; // rough pill radius for bounds
+    bounds.minX = Math.min(bounds.minX, n.x - pad);
+    bounds.maxX = Math.max(bounds.maxX, n.x + pad);
+    bounds.minY = Math.min(bounds.minY, n.y - pad);
+    bounds.maxY = Math.max(bounds.maxY, n.y + pad);
+  }
+
+  const links = [];
+  function addDescendantLinks(node) {
+    if (node.type === "person") {
+      for (const u of node.children) {
+        if (u.type !== "union") continue;
+        const uPos = polarToCartesian(u.radius, u.angle);
+        links.push({ from: node, to: u, x1: node.x, y1: node.y, x2: uPos.x, y2: uPos.y, kind: "to-union" });
+        for (const c of u.children) {
+          if (c.type === "person") {
+            links.push({ from: u, to: c, x1: uPos.x, y1: uPos.y, x2: c.x, y2: c.y, kind: "to-person" });
+            addDescendantLinks(c);
+          }
+        }
+      }
+    }
+  }
+  addDescendantLinks(root);
+
+  const width = bounds.maxX - bounds.minX;
+  const height = bounds.maxY - bounds.minY;
+
+  return {
+    focusId,
+    root,
+    nodes: visible,
+    lineageNodes,
+    allNodes,
+    links,
+    lineageLinks,
+    lineageMode,
+    width,
+    height,
+    centerX: (bounds.minX + bounds.maxX) / 2,
+    centerY: (bounds.minY + bounds.maxY) / 2,
+    maxGeneration: visible.reduce((m, n) => Math.max(m, n.generation), 0),
+  };
+}
+
+// HTML renderer for a wheel node. Uses the same pill shape and typography as
+// the list view so the wheel feels like a circular list.
+export function wheelNodeHTML(node, options = {}) {
+  if (node.type !== "person") return "";
+  const p = node.person;
+  const isFocus = node.generation === 0 && !node.lineage;
+  const isLineage = Boolean(node.lineage);
+  const isLineageRoot = Boolean(node.isLineageRoot);
+  const g = genderInfo(p);
+  const years = yearsText(p);
+  const marks = marksHTML(p);
+  const cls = ["wheel-pill"];
+  if (isFocus) cls.push("is-focus");
+  if (p.hidden) cls.push("is-living");
+  if (isLineage) {
+    cls.push("is-lineage");
+    cls.push(`is-lineage-${node.lineage}`);
+  }
+  if (isLineageRoot) cls.push("is-lineage-root");
+
+  const label = [displayName(p), g.label, years].filter(Boolean).join(", ");
+  const style = `--wheel-tone:${node.branchColor};left:${node.x.toFixed(2)}px;top:${node.y.toFixed(2)}px;`;
+
+  const rootBadge = isLineageRoot
+    ? `<span class="wheel-root-label">${esc(rootLabel(node.lineage))}</span>`
+    : "";
+
+  return `<button type="button" class="${cls.join(" ")}" data-card="${esc(p.id)}"
+    style="${style}" aria-label="${esc(label)}">
+    <span class="wheel-dot" aria-hidden="true"></span>
+    <span class="wheel-gender ${g.cls}" title="${esc(g.label)}" aria-hidden="true">${g.icon}</span>
+    <span class="wheel-id" aria-hidden="true">${esc(p.id)}</span>
+    <span class="wheel-name">${esc(displayName(p))}</span>
+    ${years ? `<span class="wheel-years">${esc(years)}</span>` : ""}
+    ${marks}
+    ${rootBadge}
+  </button>`;
+}
+
+function pathForLink(l) {
+  if (l.kind === "to-union" || l.kind.startsWith("lineage-")) {
+    return `M${l.x1.toFixed(2)} ${l.y1.toFixed(2)} L${l.x2.toFixed(2)} ${l.y2.toFixed(2)}`;
+  }
+  const mx = (l.x1 + l.x2) / 2;
+  const my = (l.y1 + l.y2) / 2;
+  return `M${l.x1.toFixed(2)} ${l.y1.toFixed(2)} Q${mx.toFixed(2)} ${my.toFixed(2)} ${l.x2.toFixed(2)} ${l.y2.toFixed(2)}`;
+}
+
+export function wheelLinksSVG(layout) {
+  const paths = [];
+  if (layout.links.length) {
+    let d = "";
+    for (const l of layout.links) d += pathForLink(l) + " ";
+    paths.push(`<path d="${d}"></path>`);
+  }
+  const lineageKinds = ["lineage-paternal", "lineage-maternal"];
+  for (const kind of lineageKinds) {
+    const group = layout.lineageLinks.filter((l) => l.kind === kind);
+    if (!group.length) continue;
+    let d = "";
+    for (const l of group) d += pathForLink(l) + " ";
+    paths.push(`<path class="${kind}" d="${d}"></path>`);
+  }
+  if (!paths.length) return "";
+  return `<svg class="wheel-links" aria-hidden="true">${paths.join("")}</svg>`;
+}
+
+export function wheelHTML(layout) {
+  if (!layout) return "";
+  const nodesHTML = layout.allNodes.map((n) => wheelNodeHTML(n)).join("");
+  const linksHTML = wheelLinksSVG(layout);
+  return `${linksHTML}<div class="wheel-nodes">${nodesHTML}</div>`;
 }
