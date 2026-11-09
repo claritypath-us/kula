@@ -246,6 +246,12 @@ export function layoutWheel(index, focusId, options = {}) {
   const mode = options.mode === "dark" ? "dark" : "light";
   const lineageMode = ["paternal", "maternal", "both"].includes(options.lineage) ? options.lineage : null;
 
+  // Parent of the focus, useful for backing out of a child node.
+  const parentFamily = index.families[index.people[focusId]?.parent_family];
+  const parentId = parentFamily
+    ? (parentFamily.father === focusId ? parentFamily.mother : parentFamily.father)
+    : null;
+
   const built = buildTree(index, focusId, maxGen);
   if (!built) return null;
   const { root } = built;
@@ -366,6 +372,7 @@ export function layoutWheel(index, focusId, options = {}) {
 
   return {
     focusId,
+    parentId,
     root,
     nodes: visible,
     lineageNodes,
