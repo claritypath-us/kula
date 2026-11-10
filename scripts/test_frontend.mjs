@@ -971,8 +971,8 @@ test("wheel zoom buttons are present and wired", () => {
 
 test("the wheel route does not auto-open the details panel", () => {
   const app = read("assets/app.js");
-  const block = app.match(/if \(view !== "wheel" && window\.innerWidth > 640\)/)?.[0];
-  assert.ok(block, "wheel view must skip the panel auto-open");
+  const hidesOnWheel = app.match(/if \(view === "wheel"\)\s*\{[^}]*hidePanel\(\)/)?.[0];
+  assert.ok(hidesOnWheel, "wheel view must explicitly hide the details panel");
 });
 
 // ---------- Vedic gotra / pravara ----------

@@ -826,11 +826,14 @@ function route() {
     }
     if (changed || !state.layout) {
       renderTree(focus);
-      if (focus !== state.selected) {
+      // The wheel opens unobstructed: the details panel is only opened by a
+      // deliberate click in the wheel, never as a side effect of routing.
+      if (view === "wheel") {
+        hidePanel();
         state.selected = null;
-        // The wheel opens unobstructed: the details panel is only opened by a
-        // deliberate click there, never as a side effect of routing.
-        if (view !== "wheel" && window.innerWidth > 640) selectPerson(focus);
+      } else if (focus !== state.selected) {
+        state.selected = null;
+        if (window.innerWidth > 640) selectPerson(focus);
         else hidePanel();
       }
     }
@@ -909,15 +912,13 @@ function wheelPanelWidth(viewportWidth) {
 }
 
 /**
- * Park the wheel legend to the left of the details panel while it is open.
+ * Let CSS position the legend. The horizontal desktop legend is centred at the
+ * top of the stage; the vertical mobile legend sits at the bottom-right.
  * @returns {void}
  */
 function placeWheelLegend() {
   const legend = $("#wheel-legend");
-  const stage = $("#wheel-stage");
-  if (!legend || !stage) return;
-  const panelWidth = wheelPanelWidth(stage.clientWidth);
-  legend.style.right = panelWidth ? `${panelWidth + 16}px` : "";
+  if (legend) legend.style.right = "";
 }
 
 /** True while the visitor has not zoomed or panned the wheel since the fit. */

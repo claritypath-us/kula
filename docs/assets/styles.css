@@ -49,6 +49,9 @@ html, body {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+  /* The app is a full-viewport SPA; page-level scrollbars shift the viewport
+     size and can park the wheel off-screen. Internal stages scroll themselves. */
+  overflow: hidden;
 }
 
 body {
@@ -1211,6 +1214,23 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+}
+
+/* Landscape / desktop: a single horizontal strip across the top, centred so it
+   never collides with the right-side details panel. */
+@media (min-width: 641px) {
+  .wheel-legend {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.9rem;
+    top: 0.75rem;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: auto;
+    max-width: calc(100% - 1.5rem);
+  }
 }
 
 .wheel-legend-title {
