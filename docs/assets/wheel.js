@@ -276,9 +276,22 @@ function buildNameLines(p, maxChars, maxLines, tiny) {
   return { lines: lines.slice(0, maxLines), truncated };
 }
 
-// Name labels never overflow their arc: the font shrinks until the whole name
-// fits, wrapping only when that is the only way to keep every glyph. Initials
-// are the last resort for slivers too small for a single line.
+// Always wrap the full known name. The user edits the source names, so we
+// never hide characters behind initials or ellipses here.
+function fullNameLines(p, maxChars) {
+  const { given, surname } = givenSurname(p);
+  const lines = [];
+  if (given) {
+    const wrapped = wrapWords(given.split(/\s+/), maxChars, Infinity);
+    lines.push(...wrapped.lines);
+  }
+  // Surname is always shown in full, even if it is longer than the width budget.
+  if (surname) lines.push(surname);
+  return lines;
+}
+
+// Name labels render the full known name at a readable size. The user will
+// shorten any names that overflow their arc in the source data.
 const LABEL_FONT_MAX = 11;
 const LABEL_FONT_MIN = 6;
 // Advance width of one glyph including the CSS letter-spacing (0.04em), as a
@@ -412,143 +425,130 @@ function maxHalfWidth(node, halfHeight, pad = LABEL_PAD) {
  * @returns {{lines: string[], fontSize: number, lineHeight: number}} Fit label.
  */
 function fitArcLabel(person, node, marksEm = 0) {
-  const band = node.outerRadius - node.innerRadius;
-  const depth = Math.max(0, band - LABEL_PAD * 2);
-  const marksChars = marksEm > 0 ? Math.ceil(marksEm / GLYPH_EM) : 0;
-
-  for (let fontSize = LABEL_FONT_MAX; fontSize >= LABEL_FONT_MIN; fontSize -= 0.5) {
-    const lineHeight = fontSize * LINE_EM;
-    const maxLines = Math.max(1, Math.floor(depth / lineHeight));
-    // Solve the width for the tallest block this size allows, so the budget
-    // holds whatever number of lines the name ends up wrapping into.
-    const halfHeight = Math.min(maxLines * lineHeight, depth) / 2 + LABEL_SLACK;
-    const maxChars = Math.floor((maxHalfWidth(node, halfHeight) * 2) / (fontSize * GLYPH_EM));
-    if (maxChars < 2) continue;
-
-    const fit = buildNameLines(person, maxChars, maxLines, false);
-    if (!fit.lines.length || fit.truncated) continue;
-    // The ॐ / ☉ marks ride on the last line, so they share its width budget.
-    if (marksChars && fit.lines[fit.lines.length - 1].length + marksChars > maxChars) continue;
-
-    const widest = Math.max(...fit.lines.map((line, i) => (
-      estimateWidth(line.length, fontSize, i === fit.lines.length - 1 ? marksEm : 0)
-    )));
-    // Confirm against the block that is actually drawn, not the tallest one.
-    const usedHalf = (fit.lines.length * lineHeight) / 2 + LABEL_SLACK;
-    if (!labelInsideSector(node, widest / 2, usedHalf, 0.5)) continue;
-    return { lines: fit.lines, fontSize, lineHeight };
-  }
-
-  // Not even the smallest size fits a whole name: fall back to initials.
-  const lineHeight = LABEL_FONT_MIN * LINE_EM;
-  const halfHeight = lineHeight / 2 + LABEL_SLACK;
-  const maxChars = Math.max(1, Math.floor((maxHalfWidth(node, halfHeight) * 2) / (LABEL_FONT_MIN * GLYPH_EM)));
-  const tiny = buildNameLines(person, maxChars, 1, true);
-  return { lines: tiny.lines, fontSize: LABEL_FONT_MIN, lineHeight };
+  // Show the full name at a fixed readable size. Overflow is accepted because
+  // the user edits the source names to fit.
+  const fontSize = LABEL_FONT_MAX;
+  const lineHeight = fontSize * LINE_EM;
+  // A generous width budget so no individual word is truncated; if the whole
+  // line overflows the arc the user will shorten the source name.
+  const maxChars = 100;
+  const lines = fullNameLines(person, maxChars);
+  return { lines, fontSize, lineHeight };
 }
 
-// Assign angular sectors and radii for a sunburst where partners sit one ring
-// outside their spouse and children one ring outside the couple.
+// Assign angular sectors and radii for a sunburst where spouses share a
+// generation ring. Each descendant generation occupies one ring: gen 0 is the
+// focus at the centre, gen 1 is the first ring, gen 2 the second, etc. Within a
+// ring, the blood-relative person and each spouse get equal angular slices;
+// their children divide the full parent sector in the next ring.
 //
-// For the focus, female partners are placed in the upper half of the wheel
-// (toward 12 o'clock) and male partners in the lower half (toward 6 o'clock).
-// For descendants, unions are allocated proportionally within the parent's
-// sector and the partner sits at the inner edge of that union sector.
+// For the focus, partners are kept in a ring around the central circle and
+// children are placed in the next ring, so the wheel still has a clear centre.
 function assignSunburst(node, startAngle, endAngle, ringWidth) {
   // Keep a positive angular span. Callers may pass an endAngle that has
   // wrapped past 2π, so preserve that rather than normalising it away.
   if (endAngle < startAngle) endAngle += Math.PI * 2;
-  const s = endAngle - startAngle;
-  if (s < 0.0001 && node.children?.length) endAngle += Math.PI * 2;
-  node.startAngle = startAngle;
-  node.endAngle = endAngle;
-  node.angle = midAngle(startAngle, endAngle);
+  const fullSpan = endAngle - startAngle;
+  if (fullSpan < 0.0001 && node.children?.length) endAngle += Math.PI * 2;
+
+  function setGeom(n, sa, ea) {
+    n.startAngle = sa;
+    n.endAngle = ea;
+    n.angle = midAngle(sa, ea);
+    if (n.ring != null) {
+      n.innerRadius = n.ring * ringWidth;
+      n.outerRadius = (n.ring + 1) * ringWidth;
+      n.radius = (n.innerRadius + n.outerRadius) / 2;
+      if (n.generation === 0 && !n.isPartner) {
+        n.x = 0;
+        n.y = 0;
+      } else {
+        const mid = polar(n.radius, n.angle);
+        n.x = mid.x;
+        n.y = mid.y;
+      }
+    }
+  }
 
   if (node.type === "person") {
-    if (node.isPartner) {
-      // Partners sit one ring outside the spouse.
-      const spouseRing = node.parentUnion?.parentPerson?.ring ?? 0;
-      node.ring = spouseRing + 1;
-    } else if (node.generation === 0) {
+    if (node.generation === 0 && !node.isPartner) {
+      // Focus and spouses share the central ring (sliced like any generation).
       node.ring = 0;
-    } else {
-      // A (non-partner) child sits one ring outside the parent's union.
-      node.ring = ((node.generation - 1) * 2) + 2;
-    }
-  } else {
-    // Unions are not rendered; they sit between parent and children.
-    node.ring = null;
-  }
-
-  if (node.ring != null) {
-    node.innerRadius = node.ring * ringWidth;
-    node.outerRadius = (node.ring + 1) * ringWidth;
-    node.radius = (node.innerRadius + node.outerRadius) / 2;
-    if (node.generation === 0 && !node.isPartner) {
-      node.x = 0;
-      node.y = 0;
-    } else {
-      const mid = polar(node.radius, node.angle);
-      node.x = mid.x;
-      node.y = mid.y;
-    }
-  }
-
-  if (!node.children.length) return;
-
-  if (node.type === "person") {
-    // node.children are unions. Allocate their angular spans proportionally.
-    const unions = node.children.filter((c) => c.type === "union");
-    if (!unions.length) return;
-
-    const total = unions.reduce((sum, u) => sum + Math.max(subtreeSize(u), 1), 0);
-    const fullSpan = span(startAngle, endAngle);
-
-    if (node.generation === 0 && !node.isPartner) {
-      // Focus: order partners by gender around the full circle.
-      // Females start near the top and sweep clockwise, then males,
-      // so the wheel is balanced while keeping females above males on average.
-      const ordered = [...unions].sort((a, b) => {
-        const ga = peopleByIdInTree?.[partnerOf(a.family, node.id)]?.gender || "";
-        const gb = peopleByIdInTree?.[partnerOf(b.family, node.id)]?.gender || "";
-        // F first, then M, then unknown.
-        const rank = { F: 0, M: 1, "": 2 };
-        return rank[ga] - rank[gb];
-      });
+      const unions = node.children.filter((c) => c.type === "union");
+      const partners = unions.map((u) => u.children.find((c) => c.type === "person" && c.isPartner)).filter(Boolean);
+      const sliceCount = 1 + partners.length;
+      const fullSpan = Math.PI * 2;
+      const sliceSpan = fullSpan / sliceCount;
       let cursor = normalizeAngle(-Math.PI / 2);
-      for (const u of ordered) {
-        const s = (Math.max(subtreeSize(u), 1) / total) * Math.PI * 2;
-        assignSunburst(u, cursor, cursor + s, ringWidth);
-        cursor = normalizeAngle(cursor + s);
-      }
-    } else {
-      let cursor = startAngle;
-      for (const u of unions) {
-        const s = (Math.max(subtreeSize(u), 1) / total) * fullSpan;
-        assignSunburst(u, cursor, cursor + s, ringWidth);
-        cursor = normalizeAngle(cursor + s);
-      }
-    }
-  } else {
-    // node is a union. Its children are [partner, child1, child2, ...].
-    // The partner occupies the full union sector at the inner couple ring.
-    // Children divide the sector at the outer child ring.
-    const partner = node.children.find((c) => c.type === "person" && c.isPartner);
-    const children = node.children.filter((c) => c.type === "person" && !c.isPartner);
 
-    if (partner) {
-      assignSunburst(partner, startAngle, endAngle, ringWidth);
+      // Focus slice.
+      setGeom(node, cursor, cursor + sliceSpan);
+      cursor += sliceSpan;
+
+      // Spouse slices in the same central ring.
+      for (const partner of partners) {
+        partner.ring = 0;
+        setGeom(partner, cursor, cursor + sliceSpan);
+        cursor += sliceSpan;
+      }
+
+      // Children of all unions divide the full circle in the next ring.
+      const allChildren = unions.flatMap((u) => u.children.filter((c) => c.type === "person" && !c.isPartner));
+      if (allChildren.length) {
+        const total = allChildren.reduce((sum, c) => sum + Math.max(subtreeSize(c), 1), 0);
+        let childCursor = normalizeAngle(-Math.PI / 2);
+        for (const c of allChildren) {
+          const s = (Math.max(subtreeSize(c), 1) / total) * fullSpan;
+          assignSunburst(c, childCursor, childCursor + s, ringWidth);
+          childCursor = normalizeAngle(childCursor + s);
+        }
+      }
+      return;
     }
 
-    if (children.length) {
-      const total = children.reduce((sum, c) => sum + Math.max(subtreeSize(c), 1), 0);
-      const fullSpan = span(startAngle, endAngle);
-      let cursor = startAngle;
-      for (const c of children) {
+    // Non-focus blood relative: one ring per generation.
+    node.ring = node.generation;
+    const unions = node.children.filter((c) => c.type === "union");
+    const partners = unions.map((u) => u.children.find((c) => c.type === "person" && c.isPartner)).filter(Boolean);
+    const sliceCount = 1 + partners.length;
+    const sliceSpan = fullSpan / sliceCount;
+    let cursor = startAngle;
+
+    // Blood-relative slice.
+    setGeom(node, cursor, cursor + sliceSpan);
+    cursor += sliceSpan;
+
+    // Spouses share the same ring, each in their own slice.
+    for (const partner of partners) {
+      partner.ring = node.ring;
+      setGeom(partner, cursor, cursor + sliceSpan);
+      cursor += sliceSpan;
+    }
+
+    // Children of all unions divide the full parent sector in the next ring.
+    const allChildren = unions.flatMap((u) => u.children.filter((c) => c.type === "person" && !c.isPartner));
+    if (allChildren.length) {
+      const total = allChildren.reduce((sum, c) => sum + Math.max(subtreeSize(c), 1), 0);
+      let childCursor = startAngle;
+      for (const c of allChildren) {
         const s = (Math.max(subtreeSize(c), 1) / total) * fullSpan;
-        assignSunburst(c, cursor, cursor + s, ringWidth);
-        cursor = normalizeAngle(cursor + s);
+        assignSunburst(c, childCursor, childCursor + s, ringWidth);
+        childCursor = normalizeAngle(childCursor + s);
       }
+    }
+    return;
+  }
+
+  // Unions should only be reached through the focus special-case above.
+  // If one is passed directly, just render its children.
+  const children = node.children.filter((c) => c.type === "person" && !c.isPartner);
+  if (children.length) {
+    const total = children.reduce((sum, c) => sum + Math.max(subtreeSize(c), 1), 0);
+    let cursor = startAngle;
+    for (const c of children) {
+      const s = (Math.max(subtreeSize(c), 1) / total) * fullSpan;
+      assignSunburst(c, cursor, cursor + s, ringWidth);
+      cursor = normalizeAngle(cursor + s);
     }
   }
 }
@@ -668,12 +668,17 @@ export function layoutWheel(index, focusId, options = {}) {
   const palette = wheelPalette(options.colors, mode);
 
   // Assign colours by generation and role using the configured palette.
+  // Blood relatives (the focus and every descendant who continues the line)
+  // get the deeper/highlight tint; spouses in the same ring get the lighter
+  // tint so the blood line stands out.
   function resolveColor(node) {
     if (node.type === "person") {
       if (node.generation === 0 && !node.isPartner) {
         node.branchColor = focusColor(palette);
+      } else if (node.isPartner) {
+        node.branchColor = colorFor(node.generation, false, palette);
       } else {
-        node.branchColor = colorFor(node.generation, node.isPartner, palette);
+        node.branchColor = colorFor(node.generation, true, palette);
       }
     }
     for (const c of node.children) resolveColor(c);
@@ -708,7 +713,9 @@ export function layoutWheel(index, focusId, options = {}) {
 
     const nodesInGen = visible.filter((n) => n.person?.generation === letter);
     const genIndex = nodesInGen[0]?.generation ?? 0;
-    const color = colorFor(genIndex, false, palette);
+    // Legend swatches match the blood-relative colour so they read as the
+    // highlighted generation.
+    const color = colorFor(genIndex, true, palette);
     genLabels.push({
       letter,
       text: range ? `GEN ${letter} · ${range}` : `GEN ${letter}`,
@@ -844,18 +851,13 @@ function wheelArcHTML(node, index) {
   if (isFocus) cls.push("is-focus");
   if (node.isParent) cls.push("is-parent");
   if (p.hidden) cls.push("is-living");
+  if (node.isPartner) cls.push("is-partner");
+  else if (node.generation > 0) cls.push("is-blood");
 
   const name = displayName(p);
   const pathId = `wheel-arc-path-${index}`;
 
-  let shape;
-  if (isFocus) {
-    // The focus is a full central circle, not an annular sector.
-    const r = node.outerRadius;
-    shape = `<circle cx="0" cy="0" r="${r.toFixed(2)}" fill="${node.branchColor}" stroke="none"/>`;
-  } else {
-    shape = `<path id="${pathId}" d="${arcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle)}" fill="${node.branchColor}" stroke="none"/>`;
-  }
+  const shape = `<path id="${pathId}" d="${arcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle)}" fill="${node.branchColor}" stroke="none"/>`;
 
   // Shrink-to-fit name label centred on the arc: the font drops until the name
   // fits the sector, wrapping only when nothing larger fits. Slivers too small
