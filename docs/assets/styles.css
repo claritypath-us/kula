@@ -2146,6 +2146,38 @@ body.chart-open { overflow: hidden; }
 
 .chart-disclaimer, .chart-engine { color: var(--muted); font-size: 0.75rem; margin: 0; }
 
+.jyotish-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+.jyotish-trait {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.jyotish-commentary {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.jyotish-commentary p { margin: 0 0 0.75rem; }
+.jyotish-commentary p:last-child { margin-bottom: 0; }
+
 /* Print: only the jatagam dialog, clean on white. Scoped to chart-open so a
    normal page print is unaffected. */
 @media print {

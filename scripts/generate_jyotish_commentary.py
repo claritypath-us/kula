@@ -14,29 +14,20 @@ Examples:
 from __future__ import annotations
 
 import argparse
-import copy
 import json
-import os
 import sys
 import time
 import urllib.error
 import urllib.request
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jyotish_ai  # noqa: E402
+
 DEFAULT_URL = "http://127.0.0.1:8080/v1/chat/completions"
 DEFAULT_MODEL = "local"
 
-SYSTEM_PROMPT = (
-    "You are a practising South Indian Vedic astrologer (jothishi) speaking to a "
-    "modern Tamil family. Your tone is warm, respectful, and plain-spoken. "
-    "Interpret the supplied birth chart using both quantitative facts (lagna degree, "
-    "planetary positions by rashi/nakshatra/degree, retrogression) and qualitative "
-    "insight (temperament, strengths, relationships, career leanings, spiritual notes). "
-    "Be specific about what the chart actually shows, but keep the language accessible. "
-    "Do not invent facts that are not in the chart. Avoid frightening or fatalistic "
-    "language; frame challenges as areas for awareness. Do not give medical, legal, or "
-    "financial advice."
-)
+SYSTEM_PROMPT = jyotish_ai.DEFAULT_SYSTEM
 
 USER_TEMPLATE = """Here is a sidereal birth chart computed with Lahiri ayanamsha:
 
@@ -49,7 +40,10 @@ Act as a digital jothishi and give a concise reading. Cover, in order:
 3. **Key planets and combinations** — 2-3 notable placements, including any retrograde planets, and what they hint at.
 4. **Life themes** — one short paragraph on relationships, work/calling, or spiritual inclinations shown by the chart.
 
-Keep the whole reading to about 150-250 words. Use the chart data explicitly (names of rashis/nakshatras, degrees where relevant) so the interpretation feels grounded."""
+Respond ONLY with a JSON object like:
+{{"commentary": "<your reading here>", "traits": ["Short trait 1", "Short trait 2", "Short trait 3"]}}
+
+Keep the commentary to about 150-250 words and the traits to 3-5 short phrases (2-4 words each)."""
 
 
 def load_tree(path: str) -> dict[str, Any]:
@@ -121,7 +115,7 @@ def ask_llm(
         content = result["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as exc:
         raise RuntimeError(f"Unexpected LLM response shape: {result}") from exc
-    return (content or "").strip()
+    return jyotish_ai.parse_commentary_response(content or "")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -198,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\nSYSTEM PROMPT:\n", args.system_prompt)
         print("\nUSER PROMPT:\n", USER_TEMPLATE.format(chart_summary=chart_summary(chart)))
         print("\nWaiting for LLM response...")
-        commentary = ask_llm(
+        result = ask_llm(
             chart,
             args.url,
             args.model,
@@ -206,7 +200,8 @@ def main(argv: list[str] | None = None) -> int:
             args.temperature,
             args.max_tokens,
         )
-        print("\nRESPONSE:\n", commentary)
+        print("\nCOMMENTARY:\n", result.get("commentary"))
+        print("\nTRAITS:\n", result.get("traits", []))
         return 0
 
     updated = 0
@@ -215,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         name = person.get("name", {}).get("display", pid)
         print(f"[{idx}/{len(targets)}] {pid} {name} ... ", end="", flush=True)
         try:
-            commentary = ask_llm(
+            result = ask_llm(
                 chart,
                 args.url,
                 args.model,
@@ -223,7 +218,9 @@ def main(argv: list[str] | None = None) -> int:
                 args.temperature,
                 args.max_tokens,
             )
-            chart["commentary"] = commentary
+            chart["commentary"] = result["commentary"]
+            if result.get("traits"):
+                chart["traits"] = result["traits"]
             updated += 1
             print("ok")
         except Exception as exc:

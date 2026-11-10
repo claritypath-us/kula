@@ -3,7 +3,7 @@ import { layoutOutline, outlineHTML } from "./list.js?v=8";
 import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=8";
 import { relationship, sentenceFor } from "./relate.js?v=8";
 import { pravaraFor } from "./vedic.js?v=8";
-import { renderJatagam } from "./chart.js?v=9";
+import { renderJatagam } from "./chart.js?v=10";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
 
 const DEFAULTS = {
@@ -654,6 +654,38 @@ function closeJatagam() {
   chartReturnFocus = null;
 }
 
+let jyotishReturnFocus = null;
+
+function openJyotish(pid) {
+  const p = IDX?.people[pid];
+  const chart = p?.vedic?.chart;
+  const modal = $("#jyotish-modal");
+  const body = $("#jyotish-body");
+  if (!p || !chart || !modal || !body) return;
+  const traits = (chart.traits || [])
+    .map((t) => `<li class="jyotish-trait">${esc(String(t))}</li>`)
+    .join("");
+  const traitsHtml = traits ? `<ul class="jyotish-traits">${traits}</ul>` : "";
+  const commentary = chart.commentary
+    ? `<div class="jyotish-commentary"><p>${esc(chart.commentary).replace(/\n+/g, "</p><p>")}</p></div>`
+    : "";
+  if (!traitsHtml && !commentary) return;
+  $("#jyotish-title").textContent = `Jothishi — ${p.name?.display || pid}`;
+  body.innerHTML = `${traitsHtml}${commentary}`;
+  jyotishReturnFocus = document.activeElement;
+  modal.hidden = false;
+  document.body.classList.add("chart-open");
+  $(".chart-dialog", modal)?.focus();
+}
+
+function closeJyotish() {
+  const modal = $("#jyotish-modal");
+  if (modal) modal.hidden = true;
+  document.body.classList.remove("chart-open");
+  jyotishReturnFocus?.focus?.();
+  jyotishReturnFocus = null;
+}
+
 function googleAuthFor(person) {
   return state.auth && state.auth.pid === person?.id && !person.hidden ? state.auth : null;
 }
@@ -1249,6 +1281,9 @@ function personPanelHTML(p) {
   else if (!p.hidden) buttons.push(`<button class="btn" type="button" data-action="me" data-id="${esc(p.id)}">${esc(CFG.text.set_me)}</button>`);
   if (vedic) buttons.push(`<button class="btn vedic-btn" type="button" data-action="vedic" aria-expanded="false" aria-controls="vedic-${esc(p.id)}">Vedic roots</button>`);
   if (p.vedic?.chart) buttons.push(`<button class="btn jatagam-btn" type="button" data-action="jatagam" data-id="${esc(p.id)}">Jatagam</button>`);
+  if (p.vedic?.chart?.commentary || p.vedic?.chart?.traits?.length) {
+    buttons.push(`<button class="btn jyotish-btn" type="button" data-action="jyotish" data-id="${esc(p.id)}">Jothishi</button>`);
+  }
   parts.push(`<div class="actions">${buttons.join("")}</div>`);
 
   if (vedic) {
@@ -2097,6 +2132,9 @@ function bindEvents() {
     if (t.dataset.action === "jatagam") {
       return openJatagam(t.dataset.id);
     }
+    if (t.dataset.action === "jyotish") {
+      return openJyotish(t.dataset.id);
+    }
     if (t.dataset.action === "panchang") return go("panchang", t.dataset.id);
     if (t.dataset.action === "close") return hidePanel();
     if (t.dataset.action === "me") {
@@ -2143,6 +2181,18 @@ function bindEvents() {
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !chartModal.hidden) closeJatagam();
+    });
+  }
+
+  const jyotishModal = $("#jyotish-modal");
+  if (jyotishModal) {
+    jyotishModal.addEventListener("click", (e) => {
+      const action = e.target.closest("[data-jyotish]")?.dataset.jyotish;
+      if (action === "close") return closeJyotish();
+      if (e.target === jyotishModal) closeJyotish();  // backdrop click
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !jyotishModal.hidden) closeJyotish();
     });
   }
 

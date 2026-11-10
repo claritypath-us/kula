@@ -8,7 +8,7 @@
   <meta name="google-site-verification" content="q_b6EvsWu9LBUngjFVbYS6XsWPTHM2pj7Fffp090B6A" />
   <link rel="icon" href="assets/kula.jpg" type="image/jpeg">
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/styles.css?v=9">
+  <link rel="stylesheet" href="assets/styles.css?v=10">
 </head>
 <body>
   <div id="app" class="app" data-view="loading">
@@ -155,9 +155,21 @@
     </div>
   </div>
 
+  <div class="chart-modal jyotish-modal" id="jyotish-modal" hidden>
+    <div class="chart-dialog" role="dialog" aria-modal="true" aria-labelledby="jyotish-title" tabindex="-1">
+      <div class="chart-head">
+        <h2 id="jyotish-title">Jothishi</h2>
+        <div class="chart-actions">
+          <button class="close" type="button" data-jyotish="close" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div class="chart-body" id="jyotish-body"></div>
+    </div>
+  </div>
+
   <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
 
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=9"></script>
+  <script type="module" src="assets/app.js?v=10"></script>
 </body>
 </html>
