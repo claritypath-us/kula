@@ -1219,8 +1219,24 @@ body:not([data-treeview="wheel"]) .wheel-tooltip { display: none; }
   stroke-width: 2px;
 }
 
+.wheel-arc.is-parent path {
+  fill-opacity: 0.5;
+  stroke: color-mix(in srgb, var(--text) 22%, transparent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 2;
+}
+
+.wheel-arc.is-parent:hover path {
+  fill-opacity: 0.75;
+  stroke: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.wheel-arc.is-parent .wheel-arc-text {
+  fill-opacity: 0.75;
+}
+
 .wheel-arc-text {
-  fill: var(--text);
+  fill: rgba(33, 33, 33, 0.9);
   font-family: var(--font-body);
   font-size: 10px;
   font-weight: 600;
@@ -1228,10 +1244,6 @@ body:not([data-treeview="wheel"]) .wheel-tooltip { display: none; }
   pointer-events: none;
   text-transform: uppercase;
 }
-
-.wheel-arc-text.male,
-.wheel-arc-text.female,
-.wheel-arc-text.other { fill: var(--text); }
 
 .wheel-arc-text.is-small { font-size: 8px; letter-spacing: 0.03em; }
 .wheel-arc-text.is-tiny { font-size: 7px; letter-spacing: 0.02em; }

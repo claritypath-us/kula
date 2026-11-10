@@ -1,10 +1,10 @@
-import { layoutTree } from "./layout.js?v=7";
-import { layoutOutline, outlineHTML } from "./list.js?v=7";
-import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=7";
-import { relationship, sentenceFor } from "./relate.js?v=7";
-import { pravaraFor } from "./vedic.js?v=7";
-import { renderJatagam } from "./chart.js?v=7";
-import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=7";
+import { layoutTree } from "./layout.js?v=8";
+import { layoutOutline, outlineHTML } from "./list.js?v=8";
+import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=8";
+import { relationship, sentenceFor } from "./relate.js?v=8";
+import { pravaraFor } from "./vedic.js?v=8";
+import { renderJatagam } from "./chart.js?v=8";
+import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
 
 const DEFAULTS = {
   site: { title: "Family Tree", subtitle: "", intro: "", footer: "", default_person: "home", repo: "" },
@@ -815,10 +815,11 @@ function layoutOptions(view) {
 function wheelOptions() {
   const dark = CFG.theme.mode === "dark" || (CFG.theme.mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
   return {
-    maxGenerations: CFG.layout.generations_down ?? 5,
-    ringWidth: 70,
+    maxGenerations: CFG.wheel?.max_generations ?? CFG.layout.generations_down ?? 5,
+    ringWidth: CFG.wheel?.ring_width ?? 70,
     mode: dark ? "dark" : "light",
     lineage: state.lineage,
+    colors: CFG.wheel?.colors,
   };
 }
 
@@ -1950,7 +1951,11 @@ function bindEvents() {
     const arc = e.target.closest("[data-card]");
     if (arc) {
       const id = arc.dataset.card;
-      if (id && IDX.people[id]) {
+      if (!id || !IDX.people[id]) return;
+      if (arc.classList.contains("is-parent")) {
+        // Click the parent-generation ghost ring to re-root the wheel upward.
+        go("tree", id, { v: "wheel", o: state.orientation, l: state.lineage });
+      } else {
         selectPerson(id);
       }
       return;
