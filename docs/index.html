@@ -8,7 +8,7 @@
   <meta name="google-site-verification" content="q_b6EvsWu9LBUngjFVbYS6XsWPTHM2pj7Fffp090B6A" />
   <link rel="icon" href="assets/kula.jpg" type="image/jpeg">
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/styles.css?v=10">
+  <link rel="stylesheet" href="assets/styles.css?v=14">
 </head>
 <body>
   <div id="app" class="app" data-view="loading">
@@ -66,12 +66,14 @@
             <button type="button" id="zoom-fit" aria-label="Center on focus">⌖</button>
             <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
           </div>
-          <div class="zoom" id="wheel-controls" hidden>
+          <div class="zoom" id="wheel-controls">
             <button type="button" id="wheel-up" aria-label="Go to parent">↑</button>
             <button type="button" id="wheel-root" aria-label="Go to top ancestor">⌂</button>
             <button type="button" id="wheel-rotate-left" aria-label="Rotate left">↺</button>
             <button type="button" id="wheel-fit" aria-label="Center wheel">⌖</button>
             <button type="button" id="wheel-rotate-right" aria-label="Rotate right">↻</button>
+            <button type="button" id="wheel-zoom-out" aria-label="Zoom out wheel">−</button>
+            <button type="button" id="wheel-zoom-in" aria-label="Zoom in wheel">+</button>
           </div>
         </div>
         <div class="stage-wrap">
@@ -171,6 +173,6 @@
   <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
 
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=10"></script>
+  <script type="module" src="assets/app.js?v=14"></script>
 </body>
 </html>
