@@ -184,6 +184,26 @@ function span(a0, a1) {
   return a1 - a0;
 }
 
+// Wrap words into lines of at most maxChars, stopping at maxLines.
+function wrapWords(words, maxChars, maxLines) {
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const safe = word.length > maxChars ? word.slice(0, maxChars - 1) + "…" : word;
+    if (!line) {
+      line = safe;
+    } else if (line.length + 1 + safe.length <= maxChars) {
+      line += " " + safe;
+    } else {
+      lines.push(line);
+      if (lines.length >= maxLines) return lines;
+      line = safe;
+    }
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  return lines;
+}
+
 // Assign angular sectors and radii for a sunburst where partners sit one ring
 // outside their spouse and children one ring outside the couple.
 //
@@ -313,32 +333,45 @@ function arcPath(innerRadius, outerRadius, startAngle, endAngle) {
     `A ${outerRadius.toFixed(2)} ${outerRadius.toFixed(2)} 0 ${largeArc} 0 ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} Z`;
 }
 
-// Generation-based palette. Each generation ring gets a base hue (orange,
-// green, blue, purple, …) and within the generation we shade by role and
-// gender: parents/partners are deeper, children/siblings are lighter, and
-// females are shifted slightly warmer than males.
-const GEN_HUES = [35, 140, 210, 270, 25, 160];
+// Soft pastel palette. Each generation gets its own hue family. Partners sit a
+// touch deeper, children a touch lighter, and gender shifts the hue only a
+// couple of degrees so the overall effect stays calm and Material-like.
+const GEN_PASTELS = [
+  { hue: 43,  sat: 92, light: 80 }, // focus / gen 0 — warm amber
+  { hue: 210, sat: 55, light: 85 }, // gen 1 — powder blue
+  { hue: 150, sat: 48, light: 86 }, // gen 2 — mint green
+  { hue: 24,  sat: 82, light: 86 }, // gen 3 — peach
+  { hue: 270, sat: 42, light: 88 }, // gen 4 — lavender
+  { hue: 340, sat: 52, light: 88 }, // gen 5 — blush
+];
 
-function generationColor(generation, isPartner, gender, mode = "light") {
+function pastelColor(generation, isPartner, gender, mode = "light") {
+  const base = GEN_PASTELS[generation % GEN_PASTELS.length];
   const isDark = mode === "dark";
-  const baseHue = GEN_HUES[generation % GEN_HUES.length];
-  const genderShift = gender === "F" ? 18 : 0;
-  const hue = baseHue + genderShift;
+  const genderShift = gender === "F" ? 4 : gender === "M" ? -2 : 0;
+  let hue = base.hue + genderShift;
+  let sat = base.sat;
+  let light = base.light;
+
+  if (isDark) {
+    sat = Math.min(100, sat + 10);
+    light = Math.max(34, light - 20);
+  }
 
   if (isPartner) {
-    // Parent / spouse: deeper and more saturated.
-    const sat = isDark ? 62 : 70;
-    const light = isDark ? 42 : 46;
-    return `hsl(${hue} ${sat}% ${light}%)`;
+    sat = Math.min(100, sat + (isDark ? 6 : 5));
+    light = Math.max(28, light - (isDark ? 8 : 7));
+  } else {
+    light = Math.min(96, light + (isDark ? 0 : 3));
+    sat = Math.max(18, sat - (isDark ? 0 : 5));
   }
-  // Child / sibling: lighter so it reads as the next outward ring.
-  const sat = isDark ? 52 : 60;
-  const light = isDark ? 60 : 66;
-  return `hsl(${hue} ${sat}% ${light}%)`;
+
+  return `hsl(${hue} ${sat.toFixed(1)}% ${light.toFixed(1)}%)`;
 }
 
-function focusColor(mode = "light") {
-  return mode === "dark" ? "hsl(35 78% 52%)" : "hsl(35 88% 50%)";
+function focusColor(gender, mode = "light") {
+  // The focus shares the warm amber family but uses the deeper partner shade.
+  return pastelColor(0, true, gender, mode);
 }
 
 // Trace a Vedic lineage spine from the focus back through fathers or mothers.
@@ -397,9 +430,9 @@ export function layoutWheel(index, focusId, options = {}) {
   function resolveColor(node) {
     if (node.type === "person") {
       if (node.generation === 0 && !node.isPartner) {
-        node.branchColor = focusColor(mode);
+        node.branchColor = focusColor(node.person?.gender, mode);
       } else {
-        node.branchColor = generationColor(node.generation, node.isPartner, node.person?.gender, mode);
+        node.branchColor = pastelColor(node.generation, node.isPartner, node.person?.gender, mode);
       }
     }
     for (const c of node.children) resolveColor(c);
@@ -428,14 +461,13 @@ export function layoutWheel(index, focusId, options = {}) {
     const minYear = years.length ? Math.min(...years) : null;
     const maxYear = years.length ? Math.max(...years) : null;
     const nodesInGen = visible.filter((n) => n.person?.generation === letter);
-    const minR = Math.min(...nodesInGen.map((n) => n.innerRadius));
-    const maxR = Math.max(...nodesInGen.map((n) => n.outerRadius));
-    const radius = (minR + maxR) / 2;
+    const genIndex = nodesInGen[0]?.generation ?? 0;
+    const color = pastelColor(genIndex, false, null, mode);
     let text = `GEN ${letter}`;
     if (hasDeceased && minYear != null && maxYear != null) {
       text += ` · ${minYear}–${maxYear}`;
     }
-    genLabels.push({ letter, text, radius, minR, maxR });
+    genLabels.push({ letter, text, color });
   }
   genLabels.sort((a, b) => a.radius - b.radius);
 
@@ -524,7 +556,8 @@ function wheelArcHTML(node, index) {
   if (isFocus) cls.push("is-focus");
   if (p.hidden) cls.push("is-living");
 
-  const label = [displayName(p), years].filter(Boolean).join(" · ");
+  const name = displayName(p);
+  const words = name.split(/\s+/).filter(Boolean);
   const pathId = `wheel-arc-path-${index}`;
 
   let shape;
@@ -536,24 +569,37 @@ function wheelArcHTML(node, index) {
     shape = `<path id="${pathId}" d="${arcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle)}" fill="${node.branchColor}" stroke="none"/>`;
   }
 
-  // Straight horizontal name label at the arc centroid.
+  // Wrapped name label centred on the arc. Very small arcs fall back to
+  // initials; hover and the side panel reveal the full name.
   const arcSpan = span(node.startAngle, node.endAngle);
   const radialDepth = node.outerRadius - node.innerRadius;
   const availableWidth = arcSpan * node.radius;
-  const fitLen = label.length * 6 + marks.length * 4;
-  const showText = radialDepth >= 22 && availableWidth > 18;
-  const smallText = availableWidth < fitLen * 1.3;
-  const tinyText = availableWidth < 45;
-  const maxChars = Math.max(2, Math.floor(availableWidth / (tinyText ? 5.5 : 6.5)));
-  const displayLabel = tinyText
-    ? esc(displayName(p).split(" ").map((w) => w[0]).join("").slice(0, maxChars))
-    : (!isFocus && label.length > maxChars ? esc(label.slice(0, maxChars - 1)) + "…" : esc(label));
-  const title = `<title>${esc(label)}${marks ? " · " + marks.replace(/<[^>]+>/g, "") : ""}</title>`;
-  const text = showText
-    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" dy="0.05em" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${displayLabel}${marks}</text>`
+  const tinyText = availableWidth < 42;
+  const smallText = !tinyText && availableWidth < 85;
+  const charWidth = tinyText ? 5 : (smallText ? 6 : 7);
+  const lineHeight = tinyText ? 8 : (smallText ? 9 : 11);
+  const maxCharsPerLine = Math.max(2, Math.floor(availableWidth / charWidth));
+  const maxLines = Math.max(1, Math.floor((radialDepth - 6) / lineHeight));
+  const showText = radialDepth >= 18 && availableWidth > 18;
+
+  let lines = [];
+  if (tinyText) {
+    const initials = words.map((w) => w[0]).join("").slice(0, Math.max(2, maxCharsPerLine));
+    if (initials) lines = [initials];
+  } else {
+    lines = wrapWords(words, maxCharsPerLine, maxLines);
+  }
+
+  const startY = -((lines.length - 1) * lineHeight) / 2;
+  const tspans = lines
+    .map((l, i) => `<tspan x="${node.x.toFixed(2)}" dy="${i === 0 ? startY.toFixed(2) : lineHeight}">${esc(l)}</tspan>`)
+    .join("");
+  const title = `<title>${esc(name)}${marks ? " · " + marks.replace(/<[^>]+>/g, "") : ""}</title>`;
+  const text = showText && lines.length
+    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${tspans}${marks}</text>`
     : "";
 
-  return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(label)}">
+  return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(name)}">
     ${title}
     ${shape}
     ${text}
@@ -593,18 +639,19 @@ function wheelLinksSVG(layout) {
   return `<g class="wheel-links">${paths.join("")}</g>`;
 }
 
-function wheelGenLabelsSVG(layout) {
-  if (!layout.genLabels?.length) return "";
-  const items = layout.genLabels.map((g, i) => {
-    const y = -g.radius;
-    const cls = ["wheel-gen-label"];
-    if (i % 2 === 1) cls.push("is-offset");
-    return `<g class="${cls.join(" ")}" transform="translate(0, ${y.toFixed(2)})">
-      <rect class="wheel-gen-pill" x="${-(g.text.length * 4.5 + 12).toFixed(2)}" y="-8" width="${(g.text.length * 4.5 + 12 * 2).toFixed(2)}" height="16" rx="8"/>
-      <text class="wheel-gen-text" x="0" y="0" dy="0.05em" text-anchor="middle" dominant-baseline="middle">${esc(g.text)}</text>
-    </g>`;
-  });
-  return `<g class="wheel-gen-labels">${items.join("")}</g>`;
+export function wheelLegendHTML(layout) {
+  if (!layout?.genLabels?.length) return "";
+  const rows = layout.genLabels
+    .map((g) => `
+      <div class="wheel-legend-row">
+        <span class="wheel-legend-swatch" style="background:${esc(g.color)}" aria-hidden="true"></span>
+        <span class="wheel-legend-label">${esc(g.text.toUpperCase())}</span>
+      </div>`)
+    .join("");
+  return `<div class="wheel-legend">
+    <div class="wheel-legend-title">GENERATIONS</div>
+    ${rows}
+  </div>`;
 }
 
 export function wheelHTML(layout) {
@@ -612,11 +659,9 @@ export function wheelHTML(layout) {
   const arcs = layout.nodes.map((n, i) => wheelArcHTML(n, i)).join("");
   const lineage = layout.lineageNodes.map((n, i) => lineageNodeHTML(n, i + layout.nodes.length)).join("");
   const links = wheelLinksSVG(layout);
-  const genLabels = wheelGenLabelsSVG(layout);
   return `<svg class="wheel-sunburst" width="${layout.width}" height="${layout.height}" viewBox="${-layout.width / 2} ${-layout.height / 2} ${layout.width} ${layout.height}" aria-label="Family wheel">
     ${links}
     <g class="wheel-arcs">${arcs}</g>
-    ${genLabels}
     <g class="wheel-lineage">${lineage}</g>
   </svg>`;
 }
