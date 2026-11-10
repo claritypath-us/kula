@@ -7,6 +7,7 @@ OpenAI-compatible chat endpoint can be configured in config.yml.
 """
 
 import json
+import re
 import urllib.error
 import urllib.request
 from typing import Any
@@ -15,10 +16,18 @@ DEFAULT_URL = "http://127.0.0.1:8080/v1/chat/completions"
 DEFAULT_MODEL = "local"
 DEFAULT_SYSTEM = (
     "You are a warm, traditional South Indian Vedic astrologer (jothishi) "
-    "speaking to a family audience. Interpret the supplied birth chart briefly "
-    "and kindly. Mention the lagna, moon rashi/nakshatra, and one or two "
-    "notable planetary placements. Avoid frightening predictions. Keep the "
-    "reading to 2-3 sentences, in English."
+    "speaking to a modern Tamil family. Interpret the supplied birth chart using "
+    "both quantitative facts (lagna degree, planetary positions by rashi/nakshatra/degree, "
+    "retrogression) and qualitative insight (temperament, strengths, relationships, "
+    "career leanings, spiritual notes). Be specific about what the chart actually shows, "
+    "but keep the language accessible. Do not invent facts that are not in the chart. "
+    "Avoid frightening or fatalistic language; frame challenges as areas for awareness. "
+    "Do not give medical, legal, or financial advice.\n\n"
+    "Respond ONLY with a JSON object in this exact shape:\n"
+    '{"commentary": "<2-3 sentence family-friendly reading>", '
+    '"traits": ["<short trait 1>", "<short trait 2>", "<short trait 3>"]}\n'
+    "The traits array should contain 3-5 short phrases (2-4 words each) that capture "
+    "the most vivid qualities shown by the chart. Do not wrap the JSON in markdown."
 )
 
 
@@ -47,8 +56,8 @@ def _chart_summary(chart: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def commentary_for_chart(chart: dict[str, Any], config: dict[str, Any]) -> str | None:
-    """Return an AI-generated commentary string for a chart, or None if disabled.
+def commentary_for_chart(chart: dict[str, Any], config: dict[str, Any]) -> dict[str, Any] | None:
+    """Return AI-generated commentary + traits for a chart, or None if disabled.
 
     Args:
         chart: The `vedic.chart` dict produced by horoscope.compute_chart.
@@ -56,7 +65,8 @@ def commentary_for_chart(chart: dict[str, Any], config: dict[str, Any]) -> str |
             `vedic.ai_commentary.enabled`, `.url`, `.model`, `.system_prompt`.
 
     Returns:
-        A plain-text commentary string, or None when AI commentary is disabled.
+        A dict with `commentary` (str) and `traits` (list of str), or None when
+        AI commentary is disabled.
 
     Raises:
         CommentaryError: if the request fails or the response is unusable.
@@ -74,8 +84,9 @@ def commentary_for_chart(chart: dict[str, Any], config: dict[str, Any]) -> str |
         {
             "role": "user",
             "content": (
-                "Please give a brief, family-friendly Vedic reading for this "
-                "birth chart:\n\n" + _chart_summary(chart)
+                "Provide a JSON reading for this birth chart. "
+                "Do not include markdown fences or explanation outside the JSON.\n\n"
+                + _chart_summary(chart)
             ),
         },
     ]
@@ -109,4 +120,38 @@ def commentary_for_chart(chart: dict[str, Any], config: dict[str, Any]) -> str |
     except (KeyError, IndexError, TypeError) as exc:
         raise CommentaryError(f"Unexpected AI response shape: {result}") from exc
 
-    return content.strip() if content else None
+    if not content:
+        return None
+
+    return parse_commentary_response(content.strip())
+
+
+def parse_commentary_response(content: str) -> dict[str, Any]:
+    """Parse a model response into {commentary, traits}.
+
+    Accepts a raw JSON object or JSON inside markdown fences. Falls back to
+    treating the whole response as the commentary with an empty traits list.
+    """
+    # Strip markdown fences if present.
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
+
+    # Extract the first JSON object if the model added extra text.
+    match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+    if match:
+        try:
+            parsed = json.loads(match.group(0))
+            if isinstance(parsed, dict):
+                commentary = str(parsed.get("commentary") or "").strip()
+                traits = parsed.get("traits") or []
+                if commentary:
+                    return {
+                        "commentary": commentary,
+                        "traits": [str(t).strip() for t in traits if str(t).strip()][:8],
+                    }
+        except json.JSONDecodeError:
+            pass
+
+    # Fallback: treat the entire response as plain commentary.
+    return {"commentary": cleaned, "traits": []}

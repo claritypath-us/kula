@@ -685,9 +685,11 @@ def generate_commentaries(people_by_id: dict[str, Any], config: dict[str, Any]) 
         if not chart or chart.get("commentary"):
             continue
         try:
-            commentary = jyotish_ai.commentary_for_chart(chart, config)
-            if commentary:
-                chart["commentary"] = commentary
+            result = jyotish_ai.commentary_for_chart(chart, config)
+            if result:
+                chart["commentary"] = result["commentary"]
+                if result.get("traits"):
+                    chart["traits"] = result["traits"]
                 count += 1
         except Exception as exc:  # pragma: no cover - optional LLM dependency
             print(f"AI commentary failed for {person['id']}: {exc}", file=sys.stderr)

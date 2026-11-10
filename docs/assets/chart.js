@@ -88,10 +88,15 @@ export function renderChartReport(chart, opts = {}) {
     </tr>`);
   }
   const moon = chart.moon || {};
+  const traits = (chart.traits || [])
+    .map((t) => `<li class="jyotish-trait">${esc(String(t))}</li>`)
+    .join("");
+  const traitsHtml = traits ? `<ul class="jyotish-traits">${traits}</ul>` : "";
   const commentary = chart.commentary
     ? `<blockquote class="chart-commentary"><p>${esc(chart.commentary).replace(/\n+/g, "</p><p>")}</p></blockquote>`
     : "";
   return `<div class="chart-report">
+    ${traitsHtml}
     ${commentary}
     <ul class="chart-summary">
       <li><span class="k">Lagna</span><span>${esc(chart.lagna)}</span></li>
