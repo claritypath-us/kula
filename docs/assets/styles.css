@@ -1271,6 +1271,10 @@ a { color: inherit; }
   stroke-width: 0.6;
 }
 
+/* Highlight the blood-relative spouse in each generation ring. */
+.wheel-arc.is-blood .wheel-arc-text { font-weight: 700; }
+.wheel-arc.is-partner .wheel-arc-text { font-weight: 400; opacity: 0.85; }
+
 .wheel-legend-swatch {
   width: 10px;
   height: 10px;

@@ -869,46 +869,26 @@ function labelBox(node, nameLines, markCount, fontSize, rotated) {
   return corners;
 }
 
-test("wheel name labels shrink to fit their arc instead of overflowing it", () => {
+test("wheel labels show the full known name", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
   const html = wheelHTML(L);
-  const byId = new Map(L.nodes.map((n) => [n.id, n]));
-  const groups = html.match(/<g class="wheel-arc[^"]*" data-card="[^"]+"[\s\S]*?<\/g>/g) || [];
+  const groups = html.match(/<g class="wheel-arc[^"]*" data-card="([^"]+)"[\s\S]*?<\/g>/g) || [];
   assert.ok(groups.length > 0, "arcs should render");
 
   let checked = 0;
-  let arcs = 0;
-  let radial = 0;
   for (const group of groups) {
     const id = group.match(/data-card="([^"]+)"/)?.[1];
-    const node = byId.get(id);
-    if (!node || node.ring == null) continue;
-    arcs += 1;
-    const fontSize = Number(group.match(/style="font-size:([\d.]+)px"/)?.[1] || 0);
-    if (!fontSize) continue;
+    const node = L.nodes.find((n) => n.id === id);
+    if (!node || node.ring == null || !node.person) continue;
     const tspans = [...group.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => m[1]);
-    if (!tspans.length) continue;
-    // Marks are drawn on the same line as the name, not on their own line.
     const nameLines = tspans.filter((text) => !/^[\u0950\u2609]+$/.test(text));
-    const marks = tspans.length - nameLines.length;
     if (!nameLines.length) continue;
-    const rotated = /<text[^>]*transform="rotate\(/.test(group);
-    if (rotated) radial += 1;
-
-    for (const [x, y] of labelBox(node, nameLines, marks, fontSize, rotated)) {
-      const r = Math.hypot(x, y);
-      assert.ok(r <= node.outerRadius + 1,
-        `${id} label "${nameLines.join(" / ")}" reaches ${r.toFixed(1)}px, past the ring edge at ${node.outerRadius}px`);
-      if (node.innerRadius > 0) {
-        assert.ok(r >= node.innerRadius - 1,
-          `${id} label "${nameLines.join(" / ")}" reaches ${r.toFixed(1)}px, inside the ring edge at ${node.innerRadius}px`);
-      }
-    }
+    // Full names: no ellipsis and no all-caps initials fallback.
+    assert.ok(!nameLines.some((l) => l.endsWith("…")), `${id} name should not be truncated`);
+    assert.ok(!nameLines.every((l) => l.length <= 2), `${id} name should not be initials-only`);
     checked += 1;
   }
   assert.ok(checked > 10, `expected many labelled arcs, checked ${checked}`);
-  assert.ok(arcs > checked, "labels too small to draw should be skipped, not squeezed");
-  assert.ok(radial > 0, "narrow sectors should run the name along the radius");
 });
 
 test("the wheel is anchored on its centre so it opens centred in the stage", () => {

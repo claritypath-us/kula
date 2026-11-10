@@ -1,6 +1,6 @@
 import { layoutTree } from "./layout.js?v=8";
 import { layoutOutline, outlineHTML } from "./list.js?v=8";
-import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=11";
+import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=12";
 import { relationship, sentenceFor } from "./relate.js?v=8";
 import { pravaraFor } from "./vedic.js?v=8";
 import { renderJatagam } from "./chart.js?v=10";
