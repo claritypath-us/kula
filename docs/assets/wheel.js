@@ -192,6 +192,11 @@ function span(a0, a1) {
 // For descendants, unions are allocated proportionally within the parent's
 // sector and the partner sits at the inner edge of that union sector.
 function assignSunburst(node, startAngle, endAngle, ringWidth) {
+  // Keep a positive angular span. Callers may pass an endAngle that has
+  // wrapped past 2π, so preserve that rather than normalising it away.
+  if (endAngle < startAngle) endAngle += Math.PI * 2;
+  const s = endAngle - startAngle;
+  if (s < 0.0001 && node.children?.length) endAngle += Math.PI * 2;
   node.startAngle = startAngle;
   node.endAngle = endAngle;
   node.angle = midAngle(startAngle, endAngle);
@@ -215,11 +220,12 @@ function assignSunburst(node, startAngle, endAngle, ringWidth) {
   if (node.ring != null) {
     node.innerRadius = node.ring * ringWidth;
     node.outerRadius = (node.ring + 1) * ringWidth;
+    node.radius = (node.innerRadius + node.outerRadius) / 2;
     if (node.generation === 0 && !node.isPartner) {
       node.x = 0;
       node.y = 0;
     } else {
-      const mid = polar((node.innerRadius + node.outerRadius) / 2, node.angle);
+      const mid = polar(node.radius, node.angle);
       node.x = mid.x;
       node.y = mid.y;
     }
@@ -236,39 +242,27 @@ function assignSunburst(node, startAngle, endAngle, ringWidth) {
     const fullSpan = span(startAngle, endAngle);
 
     if (node.generation === 0 && !node.isPartner) {
-      // Focus: split partners by gender into upper/lower halves.
-      const females = unions.filter((u) => {
-        const partnerId = partnerOf(u.family, node.id);
-        return peopleByIdInTree?.[partnerId]?.gender === "F";
+      // Focus: order partners by gender around the full circle.
+      // Females start near the top and sweep clockwise, then males,
+      // so the wheel is balanced while keeping females above males on average.
+      const ordered = [...unions].sort((a, b) => {
+        const ga = peopleByIdInTree?.[partnerOf(a.family, node.id)]?.gender || "";
+        const gb = peopleByIdInTree?.[partnerOf(b.family, node.id)]?.gender || "";
+        // F first, then M, then unknown.
+        const rank = { F: 0, M: 1, "": 2 };
+        return rank[ga] - rank[gb];
       });
-      const males = unions.filter((u) => !females.includes(u));
-
-      const femaleSize = Math.max(females.reduce((s, u) => s + subtreeSize(u), 0), 1);
-      const maleSize = Math.max(males.reduce((s, u) => s + subtreeSize(u), 0), 1);
-      const totalSize = femaleSize + maleSize;
-
-      // Upper half = -π/2 to π/2 in our angle convention (0 at top, clockwise).
-      // Actually with our convention: top = 0, right = π/2, bottom = π, left = 3π/2.
-      // Upper visual half is angles [-π/2, π/2] which maps to [3π/2, 2π] ∪ [0, π/2].
       let cursor = normalizeAngle(-Math.PI / 2);
-      const femaleSpan = (femaleSize / totalSize) * Math.PI;
-      for (const u of females) {
-        const s = (subtreeSize(u) / femaleSize) * femaleSpan;
-        assignSunburst(u, cursor, normalizeAngle(cursor + s), ringWidth);
-        cursor = normalizeAngle(cursor + s);
-      }
-      cursor = normalizeAngle(Math.PI / 2);
-      const maleSpan = (maleSize / totalSize) * Math.PI;
-      for (const u of males) {
-        const s = (subtreeSize(u) / maleSize) * maleSpan;
-        assignSunburst(u, cursor, normalizeAngle(cursor + s), ringWidth);
+      for (const u of ordered) {
+        const s = (Math.max(subtreeSize(u), 1) / total) * Math.PI * 2;
+        assignSunburst(u, cursor, cursor + s, ringWidth);
         cursor = normalizeAngle(cursor + s);
       }
     } else {
       let cursor = startAngle;
       for (const u of unions) {
         const s = (Math.max(subtreeSize(u), 1) / total) * fullSpan;
-        assignSunburst(u, cursor, normalizeAngle(cursor + s), ringWidth);
+        assignSunburst(u, cursor, cursor + s, ringWidth);
         cursor = normalizeAngle(cursor + s);
       }
     }
@@ -289,7 +283,7 @@ function assignSunburst(node, startAngle, endAngle, ringWidth) {
       let cursor = startAngle;
       for (const c of children) {
         const s = (Math.max(subtreeSize(c), 1) / total) * fullSpan;
-        assignSunburst(c, cursor, normalizeAngle(cursor + s), ringWidth);
+        assignSunburst(c, cursor, cursor + s, ringWidth);
         cursor = normalizeAngle(cursor + s);
       }
     }
@@ -303,48 +297,48 @@ function arcPath(innerRadius, outerRadius, startAngle, endAngle) {
   if (s <= 0) return "";
   // Normalize so the arc always goes forward from start to end.
   if (endAngle < startAngle) endAngle += Math.PI * 2;
-  const p0 = polar(innerRadius, startAngle);
-  const p1 = polar(innerRadius, endAngle);
   const p2 = polar(outerRadius, endAngle);
   const p3 = polar(outerRadius, startAngle);
   const largeArc = s > Math.PI ? 1 : 0;
+  if (innerRadius === 0) {
+    // Pie-sector: start at centre, trace outer arc, close.
+    return `M 0 0 L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} ` +
+      `A ${outerRadius.toFixed(2)} ${outerRadius.toFixed(2)} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} Z`;
+  }
+  const p0 = polar(innerRadius, startAngle);
+  const p1 = polar(innerRadius, endAngle);
   return `M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} ` +
     `A ${innerRadius.toFixed(2)} ${innerRadius.toFixed(2)} 0 ${largeArc} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} ` +
     `L ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} ` +
     `A ${outerRadius.toFixed(2)} ${outerRadius.toFixed(2)} 0 ${largeArc} 0 ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} Z`;
 }
 
-// SVG path for a text baseline along the mid-radius of an arc.
-function textArcPath(innerRadius, outerRadius, startAngle, endAngle, id) {
-  const r = (innerRadius + outerRadius) / 2;
-  const s = span(startAngle, endAngle);
-  if (s <= 0) return "";
-  if (endAngle < startAngle) endAngle += Math.PI * 2;
-  const p0 = polar(r, startAngle);
-  const p1 = polar(r, endAngle);
-  const largeArc = s > Math.PI ? 1 : 0;
-  return `<path id="${id}" d="M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${largeArc} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}" fill="none"/>`;
+// Generation-based palette. Each generation ring gets a base hue (orange,
+// green, blue, purple, …) and within the generation we shade by role and
+// gender: parents/partners are deeper, children/siblings are lighter, and
+// females are shifted slightly warmer than males.
+const GEN_HUES = [35, 140, 210, 270, 25, 160];
+
+function generationColor(generation, isPartner, gender, mode = "light") {
+  const isDark = mode === "dark";
+  const baseHue = GEN_HUES[generation % GEN_HUES.length];
+  const genderShift = gender === "F" ? 18 : 0;
+  const hue = baseHue + genderShift;
+
+  if (isPartner) {
+    // Parent / spouse: deeper and more saturated.
+    const sat = isDark ? 62 : 70;
+    const light = isDark ? 42 : 46;
+    return `hsl(${hue} ${sat}% ${light}%)`;
+  }
+  // Child / sibling: lighter so it reads as the next outward ring.
+  const sat = isDark ? 52 : 60;
+  const light = isDark ? 60 : 66;
+  return `hsl(${hue} ${sat}% ${light}%)`;
 }
 
-function textFits(innerRadius, outerRadius, startAngle, endAngle, textLength) {
-  const r = (innerRadius + outerRadius) / 2;
-  const s = span(startAngle, endAngle);
-  const arcLen = r * s;
-  return arcLen > textLength * 8; // rough estimate: ~8px per char
-}
-
-// Material Design-ish palette. Each top-level branch gets a distinct hue
-// ordered from warm centre toward cool teals/blues. Deeper generations lighten.
-const BRANCH_HUES = [45, 85, 125, 165, 195, 230, 265, 300, 25, 105, 145, 185];
-
-function branchColor(branchIndex, generation, mode = "light") {
-  const hue = BRANCH_HUES[branchIndex % BRANCH_HUES.length];
-  const baseSat = mode === "dark" ? 52 : 58;
-  const baseLight = mode === "dark" ? 40 : 54;
-  const genDelta = generation * 5;
-  const sat = Math.max(32, baseSat - genDelta * 0.35);
-  const light = Math.min(mode === "dark" ? 58 : 72, baseLight + genDelta);
-  return `hsl(${hue} ${sat.toFixed(1)}% ${light.toFixed(1)}%)`;
+function focusColor(mode = "light") {
+  return mode === "dark" ? "hsl(35 78% 52%)" : "hsl(35 88% 50%)";
 }
 
 // Trace a Vedic lineage spine from the focus back through fathers or mothers.
@@ -399,24 +393,51 @@ export function layoutWheel(index, focusId, options = {}) {
   subtreeSize(root);
   assignSunburst(root, 0, Math.PI * 2, ringWidth);
 
-  // Assign branch colours. Top-level unions under the focus get distinct hues.
-  const branchMap = new Map();
-  let branchCounter = 0;
-  root.children.forEach((union) => branchMap.set(union.id, branchCounter++));
-
-  function resolveBranch(node) {
-    if (node.type === "union") {
-      const parentBranch = node.parentUnion ? node.parentUnion.branch : branchMap.get(node.id);
-      node.branch = parentBranch ?? branchMap.get(node.id) ?? 0;
-    } else {
-      node.branch = node.parentUnion ? node.parentUnion.branch : 0;
+  // Assign colours by generation, role and gender.
+  function resolveColor(node) {
+    if (node.type === "person") {
+      if (node.generation === 0 && !node.isPartner) {
+        node.branchColor = focusColor(mode);
+      } else {
+        node.branchColor = generationColor(node.generation, node.isPartner, node.person?.gender, mode);
+      }
     }
-    node.branchColor = branchColor(node.branch, node.generation, mode);
-    for (const c of node.children) resolveBranch(c);
+    for (const c of node.children) resolveColor(c);
   }
-  resolveBranch(root);
+  resolveColor(root);
 
   const visible = flattenPeople(root);
+
+  // Build generation ring labels. Each label shows the generation letter and,
+  // if at least one person in that generation is deceased, the birth-year
+  // range from the oldest to the youngest person.
+  const genLabels = [];
+  const peopleByGenLetter = new Map();
+  for (const n of visible) {
+    const letter = n.person?.generation;
+    if (!letter) continue;
+    if (!peopleByGenLetter.has(letter)) peopleByGenLetter.set(letter, []);
+    peopleByGenLetter.get(letter).push(n.person);
+  }
+  for (const [letter, people] of peopleByGenLetter) {
+    const years = people
+      .map((p) => p.birth?.year)
+      .filter((y) => y != null && !Number.isNaN(Number(y)))
+      .map(Number);
+    const hasDeceased = people.some((p) => p.death?.year);
+    const minYear = years.length ? Math.min(...years) : null;
+    const maxYear = years.length ? Math.max(...years) : null;
+    const nodesInGen = visible.filter((n) => n.person?.generation === letter);
+    const minR = Math.min(...nodesInGen.map((n) => n.innerRadius));
+    const maxR = Math.max(...nodesInGen.map((n) => n.outerRadius));
+    const radius = (minR + maxR) / 2;
+    let text = `GEN ${letter}`;
+    if (hasDeceased && minYear != null && maxYear != null) {
+      text += ` · ${minYear}–${maxYear}`;
+    }
+    genLabels.push({ letter, text, radius, minR, maxR });
+  }
+  genLabels.sort((a, b) => a.radius - b.radius);
 
   // Build Vedic lineage spines inward from the focus.
   const LINEAGE_CONFIG = {
@@ -482,6 +503,7 @@ export function layoutWheel(index, focusId, options = {}) {
     allNodes,
     lineageLinks,
     lineageMode,
+    genLabels,
     ringWidth,
     maxGeneration: visible.reduce((m, n) => Math.max(m, n.generation), 0),
     centerX: 0,
@@ -504,28 +526,36 @@ function wheelArcHTML(node, index) {
 
   const label = [displayName(p), years].filter(Boolean).join(" · ");
   const pathId = `wheel-arc-path-${index}`;
-  const textPathId = `wheel-text-path-${index}`;
 
   let shape;
-  let textPath;
   if (isFocus) {
     // The focus is a full central circle, not an annular sector.
     const r = node.outerRadius;
     shape = `<circle cx="0" cy="0" r="${r.toFixed(2)}" fill="${node.branchColor}" stroke="none"/>`;
-    textPath = `<path id="${textPathId}" d="M ${(-r * 0.55).toFixed(2)} 0 A ${(r * 0.55).toFixed(2)} ${(r * 0.55).toFixed(2)} 0 1 1 ${(r * 0.55).toFixed(2)} 0" fill="none"/>`;
   } else {
     shape = `<path id="${pathId}" d="${arcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle)}" fill="${node.branchColor}" stroke="none"/>`;
-    textPath = textArcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle, textPathId);
   }
 
-  const showText = isFocus || textFits(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle, label.length);
+  // Straight horizontal name label at the arc centroid.
+  const arcSpan = span(node.startAngle, node.endAngle);
+  const radialDepth = node.outerRadius - node.innerRadius;
+  const availableWidth = arcSpan * node.radius;
+  const fitLen = label.length * 6 + marks.length * 4;
+  const showText = radialDepth >= 22 && availableWidth > 18;
+  const smallText = availableWidth < fitLen * 1.3;
+  const tinyText = availableWidth < 45;
+  const maxChars = Math.max(2, Math.floor(availableWidth / (tinyText ? 5.5 : 6.5)));
+  const displayLabel = tinyText
+    ? esc(displayName(p).split(" ").map((w) => w[0]).join("").slice(0, maxChars))
+    : (!isFocus && label.length > maxChars ? esc(label.slice(0, maxChars - 1)) + "…" : esc(label));
+  const title = `<title>${esc(label)}${marks ? " · " + marks.replace(/<[^>]+>/g, "") : ""}</title>`;
   const text = showText
-    ? `<text class="wheel-arc-text ${g.cls}" aria-hidden="true"><textPath href="#${textPathId}" startOffset="50%" text-anchor="middle">${esc(label)}${marks}</textPath></text>`
+    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" dy="0.05em" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${displayLabel}${marks}</text>`
     : "";
 
   return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(label)}">
+    ${title}
     ${shape}
-    ${textPath}
     ${text}
   </g>`;
 }
@@ -534,14 +564,14 @@ function lineageNodeHTML(node, index) {
   if (node.type !== "person" || !node.lineage) return "";
   const p = node.person;
   const isLineageRoot = Boolean(node.isLineageRoot);
-  const r = 14;
-  const d = arcPath(node.radius - r, node.radius + r, node.angle - 0.15, node.angle + 0.15);
+  const r = 16;
+  const d = arcPath(node.radius - r, node.radius + r, node.angle - 0.18, node.angle + 0.18);
   const cls = ["wheel-arc", "is-lineage", `is-lineage-${node.lineage}`];
   if (isLineageRoot) cls.push("is-lineage-root");
   const label = [displayName(p), isLineageRoot ? rootLabel(node.lineage) : ""].filter(Boolean).join(" · ");
   return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(label)}">
     <path d="${d}" fill="${node.branchColor}" stroke="none"/>
-    <text class="wheel-arc-text" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle">${esc(displayName(p))}${isLineageRoot ? ` · ${esc(rootLabel(node.lineage))}` : ""}</text>
+    <text class="wheel-arc-text" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle">${esc(label)}</text>
   </g>`;
 }
 
@@ -563,14 +593,30 @@ function wheelLinksSVG(layout) {
   return `<g class="wheel-links">${paths.join("")}</g>`;
 }
 
+function wheelGenLabelsSVG(layout) {
+  if (!layout.genLabels?.length) return "";
+  const items = layout.genLabels.map((g, i) => {
+    const y = -g.radius;
+    const cls = ["wheel-gen-label"];
+    if (i % 2 === 1) cls.push("is-offset");
+    return `<g class="${cls.join(" ")}" transform="translate(0, ${y.toFixed(2)})">
+      <rect class="wheel-gen-pill" x="${-(g.text.length * 4.5 + 12).toFixed(2)}" y="-8" width="${(g.text.length * 4.5 + 12 * 2).toFixed(2)}" height="16" rx="8"/>
+      <text class="wheel-gen-text" x="0" y="0" dy="0.05em" text-anchor="middle" dominant-baseline="middle">${esc(g.text)}</text>
+    </g>`;
+  });
+  return `<g class="wheel-gen-labels">${items.join("")}</g>`;
+}
+
 export function wheelHTML(layout) {
   if (!layout) return "";
   const arcs = layout.nodes.map((n, i) => wheelArcHTML(n, i)).join("");
   const lineage = layout.lineageNodes.map((n, i) => lineageNodeHTML(n, i + layout.nodes.length)).join("");
   const links = wheelLinksSVG(layout);
+  const genLabels = wheelGenLabelsSVG(layout);
   return `<svg class="wheel-sunburst" width="${layout.width}" height="${layout.height}" viewBox="${-layout.width / 2} ${-layout.height / 2} ${layout.width} ${layout.height}" aria-label="Family wheel">
     ${links}
     <g class="wheel-arcs">${arcs}</g>
+    ${genLabels}
     <g class="wheel-lineage">${lineage}</g>
   </svg>`;
 }

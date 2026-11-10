@@ -1,10 +1,10 @@
-import { layoutTree } from "./layout.js?v=5";
-import { layoutOutline, outlineHTML } from "./list.js?v=5";
-import { layoutWheel, wheelHTML } from "./wheel.js?v=5";
-import { relationship, sentenceFor } from "./relate.js?v=5";
-import { pravaraFor } from "./vedic.js?v=5";
-import { renderJatagam } from "./chart.js?v=5";
-import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=5";
+import { layoutTree } from "./layout.js?v=6";
+import { layoutOutline, outlineHTML } from "./list.js?v=6";
+import { layoutWheel, wheelHTML } from "./wheel.js?v=6";
+import { relationship, sentenceFor } from "./relate.js?v=6";
+import { pravaraFor } from "./vedic.js?v=6";
+import { renderJatagam } from "./chart.js?v=6";
+import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=6";
 
 const DEFAULTS = {
   site: { title: "Family Tree", subtitle: "", intro: "", footer: "", default_person: "home", repo: "" },
@@ -837,11 +837,11 @@ function centerWheel(L) {
   const panelOpen = !$("#panel").hidden && !narrow;
   const usableW = vw - (panelOpen ? 400 : 0);
 
-  const pad = 40;
+  const pad = 28;
   const fitK = Math.min((usableW - pad * 2) / L.width, (vh - pad * 2) / L.height);
-  state.k = clamp(fitK, 0.35, 1.2);
+  state.k = clamp(fitK, 0.12, 2);
   state.rotate = 0;
-  state.x = usableW / 2;
+  state.x = (panelOpen ? usableW / 2 : vw / 2);
   state.y = vh / 2;
   applyWheelTransform();
 }
