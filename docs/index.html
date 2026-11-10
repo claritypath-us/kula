@@ -8,7 +8,7 @@
   <meta name="google-site-verification" content="q_b6EvsWu9LBUngjFVbYS6XsWPTHM2pj7Fffp090B6A" />
   <link rel="icon" href="assets/kula.jpg" type="image/jpeg">
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/styles.css?v=6">
+  <link rel="stylesheet" href="assets/styles.css?v=7">
 </head>
 <body>
   <div id="app" class="app" data-view="loading">
@@ -85,6 +85,7 @@
           <div class="list-stage" id="list-stage" hidden></div>
           <div class="wheel-stage" id="wheel-stage" hidden>
             <div class="wheel-canvas" id="wheel-canvas"></div>
+            <div class="wheel-legend" id="wheel-legend"></div>
           </div>
           <div class="empty" id="tree-empty" hidden>
             <p>No one to show yet. Check <code>docs/data/tree.json</code>.</p>
@@ -154,7 +155,9 @@
     </div>
   </div>
 
+  <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
+
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=6"></script>
+  <script type="module" src="assets/app.js?v=7"></script>
 </body>
 </html>

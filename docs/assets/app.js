@@ -1,10 +1,10 @@
-import { layoutTree } from "./layout.js?v=6";
-import { layoutOutline, outlineHTML } from "./list.js?v=6";
-import { layoutWheel, wheelHTML } from "./wheel.js?v=6";
-import { relationship, sentenceFor } from "./relate.js?v=6";
-import { pravaraFor } from "./vedic.js?v=6";
-import { renderJatagam } from "./chart.js?v=6";
-import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=6";
+import { layoutTree } from "./layout.js?v=7";
+import { layoutOutline, outlineHTML } from "./list.js?v=7";
+import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=7";
+import { relationship, sentenceFor } from "./relate.js?v=7";
+import { pravaraFor } from "./vedic.js?v=7";
+import { renderJatagam } from "./chart.js?v=7";
+import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=7";
 
 const DEFAULTS = {
   site: { title: "Family Tree", subtitle: "", intro: "", footer: "", default_person: "home", repo: "" },
@@ -899,6 +899,8 @@ function renderTree(focusId) {
     state.focus = focusId;
     state.layout = L;
     $("#wheel-canvas").innerHTML = wheelHTML(L);
+    const legend = $("#wheel-legend");
+    if (legend) legend.innerHTML = wheelLegendHTML(L);
 
     updateViewSwitch();
     updateLineageSwitch();
@@ -1949,14 +1951,58 @@ function bindEvents() {
     if (arc) {
       const id = arc.dataset.card;
       if (id && IDX.people[id]) {
-        if (e.shiftKey || e.metaKey || e.ctrlKey) {
-          selectPerson(id);
-        } else {
-          go("tree", id, { v: "wheel", o: state.orientation, l: state.lineage });
-        }
+        selectPerson(id);
       }
+      return;
     }
+    // Clicking empty canvas zooms in one level at the clicked point.
+    const rect = $("#wheel-stage").getBoundingClientRect();
+    zoomWheelAt(e.clientX - rect.left, e.clientY - rect.top, 1.25);
   });
+
+  // Light, translucent hover tooltip for names.
+  const wheelTooltip = $("#wheel-tooltip");
+  function showWheelTooltip(text, clientX, clientY) {
+    wheelTooltip.textContent = text;
+    wheelTooltip.hidden = false;
+    const rect = wheelTooltip.getBoundingClientRect();
+    let left = clientX + 12;
+    let top = clientY + 12;
+    if (left + rect.width > window.innerWidth) left = clientX - rect.width - 8;
+    if (top + rect.height > window.innerHeight) top = clientY - rect.height - 8;
+    wheelTooltip.style.left = `${left}px`;
+    wheelTooltip.style.top = `${top}px`;
+    wheelTooltip.classList.add("is-visible");
+  }
+  function hideWheelTooltip() {
+    wheelTooltip.classList.remove("is-visible");
+    setTimeout(() => {
+      if (!wheelTooltip.classList.contains("is-visible")) wheelTooltip.hidden = true;
+    }, 150);
+  }
+  $("#wheel-canvas").addEventListener("pointerover", (e) => {
+    const arc = e.target.closest("[data-card]");
+    if (!arc) return;
+    const p = IDX.people[arc.dataset.card];
+    if (!p) return;
+    showWheelTooltip(displayName(p).toUpperCase(), e.clientX, e.clientY);
+  }, true);
+  $("#wheel-canvas").addEventListener("pointermove", (e) => {
+    const arc = e.target.closest("[data-card]");
+    if (!arc) { hideWheelTooltip(); return; }
+    const p = IDX.people[arc.dataset.card];
+    if (!p) { hideWheelTooltip(); return; }
+    const text = displayName(p).toUpperCase();
+    if (wheelTooltip.textContent !== text) wheelTooltip.textContent = text;
+    const rect = wheelTooltip.getBoundingClientRect();
+    let left = e.clientX + 12;
+    let top = e.clientY + 12;
+    if (left + rect.width > window.innerWidth) left = e.clientX - rect.width - 8;
+    if (top + rect.height > window.innerHeight) top = e.clientY - rect.height - 8;
+    wheelTooltip.style.left = `${left}px`;
+    wheelTooltip.style.top = `${top}px`;
+  }, true);
+  $("#wheel-canvas").addEventListener("pointerleave", () => hideWheelTooltip(), true);
 
   $("#list-stage").addEventListener("click", (e) => {
     const action = e.target.closest("[data-list-action]");
