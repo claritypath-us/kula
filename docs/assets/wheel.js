@@ -12,6 +12,16 @@ function displayName(p) {
   return p?.name?.display || "Unnamed";
 }
 
+function givenSurname(p) {
+  const given = String(p?.name?.given || "").trim();
+  const surname = String(p?.name?.surname || "").trim();
+  if (given || surname) return { given, surname };
+  const parts = displayName(p).split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return { given: parts.join(" "), surname: "" };
+  const last = parts.pop();
+  return { given: parts.join(" "), surname: last };
+}
+
 function yearsText(p) {
   if (!p || p.hidden) return "";
   const b = p.birth?.year;
@@ -99,7 +109,6 @@ function buildTree(index, focusId, maxGen) {
 
   function visitPerson(pNode, depth) {
     maxDepth = Math.max(maxDepth, depth);
-    if (pNode.generation >= maxGen) return;
 
     const person = pNode.person;
     for (const fid of person.families || []) {
@@ -109,6 +118,10 @@ function buildTree(index, focusId, maxGen) {
       pNode.children.push(uNode);
       visitUnion(uNode, depth + 1);
     }
+
+    // Stop recursing into children once we hit the generation limit, but
+    // partners on the limit generation are still rendered above.
+    if (pNode.generation >= maxGen) return;
   }
 
   function visitUnion(uNode, depth) {
@@ -126,6 +139,9 @@ function buildTree(index, focusId, maxGen) {
       }
     }
 
+    // Do not add children that would exceed the generation limit.
+    if (uNode.generation >= maxGen) return;
+
     const kidIds = (fam.children || [])
       .filter((cid) => people[cid] && cid !== parentId && !seen.has(cid))
       .sort((a, b) => (people[a]?.birth?.year ?? 9999) - (people[b]?.birth?.year ?? 9999)
@@ -133,6 +149,9 @@ function buildTree(index, focusId, maxGen) {
         || String(a).localeCompare(String(b)));
 
     for (const cid of kidIds) {
+      // A sibling may have already added this person as a partner while we were
+      // iterating, so guard against duplicates before creating the node.
+      if (seen.has(cid)) continue;
       const cNode = makePersonNode(cid, uNode, uNode.generation + 1, false);
       if (cNode) {
         seen.add(cid);
@@ -202,6 +221,25 @@ function wrapWords(words, maxChars, maxLines) {
   }
   if (line && lines.length < maxLines) lines.push(line);
   return lines;
+}
+
+// Split a person's name into display lines. The surname always sits on its own
+// last line; the given names wrap above it. Very small arcs fall back to
+// initials so the label is still readable.
+function buildNameLines(p, maxChars, maxLines, tiny) {
+  const { given, surname } = givenSurname(p);
+  if (tiny || maxLines <= 1) {
+    const initials = (given.split(/\s+/).map((w) => w[0]).join("") + (surname ? surname[0] : ""))
+      .slice(0, Math.max(1, maxChars));
+    return initials ? [initials] : [];
+  }
+  const lines = given
+    ? wrapWords(given.split(/\s+/), maxChars, Math.max(1, maxLines - (surname ? 1 : 0)))
+    : [];
+  if (surname) {
+    lines.push(surname.length > maxChars ? surname.slice(0, maxChars - 1) + "…" : surname);
+  }
+  return lines.slice(0, maxLines);
 }
 
 // Assign angular sectors and radii for a sunburst where partners sit one ring
@@ -333,45 +371,41 @@ function arcPath(innerRadius, outerRadius, startAngle, endAngle) {
     `A ${outerRadius.toFixed(2)} ${outerRadius.toFixed(2)} 0 ${largeArc} 0 ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} Z`;
 }
 
-// Soft pastel palette. Each generation gets its own hue family. Partners sit a
-// touch deeper, children a touch lighter, and gender shifts the hue only a
-// couple of degrees so the overall effect stays calm and Material-like.
-const GEN_PASTELS = [
-  { hue: 43,  sat: 92, light: 80 }, // focus / gen 0 — warm amber
-  { hue: 210, sat: 55, light: 85 }, // gen 1 — powder blue
-  { hue: 150, sat: 48, light: 86 }, // gen 2 — mint green
-  { hue: 24,  sat: 82, light: 86 }, // gen 3 — peach
-  { hue: 270, sat: 42, light: 88 }, // gen 4 — lavender
-  { hue: 340, sat: 52, light: 88 }, // gen 5 — blush
-];
+// Default wheel palette. Each generation supplies a child (outer) colour and a
+// partner (inner/deeper) colour. Colours may be hex, hsl() or any CSS colour.
+const DEFAULT_WHEEL_COLORS = {
+  light: [
+    { child: "#FFF3E0", partner: "#FFD54F" }, // gen 0 — warm amber
+    { child: "#E3F2FD", partner: "#BBDEFB" }, // gen 1 — powder blue
+    { child: "#E8F5E9", partner: "#C8E6C9" }, // gen 2 — mint green
+    { child: "#FCE4EC", partner: "#F8BBD0" }, // gen 3 — blush
+    { child: "#F3E5F5", partner: "#E1BEE7" }, // gen 4 — lavender
+    { child: "#E0F7FA", partner: "#B2EBF2" }, // gen 5 — ice blue
+  ],
+  dark: [
+    { child: "#5D4037", partner: "#8D6E63" }, // gen 0 — warm brown
+    { child: "#1A237E", partner: "#3949AB" }, // gen 1 — deep indigo
+    { child: "#1B5E20", partner: "#43A047" }, // gen 2 — forest
+    { child: "#880E4F", partner: "#C2185B" }, // gen 3 — berry
+    { child: "#4A148C", partner: "#7B1FA2" }, // gen 4 — deep purple
+    { child: "#006064", partner: "#0097A7" }, // gen 5 — teal
+  ],
+};
 
-function pastelColor(generation, isPartner, gender, mode = "light") {
-  const base = GEN_PASTELS[generation % GEN_PASTELS.length];
-  const isDark = mode === "dark";
-  const genderShift = gender === "F" ? 4 : gender === "M" ? -2 : 0;
-  let hue = base.hue + genderShift;
-  let sat = base.sat;
-  let light = base.light;
-
-  if (isDark) {
-    sat = Math.min(100, sat + 10);
-    light = Math.max(34, light - 20);
-  }
-
-  if (isPartner) {
-    sat = Math.min(100, sat + (isDark ? 6 : 5));
-    light = Math.max(28, light - (isDark ? 8 : 7));
-  } else {
-    light = Math.min(96, light + (isDark ? 0 : 3));
-    sat = Math.max(18, sat - (isDark ? 0 : 5));
-  }
-
-  return `hsl(${hue} ${sat.toFixed(1)}% ${light.toFixed(1)}%)`;
+function wheelPalette(colorsOption, mode) {
+  if (!colorsOption) return DEFAULT_WHEEL_COLORS[mode];
+  if (Array.isArray(colorsOption)) return colorsOption;
+  return colorsOption[mode] || colorsOption.light || DEFAULT_WHEEL_COLORS[mode];
 }
 
-function focusColor(gender, mode = "light") {
-  // The focus shares the warm amber family but uses the deeper partner shade.
-  return pastelColor(0, true, gender, mode);
+function colorFor(generation, isPartner, palette) {
+  const entry = palette[generation % palette.length] || palette[0];
+  if (typeof entry === "string") return entry;
+  return isPartner ? (entry.partner || entry.child) : entry.child;
+}
+
+function focusColor(palette) {
+  return colorFor(0, true, palette);
 }
 
 // Trace a Vedic lineage spine from the focus back through fathers or mothers.
@@ -426,13 +460,15 @@ export function layoutWheel(index, focusId, options = {}) {
   subtreeSize(root);
   assignSunburst(root, 0, Math.PI * 2, ringWidth);
 
-  // Assign colours by generation, role and gender.
+  const palette = wheelPalette(options.colors, mode);
+
+  // Assign colours by generation and role using the configured palette.
   function resolveColor(node) {
     if (node.type === "person") {
       if (node.generation === 0 && !node.isPartner) {
-        node.branchColor = focusColor(node.person?.gender, mode);
+        node.branchColor = focusColor(palette);
       } else {
-        node.branchColor = pastelColor(node.generation, node.isPartner, node.person?.gender, mode);
+        node.branchColor = colorFor(node.generation, node.isPartner, palette);
       }
     }
     for (const c of node.children) resolveColor(c);
@@ -462,7 +498,7 @@ export function layoutWheel(index, focusId, options = {}) {
     const maxYear = years.length ? Math.max(...years) : null;
     const nodesInGen = visible.filter((n) => n.person?.generation === letter);
     const genIndex = nodesInGen[0]?.generation ?? 0;
-    const color = pastelColor(genIndex, false, null, mode);
+    const color = colorFor(genIndex, false, palette);
     let text = `GEN ${letter}`;
     if (hasDeceased && minYear != null && maxYear != null) {
       text += ` · ${minYear}–${maxYear}`;
@@ -522,15 +558,55 @@ export function layoutWheel(index, focusId, options = {}) {
     }
   }
 
-  const allNodes = [...visible, ...lineageNodes];
-  const maxR = visible.reduce((m, n) => Math.max(m, n.outerRadius || 0), 0);
+  // Add a semi-transparent "parent generation" ring outside the descendants
+  // so a visitor can click upward through the tree.
+  const parentNodes = [];
+  const focusPerson = index.people[focusId];
+  const focusParentFamily = focusPerson?.parent_family ? index.families[focusPerson.parent_family] : null;
+  if (focusParentFamily) {
+    const parentIds = [focusParentFamily.father, focusParentFamily.mother].filter(Boolean);
+    const maxDescendantRing = visible.reduce((m, n) => Math.max(m, n.ring ?? -1), -1);
+    const parentRing = Math.max(0, maxDescendantRing) + 1;
+    const slice = (Math.PI * 2) / Math.max(1, parentIds.length);
+    let cursor = normalizeAngle(-Math.PI / 2);
+    for (const pid of parentIds) {
+      const person = index.people[pid];
+      if (!person) continue;
+      const node = {
+        id: pid,
+        type: "person",
+        person,
+        generation: -1,
+        isPartner: false,
+        isParent: true,
+        children: [],
+        ring: parentRing,
+        innerRadius: parentRing * ringWidth,
+        outerRadius: (parentRing + 1) * ringWidth,
+      };
+      node.radius = (node.innerRadius + node.outerRadius) / 2;
+      node.startAngle = cursor;
+      node.endAngle = cursor + slice;
+      node.angle = midAngle(cursor, cursor + slice);
+      const pos = polar(node.radius, node.angle);
+      node.x = pos.x;
+      node.y = pos.y;
+      node.branchColor = mode === "dark" ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.10)";
+      parentNodes.push(node);
+      cursor = normalizeAngle(cursor + slice);
+    }
+  }
+
+  const allNodes = [...visible, ...lineageNodes, ...parentNodes];
+  const maxR = allNodes.reduce((m, n) => Math.max(m, n.outerRadius || n.radius + ringWidth || 0), 0);
   const boundsR = Math.max(maxR, lineageNodes.reduce((m, n) => Math.max(m, n.radius + ringWidth), 0));
 
   return {
     focusId,
     parentId,
     root,
-    nodes: visible,
+    nodes: [...visible, ...parentNodes],
+    parentNodes,
     lineageNodes,
     allNodes,
     lineageLinks,
@@ -554,10 +630,10 @@ function wheelArcHTML(node, index) {
   const isFocus = node.generation === 0 && !node.isPartner;
   const cls = ["wheel-arc"];
   if (isFocus) cls.push("is-focus");
+  if (node.isParent) cls.push("is-parent");
   if (p.hidden) cls.push("is-living");
 
   const name = displayName(p);
-  const words = name.split(/\s+/).filter(Boolean);
   const pathId = `wheel-arc-path-${index}`;
 
   let shape;
@@ -582,13 +658,7 @@ function wheelArcHTML(node, index) {
   const maxLines = Math.max(1, Math.floor((radialDepth - 6) / lineHeight));
   const showText = radialDepth >= 18 && availableWidth > 18;
 
-  let lines = [];
-  if (tinyText) {
-    const initials = words.map((w) => w[0]).join("").slice(0, Math.max(2, maxCharsPerLine));
-    if (initials) lines = [initials];
-  } else {
-    lines = wrapWords(words, maxCharsPerLine, maxLines);
-  }
+  const lines = buildNameLines(p, maxCharsPerLine, maxLines, tinyText);
 
   const startY = -((lines.length - 1) * lineHeight) / 2;
   const tspans = lines

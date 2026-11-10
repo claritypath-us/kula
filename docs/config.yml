@@ -98,6 +98,32 @@ layout:
   show_places: true
   show_child_counts: true
 
+wheel:
+  # Ring width in SVG units. Larger values make the wheel bigger and the arcs
+  # roomier, which helps wrapped names.
+  ring_width: 70
+  # How many descendant generations to show from the focus person.
+  max_generations: 5
+  # Generation colours for the sunburst. Each entry supplies a child (outer)
+  # colour and a partner (inner, slightly deeper) colour. The list cycles if
+  # the tree has more generations than entries. Use hex, hsl() or any CSS
+  # colour. Omit `dark:` to use the light palette in both modes.
+  colors:
+    light:
+      - { child: "#FFF3E0", partner: "#FFD54F" } # gen 0 — warm amber
+      - { child: "#E3F2FD", partner: "#BBDEFB" } # gen 1 — powder blue
+      - { child: "#E8F5E9", partner: "#C8E6C9" } # gen 2 — mint green
+      - { child: "#FCE4EC", partner: "#F8BBD0" } # gen 3 — blush
+      - { child: "#F3E5F5", partner: "#E1BEE7" } # gen 4 — lavender
+      - { child: "#E0F7FA", partner: "#B2EBF2" } # gen 5 — ice blue
+    dark:
+      - { child: "#5D4037", partner: "#8D6E63" } # gen 0 — warm brown
+      - { child: "#1A237E", partner: "#3949AB" } # gen 1 — deep indigo
+      - { child: "#1B5E20", partner: "#43A047" } # gen 2 — forest
+      - { child: "#880E4F", partner: "#C2185B" } # gen 3 — berry
+      - { child: "#4A148C", partner: "#7B1FA2" } # gen 4 — deep purple
+      - { child: "#006064", partner: "#0097A7" } # gen 5 — teal
+
 narratives:
   enabled: true
   # Shown in navigation and headings
