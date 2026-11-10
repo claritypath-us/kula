@@ -24,7 +24,7 @@ async function loadModule(relativePath) {
 const { layoutTree } = await loadModule("assets/layout.js");
 const { layoutGraph } = await loadModule("assets/graph.js");
 const { layoutOutline, outlineHTML } = await loadModule("assets/list.js");
-const { layoutWheel, wheelHTML } = await loadModule("assets/wheel.js");
+const { layoutWheel, wheelHTML, wheelLegendHTML } = await loadModule("assets/wheel.js");
 const { relationship, sentenceFor } = await loadModule("assets/relate.js");
 const { normalizeGotra, pravaraFor } = await loadModule("assets/vedic.js");
 const { RASI_BOXES, GRAHA_ORDER, degText, renderSouthIndianChart, renderChartReport, renderJatagam } =
@@ -665,6 +665,205 @@ test("wheel layout reports the parent of the focus for back navigation", () => {
   // The founder has no parent.
   const founderL = layoutWheel(index, focus, { maxGenerations: 4, ringStep: 160, mode: "light" });
   assert.equal(founderL.parentId, null, "founder focus should have no parentId");
+});
+
+// Minimal two-person index for legend and label edge cases.
+function tinyIndex(peopleOverrides = {}) {
+  const base = {
+    G1: {
+      id: "G1",
+      generation: "A",
+      gender: "M",
+      name: { given: "Aravind", surname: "Krishnan", display: "Aravind Krishnan" },
+      birth: { date: "1 JAN 1900" },
+      death: { date: "2 FEB 1950" },
+      families: ["U1"],
+    },
+    G2: {
+      id: "G2",
+      generation: "A",
+      gender: "F",
+      name: { given: "Bhagya", surname: "Lakshmi", display: "Bhagya Lakshmi" },
+      birth: { date: "3 MAR 1912" },
+      death: { date: "4 APR 1960" },
+      families: ["U1"],
+    },
+  };
+  for (const [id, overrides] of Object.entries(peopleOverrides)) {
+    base[id] = { ...base[id], ...overrides };
+  }
+  // A couple, so the partner is visible and both count towards generation A.
+  const fams = { U1: { id: "U1", father: "G1", mother: "G2", children: [] } };
+  return {
+    index: { people: base, families: fams },
+    layout: layoutWheel({ people: base, families: fams }, "G1", { maxGenerations: 1, ringWidth: 70, mode: "light" }),
+  };
+}
+
+test("the generation legend closes the range only when everyone has a death date", () => {
+  const allDead = tinyIndex();
+  const closed = allDead.layout.genLabels.find((g) => g.letter === "A");
+  assert.ok(closed, "generation A should have a legend row");
+  assert.equal(closed.text, "GEN A · 1900–1960", "an all-deceased generation shows birth–death");
+
+  const oneLiving = tinyIndex({ G2: { death: null } });
+  const open = oneLiving.layout.genLabels.find((g) => g.letter === "A");
+  assert.equal(open.text, "GEN A · 1900–", "a generation with a living member stays open");
+});
+
+test("the generation legend lists one row per generation, never repeating one", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
+  const letters = L.genLabels.map((g) => g.letter);
+  assert.equal(new Set(letters).size, letters.length, "a generation must appear once");
+
+  const html = wheelLegendHTML(L);
+  assert.equal((html.match(/wheel-legend-row/g) || []).length, L.genLabels.length,
+    "the legend renders exactly one row per generation");
+  for (const g of L.genLabels) {
+    assert.ok(html.includes(escForTest(g.text)), `row for generation ${g.letter} should be rendered`);
+    assert.match(g.text, /^GEN [A-Z]( · \d{4}–(\d{4})?)?$/, `${g.text} should be a single compact label`);
+  }
+});
+
+function escForTest(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+// Model the box a wheel label actually draws: name lines at 0.8em per glyph
+// (the fitter's own conservative estimate) with the ॐ / ☉ marks appended inline
+// to the last line, and 1.2em per line box.
+const LABEL_GLYPH_EM = 0.8;
+const LABEL_LINE_EM = 1.2;
+const LABEL_MARK_EM = 1.42;
+
+function labelBox(node, nameLines, markCount, fontSize, rotated) {
+  const lineHeight = fontSize * LABEL_LINE_EM;
+  const widths = nameLines.map((text, i) => (
+    (text.length + (i === nameLines.length - 1 ? markCount * LABEL_MARK_EM : 0)) * fontSize * LABEL_GLYPH_EM
+  ));
+  const halfWidth = Math.max(...widths) / 2 + 0.5;
+  const halfHeight = (nameLines.length * lineHeight) / 2 + 1;
+  const corners = [];
+  for (const s of [-1, 1]) {
+    for (const t of [-1, 1]) {
+      if (!rotated) {
+        corners.push([node.x + s * halfWidth, node.y + t * halfHeight]);
+      } else {
+        // Same construction as the renderer: the block runs along the radius.
+        const along = node.radius + s * halfWidth;
+        const across = t * halfHeight;
+        corners.push([along * Math.sin(node.angle) + across * Math.cos(node.angle),
+          -along * Math.cos(node.angle) + across * Math.sin(node.angle)]);
+      }
+    }
+  }
+  return corners;
+}
+
+test("wheel name labels shrink to fit their arc instead of overflowing it", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
+  const html = wheelHTML(L);
+  const byId = new Map(L.nodes.map((n) => [n.id, n]));
+  const groups = html.match(/<g class="wheel-arc[^"]*" data-card="[^"]+"[\s\S]*?<\/g>/g) || [];
+  assert.ok(groups.length > 0, "arcs should render");
+
+  let checked = 0;
+  let arcs = 0;
+  let radial = 0;
+  for (const group of groups) {
+    const id = group.match(/data-card="([^"]+)"/)?.[1];
+    const node = byId.get(id);
+    if (!node || node.ring == null) continue;
+    arcs += 1;
+    const fontSize = Number(group.match(/style="font-size:([\d.]+)px"/)?.[1] || 0);
+    if (!fontSize) continue;
+    const tspans = [...group.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => m[1]);
+    if (!tspans.length) continue;
+    // Marks are drawn on the same line as the name, not on their own line.
+    const nameLines = tspans.filter((text) => !/^[\u0950\u2609]+$/.test(text));
+    const marks = tspans.length - nameLines.length;
+    if (!nameLines.length) continue;
+    const rotated = /<text[^>]*transform="rotate\(/.test(group);
+    if (rotated) radial += 1;
+
+    for (const [x, y] of labelBox(node, nameLines, marks, fontSize, rotated)) {
+      const r = Math.hypot(x, y);
+      assert.ok(r <= node.outerRadius + 1,
+        `${id} label "${nameLines.join(" / ")}" reaches ${r.toFixed(1)}px, past the ring edge at ${node.outerRadius}px`);
+      if (node.innerRadius > 0) {
+        assert.ok(r >= node.innerRadius - 1,
+          `${id} label "${nameLines.join(" / ")}" reaches ${r.toFixed(1)}px, inside the ring edge at ${node.innerRadius}px`);
+      }
+    }
+    checked += 1;
+  }
+  assert.ok(checked > 10, `expected many labelled arcs, checked ${checked}`);
+  assert.ok(arcs > checked, "labels too small to draw should be skipped, not squeezed");
+  assert.ok(radial > 0, "narrow sectors should run the name along the radius");
+});
+
+test("the wheel is anchored on its centre so it opens centred in the stage", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 4, ringWidth: 70, mode: "light" });
+  const svg = wheelHTML(L).match(/<svg[^>]*>/)[0];
+  const offsetX = (-L.width / 2).toFixed(2);
+  const offsetY = (-L.height / 2).toFixed(2);
+  assert.ok(svg.includes(`margin-left:${offsetX}px`), "the SVG should be pulled left by half its width");
+  assert.ok(svg.includes(`margin-top:${offsetY}px`), "the SVG should be pulled up by half its height");
+
+  // The canvas must pivot on its own origin: with transform-origin: center the
+  // wheel landed half its size below and right of the stage centre.
+  const css = read("assets/styles.css");
+  const canvasRule = css.match(/\.wheel-canvas \{[^}]*\}/)?.[0] || "";
+  assert.ok(canvasRule.includes("transform-origin: 0 0"), ".wheel-canvas needs transform-origin: 0 0");
+  assert.ok(!canvasRule.includes("transform-origin: center"), ".wheel-canvas must not pivot on its centre");
+});
+
+// ---------- Wheel view guards ----------
+
+test("the app shell cannot be widened by the header", () => {
+  const css = read("assets/styles.css");
+  const appRule = css.match(/\.app \{[^}]*\}/)?.[0] || "";
+  assert.ok(appRule.includes("grid-template-columns: minmax(0, 1fr)"), "app column must clamp to viewport width");
+  assert.ok(appRule.includes("width: 100%"), "app must use the viewport as its width");
+
+  const topbarRule = css.match(/\.topbar \{[^}]*\}/)?.[0] || "";
+  assert.ok(topbarRule.includes("flex-wrap: nowrap"), "topbar must stay one row");
+  assert.ok(topbarRule.includes("min-width: 0"), "topbar must allow children to shrink");
+
+  const searchRule = css.match(/\.search \{[^}]*\}/)?.[0] || "";
+  assert.ok(searchRule.includes("min-width: 7rem"), "search must be able to shrink");
+  assert.ok(searchRule.includes("min-width: 0") || searchRule.includes("flex: 0 1 auto"), "search must flex-shrink");
+});
+
+test("the wheel view distinguishes browser zoom from wheel zoom", () => {
+  const app = read("assets/app.js");
+  const handler = app.match(/wheelStage\.addEventListener\("wheel",[\s\S]*?\}, \{ passive: false \}\);/)?.[0] || "";
+  assert.ok(handler.includes('if (e.ctrlKey || e.metaKey) return;'), "ctrl/meta wheel must pass through to the browser");
+  assert.ok(handler.includes('e.preventDefault();'), "plain wheel must still zoom the wheel");
+
+  const treeVpHandler = app.match(/vp\.addEventListener\("wheel",[\s\S]*?\}, \{ passive: false \}\);/)?.[0] || "";
+  assert.ok(treeVpHandler.includes('if (e.ctrlKey || e.metaKey) return;'), "tree viewport must also let ctrl/meta wheel through");
+
+  const css = read("assets/styles.css");
+  const stageRule = css.match(/\.wheel-stage \{[^}]*\}/)?.[0] || "";
+  assert.ok(stageRule.includes("touch-action: pinch-zoom"), "two-finger pinch must be handled by the browser");
+});
+
+test("wheel zoom buttons are present and wired", () => {
+  const html = read("index.html");
+  assert.ok(html.includes('id="wheel-zoom-in"'), "zoom-in button must exist in markup");
+  assert.ok(html.includes('id="wheel-zoom-out"'), "zoom-out button must exist in markup");
+  assert.ok(!html.includes('id="wheel-controls" hidden'), "wheel controls must not be permanently hidden");
+
+  const app = read("assets/app.js");
+  assert.ok(app.includes('$("#wheel-zoom-in").addEventListener'), "zoom-in must be wired");
+  assert.ok(app.includes('$("#wheel-zoom-out").addEventListener'), "zoom-out must be wired");
+});
+
+test("the wheel route does not auto-open the details panel", () => {
+  const app = read("assets/app.js");
+  const block = app.match(/if \(view !== "wheel" && window\.innerWidth > 640\)/)?.[0];
+  assert.ok(block, "wheel view must skip the panel auto-open");
 });
 
 // ---------- Vedic gotra / pravara ----------

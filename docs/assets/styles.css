@@ -76,14 +76,24 @@ a { color: inherit; }
 .app {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  /* One column clamped to the viewport: without this the implicit auto column
+     takes the widest child's min-content width, so a long header made the whole
+     page wider than the window and pushed the wheel centre off-screen. */
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   height: 100%;
   min-height: 0;
 }
 
 .topbar {
   display: flex;
+  /* Shrink rather than wrap: the search field and the brand give way first, so
+     the header stays one row while never forcing the page wider than the
+     window (901-1180px was the range that used to overflow). */
+  flex-wrap: nowrap;
   align-items: center;
   gap: 1rem;
+  min-width: 0;
   padding: 0.7rem clamp(0.8rem, 2vw, 1.5rem);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(14px) saturate(1.2);
@@ -224,8 +234,14 @@ a { color: inherit; }
 .search {
   position: relative;
   margin-left: auto;
+  flex: 0 1 auto;
   width: min(300px, 32vw);
+  /* Let the field shrink with the header instead of setting a min-content
+     floor of its own (which the topbar would then inherit). */
+  min-width: 7rem;
 }
+
+.search input { min-width: 0; }
 
 .search input,
 .list-head input,
@@ -1085,6 +1101,10 @@ a { color: inherit; }
   overflow: hidden;
   cursor: grab;
   background: transparent;
+  /* Two-finger pinch is the browser's page zoom; single-finger drags still
+     reach the pan handlers as pointer events. Wheel zoom has its own gestures
+     (plain wheel, the − / + buttons) so the two never get confused. */
+  touch-action: pinch-zoom;
 }
 
 .wheel-stage:active { cursor: grabbing; }
@@ -1093,7 +1113,13 @@ a { color: inherit; }
   position: absolute;
   left: 0;
   top: 0;
-  transform-origin: center center;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  /* The wheel SVG is offset by half its size in markup, so its centre sits on
+     the canvas origin. Keep the origin at 0 0 (like .canvas) so pan, zoom and
+     rotation all pivot around the wheel's centre. */
+  transform-origin: 0 0;
   will-change: transform;
 }
 
@@ -1103,7 +1129,8 @@ a { color: inherit; }
   right: 0.75rem;
   z-index: 5;
   min-width: 130px;
-  max-width: 220px;
+  /* One row per generation: let the panel widen instead of wrapping rows. */
+  max-width: none;
   padding: 0.55rem 0.75rem;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px);
@@ -1137,6 +1164,22 @@ a { color: inherit; }
   color: var(--text);
   text-transform: uppercase;
   line-height: 1.2;
+  white-space: nowrap;
+}
+
+.wheel-legend-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pale generation fills can disappear against the page background, so give
+   every arc a hairline stroke in the current text colour. This keeps the wheel
+   readable even when the configured colours are very light tints. */
+.wheel-arc path,
+.wheel-arc circle {
+  stroke: color-mix(in srgb, var(--text) 10%, transparent);
+  stroke-width: 0.6;
 }
 
 .wheel-legend-swatch {
@@ -1152,7 +1195,7 @@ a { color: inherit; }
     top: auto;
     bottom: 0.5rem;
     right: 0.5rem;
-    max-width: 160px;
+    max-width: none;
     padding: 0.45rem 0.6rem;
   }
   .wheel-legend-row { font-size: 0.65rem; }
@@ -1245,8 +1288,9 @@ body:not([data-treeview="wheel"]) .wheel-tooltip { display: none; }
   text-transform: uppercase;
 }
 
-.wheel-arc-text.is-small { font-size: 8px; letter-spacing: 0.03em; }
-.wheel-arc-text.is-tiny { font-size: 7px; letter-spacing: 0.02em; }
+/* Label size is chosen per arc (inline font-size) so names never overflow. */
+.wheel-arc-text.is-small { letter-spacing: 0.03em; }
+.wheel-arc-text.is-tiny { letter-spacing: 0.02em; }
 
 .wheel-arc title { pointer-events: none; }
 

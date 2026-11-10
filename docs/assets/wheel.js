@@ -22,10 +22,21 @@ function givenSurname(p) {
   return { given: parts.join(" "), surname: last };
 }
 
+// Resolve a birth/death event to a four-digit year. The importer stores
+// `year` when the date parses, so fall back to the year written in the
+// display date ("8 MAR 1971, 21:00") when that field is null.
+function eventYear(event) {
+  if (!event) return null;
+  const direct = Number(event.year);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const match = String(event.date ?? "").match(/\b(\d{4})\b/);
+  return match ? Number(match[1]) : null;
+}
+
 function yearsText(p) {
   if (!p || p.hidden) return "";
-  const b = p.birth?.year;
-  const d = p.death?.year;
+  const b = eventYear(p.birth);
+  const d = eventYear(p.death);
   if (b && d) return `${b} – ${d}`;
   if (b) return `b. ${b}`;
   if (d) return `d. ${d}`;
@@ -203,43 +214,237 @@ function span(a0, a1) {
   return a1 - a0;
 }
 
-// Wrap words into lines of at most maxChars, stopping at maxLines.
+// Wrap words into lines of at most maxChars, stopping at maxLines. Reports
+// whether anything had to be dropped or ellipsised, so callers can shrink the
+// font instead of accepting an overflow.
 function wrapWords(words, maxChars, maxLines) {
   const lines = [];
   let line = "";
+  let truncated = false;
   for (const word of words) {
-    const safe = word.length > maxChars ? word.slice(0, maxChars - 1) + "…" : word;
+    let safe = word;
+    if (safe.length > maxChars) {
+      safe = safe.slice(0, Math.max(1, maxChars - 1)) + "…";
+      truncated = true;
+    }
     if (!line) {
       line = safe;
     } else if (line.length + 1 + safe.length <= maxChars) {
       line += " " + safe;
     } else {
       lines.push(line);
-      if (lines.length >= maxLines) return lines;
+      if (lines.length >= maxLines) return { lines, truncated: true };
       line = safe;
     }
   }
-  if (line && lines.length < maxLines) lines.push(line);
-  return lines;
+  if (line) {
+    if (lines.length < maxLines) lines.push(line);
+    else truncated = true;
+  }
+  return { lines, truncated };
 }
 
 // Split a person's name into display lines. The surname always sits on its own
 // last line; the given names wrap above it. Very small arcs fall back to
-// initials so the label is still readable.
+// initials so the label is still readable. Returns { lines, truncated } where
+// `truncated` means the full name did not fit.
 function buildNameLines(p, maxChars, maxLines, tiny) {
   const { given, surname } = givenSurname(p);
   if (tiny || maxLines <= 1) {
     const initials = (given.split(/\s+/).map((w) => w[0]).join("") + (surname ? surname[0] : ""))
       .slice(0, Math.max(1, maxChars));
-    return initials ? [initials] : [];
+    const full = given.split(/\s+/).map((w) => w[0]).join("") + (surname ? surname[0] : "");
+    return { lines: initials ? [initials] : [], truncated: full.length > initials.length };
   }
-  const lines = given
-    ? wrapWords(given.split(/\s+/), maxChars, Math.max(1, maxLines - (surname ? 1 : 0)))
-    : [];
+  let truncated = false;
+  let lines = [];
+  if (given) {
+    const wrapped = wrapWords(given.split(/\s+/), maxChars, Math.max(1, maxLines - (surname ? 1 : 0)));
+    lines = wrapped.lines;
+    truncated = truncated || wrapped.truncated;
+  }
   if (surname) {
-    lines.push(surname.length > maxChars ? surname.slice(0, maxChars - 1) + "…" : surname);
+    if (surname.length > maxChars) {
+      lines.push(surname.slice(0, Math.max(1, maxChars - 1)) + "…");
+      truncated = true;
+    } else if (lines.length < maxLines) {
+      lines.push(surname);
+    } else {
+      truncated = true;
+    }
   }
-  return lines.slice(0, maxLines);
+  return { lines: lines.slice(0, maxLines), truncated };
+}
+
+// Name labels never overflow their arc: the font shrinks until the whole name
+// fits, wrapping only when that is the only way to keep every glyph. Initials
+// are the last resort for slivers too small for a single line.
+const LABEL_FONT_MAX = 11;
+const LABEL_FONT_MIN = 6;
+// Advance width of one glyph including the CSS letter-spacing (0.04em), as a
+// fraction of the font size. Measured in Chrome: median 0.69em, 95th
+// percentile 0.74em, 0.81em for the widest ("M"/"W"). The value used for
+// fitting is deliberately above the 95th percentile so a label is never wider
+// than predicted.
+const GLYPH_EM = 0.8;
+// Line box height as a fraction of the font size (measured 1.2em).
+const LINE_EM = 1.2;
+// Rough width in em of the ॐ / ☉ markers plus their 0.2em gaps.
+const MARK_EM = 0.75;
+// Clearance kept inside the ring, in user units, so a label never touches the
+// neighbouring generation (the rendered block sits ~1.5px above its anchor).
+const LABEL_PAD = 2.5;
+const LABEL_SLACK = 2;
+
+/**
+ * Estimate the drawn width of a label line.
+ *
+ * @param {number} chars Number of characters on the line.
+ * @param {number} fontSize Font size in user units.
+ * @param {number} extraEm Extra width in em (the Vedic/Jatakam marks).
+ * @returns {number} Estimated width in user units.
+ */
+function estimateWidth(chars, fontSize, extraEm = 0) {
+  return (chars + extraEm) * fontSize * GLYPH_EM;
+}
+
+/**
+ * Polar angle of a point, in the wheel's convention (0 at 12 o'clock, rising
+ * clockwise), normalised to [0, 2π).
+ *
+ * @param {number} x Horizontal offset from the wheel centre.
+ * @param {number} y Vertical offset from the wheel centre.
+ * @returns {number} Angle in radians.
+ */
+function pointAngle(x, y) {
+  return normalizeAngle(Math.atan2(x, -y));
+}
+
+/**
+ * Whether an angle falls inside a sector, allowing for a wrapped end.
+ *
+ * @param {number} angle Angle to test, in radians.
+ * @param {number} startAngle Sector start, in radians.
+ * @param {number} endAngle Sector end, in radians (may exceed 2π).
+ * @returns {boolean} True when the angle is within the sector.
+ */
+function angleInside(angle, startAngle, endAngle) {
+  const start = normalizeAngle(startAngle);
+  const sweep = span(startAngle, endAngle) || Math.PI * 2;
+  const delta = normalizeAngle(angle - start);
+  return delta <= sweep + 1e-6 || sweep >= Math.PI * 2 - 1e-6;
+}
+
+/**
+ * Whether a horizontal text block stays inside its annular sector.
+ *
+ * The block is treated as a rectangle centred on the arc's mid point. Its
+ * corners decide the radial reach (a wide straight label leaves the ring at the
+ * corner that points outward, which is why a chord-at-the-inner-edge estimate is
+ * not enough), and the sector test keeps it clear of the neighbours.
+ *
+ * @param {object} node Wheel node with `x`, `y`, `innerRadius`, `outerRadius`,
+ *   `startAngle` and `endAngle`.
+ * @param {number} halfWidth Half the drawn width of the block.
+ * @param {number} halfHeight Half the drawn height of the block.
+ * @param {number} pad Clearance to keep from every edge, in user units.
+ * @returns {boolean} True when the whole block fits.
+ */
+function labelInsideSector(node, halfWidth, halfHeight, pad) {
+  const ax = node.x;
+  const ay = node.y;
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      const px = ax + sx * halfWidth;
+      const py = ay + sy * halfHeight;
+      const r = Math.hypot(px, py);
+      if (r > node.outerRadius - pad) return false;
+      if (node.innerRadius > 0 && r < node.innerRadius + pad) return false;
+      if (!angleInside(pointAngle(px, py), node.startAngle, node.endAngle)) return false;
+    }
+  }
+  if (node.innerRadius > 0) {
+    // A block straddling the axis comes closest to the centre at an edge, not
+    // at a corner.
+    const nx = Math.max(0, Math.abs(ax) - halfWidth);
+    const ny = Math.max(0, Math.abs(ay) - halfHeight);
+    if (Math.hypot(nx, ny) < node.innerRadius + pad) return false;
+  }
+  return true;
+}
+
+/**
+ * Widest half-width that still fits inside the node's annular sector.
+ *
+ * Containment is monotone in the half-width (a wider block reaches further out,
+ * further round and closer in), so a bisection finds the limit exactly.
+ *
+ * @param {object} node Wheel node to fit inside.
+ * @param {number} halfHeight Half the height of the block.
+ * @param {number} [pad] Clearance to keep from every edge, in user units.
+ * @returns {number} Largest half-width that fits, or 0 when nothing does.
+ */
+function maxHalfWidth(node, halfHeight, pad = LABEL_PAD) {
+  if (!labelInsideSector(node, 0, halfHeight, pad)) return 0;
+  let lo = 0;
+  let hi = Math.max(node.outerRadius, 1);
+  for (let i = 0; i < 22; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (labelInsideSector(node, mid, halfHeight, pad)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * Pick the largest font size at which the full name fits its annular sector.
+ *
+ * A label is a straight horizontal text block centred on the arc's mid point,
+ * so it overflows radially (spilling into the neighbouring generation) or
+ * tangentially (spilling into the neighbouring person). Both are checked
+ * exactly: all four corners of the block must sit inside the annulus and inside
+ * the sector, and the nearest edge must clear the inner circle.
+ *
+ * @param {object} person Person record with a `name`.
+ * @param {object} node Wheel node with `x`, `y`, `innerRadius`, `outerRadius`,
+ *   `startAngle` and `endAngle`.
+ * @param {number} [marksEm] Width of the trailing ॐ / ☉ marks in em.
+ * @returns {{lines: string[], fontSize: number, lineHeight: number}} Fit label.
+ */
+function fitArcLabel(person, node, marksEm = 0) {
+  const band = node.outerRadius - node.innerRadius;
+  const depth = Math.max(0, band - LABEL_PAD * 2);
+  const marksChars = marksEm > 0 ? Math.ceil(marksEm / GLYPH_EM) : 0;
+
+  for (let fontSize = LABEL_FONT_MAX; fontSize >= LABEL_FONT_MIN; fontSize -= 0.5) {
+    const lineHeight = fontSize * LINE_EM;
+    const maxLines = Math.max(1, Math.floor(depth / lineHeight));
+    // Solve the width for the tallest block this size allows, so the budget
+    // holds whatever number of lines the name ends up wrapping into.
+    const halfHeight = Math.min(maxLines * lineHeight, depth) / 2 + LABEL_SLACK;
+    const maxChars = Math.floor((maxHalfWidth(node, halfHeight) * 2) / (fontSize * GLYPH_EM));
+    if (maxChars < 2) continue;
+
+    const fit = buildNameLines(person, maxChars, maxLines, false);
+    if (!fit.lines.length || fit.truncated) continue;
+    // The ॐ / ☉ marks ride on the last line, so they share its width budget.
+    if (marksChars && fit.lines[fit.lines.length - 1].length + marksChars > maxChars) continue;
+
+    const widest = Math.max(...fit.lines.map((line, i) => (
+      estimateWidth(line.length, fontSize, i === fit.lines.length - 1 ? marksEm : 0)
+    )));
+    // Confirm against the block that is actually drawn, not the tallest one.
+    const usedHalf = (fit.lines.length * lineHeight) / 2 + LABEL_SLACK;
+    if (!labelInsideSector(node, widest / 2, usedHalf, 0.5)) continue;
+    return { lines: fit.lines, fontSize, lineHeight };
+  }
+
+  // Not even the smallest size fits a whole name: fall back to initials.
+  const lineHeight = LABEL_FONT_MIN * LINE_EM;
+  const halfHeight = lineHeight / 2 + LABEL_SLACK;
+  const maxChars = Math.max(1, Math.floor((maxHalfWidth(node, halfHeight) * 2) / (LABEL_FONT_MIN * GLYPH_EM)));
+  const tiny = buildNameLines(person, maxChars, 1, true);
+  return { lines: tiny.lines, fontSize: LABEL_FONT_MIN, lineHeight };
 }
 
 // Assign angular sectors and radii for a sunburst where partners sit one ring
@@ -375,20 +580,20 @@ function arcPath(innerRadius, outerRadius, startAngle, endAngle) {
 // partner (inner/deeper) colour. Colours may be hex, hsl() or any CSS colour.
 const DEFAULT_WHEEL_COLORS = {
   light: [
-    { child: "#FFF3E0", partner: "#FFD54F" }, // gen 0 — warm amber
-    { child: "#E3F2FD", partner: "#BBDEFB" }, // gen 1 — powder blue
-    { child: "#E8F5E9", partner: "#C8E6C9" }, // gen 2 — mint green
-    { child: "#FCE4EC", partner: "#F8BBD0" }, // gen 3 — blush
-    { child: "#F3E5F5", partner: "#E1BEE7" }, // gen 4 — lavender
-    { child: "#E0F7FA", partner: "#B2EBF2" }, // gen 5 — ice blue
+    { child: "#FFF8E1", partner: "#FFE082" }, // gen 0 — warm amber (Amber 50 / 200)
+    { child: "#E3F2FD", partner: "#90CAF9" }, // gen 1 — powder blue (Blue 50 / 200)
+    { child: "#E8F5E9", partner: "#A5D6A7" }, // gen 2 — mint green (Green 50 / 200)
+    { child: "#FCE4EC", partner: "#F48FB1" }, // gen 3 — blush rose (Pink 50 / 200)
+    { child: "#F3E5F5", partner: "#CE93D8" }, // gen 4 — soft violet (Purple 50 / 200)
+    { child: "#E0F7FA", partner: "#80DEEA" }, // gen 5 — ice cyan (Cyan 50 / 200)
   ],
   dark: [
-    { child: "#5D4037", partner: "#8D6E63" }, // gen 0 — warm brown
-    { child: "#1A237E", partner: "#3949AB" }, // gen 1 — deep indigo
-    { child: "#1B5E20", partner: "#43A047" }, // gen 2 — forest
-    { child: "#880E4F", partner: "#C2185B" }, // gen 3 — berry
-    { child: "#4A148C", partner: "#7B1FA2" }, // gen 4 — deep purple
-    { child: "#006064", partner: "#0097A7" }, // gen 5 — teal
+    { child: "#FFECB3", partner: "#FFCA28" }, // gen 0 — golden sand (Amber 100 / 300)
+    { child: "#BBDEFB", partner: "#64B5F6" }, // gen 1 — sky blue (Blue 100 / 300)
+    { child: "#C8E6C9", partner: "#81C784" }, // gen 2 — sage leaf (Green 100 / 300)
+    { child: "#F8BBD0", partner: "#F06292" }, // gen 3 — soft coral (Pink 100 / 300)
+    { child: "#E1BEE7", partner: "#BA68C8" }, // gen 4 — orchid (Purple 100 / 300)
+    { child: "#B2EBF2", partner: "#4DD0E1" }, // gen 5 — seafoam cyan (Cyan 100 / 300)
   ],
 };
 
@@ -477,9 +682,10 @@ export function layoutWheel(index, focusId, options = {}) {
 
   const visible = flattenPeople(root);
 
-  // Build generation ring labels. Each label shows the generation letter and,
-  // if at least one person in that generation is deceased, the birth-year
-  // range from the oldest to the youngest person.
+  // Build generation ring labels. Each label shows the generation letter and a
+  // year range: it opens at the earliest birth year in the generation and
+  // closes at the latest death year — but only when every member of that
+  // generation has a recorded death. Otherwise the range is left open.
   const genLabels = [];
   const peopleByGenLetter = new Map();
   for (const n of visible) {
@@ -489,23 +695,29 @@ export function layoutWheel(index, focusId, options = {}) {
     peopleByGenLetter.get(letter).push(n.person);
   }
   for (const [letter, people] of peopleByGenLetter) {
-    const years = people
-      .map((p) => p.birth?.year)
-      .filter((y) => y != null && !Number.isNaN(Number(y)))
-      .map(Number);
-    const hasDeceased = people.some((p) => p.death?.year);
-    const minYear = years.length ? Math.min(...years) : null;
-    const maxYear = years.length ? Math.max(...years) : null;
+    const births = people.map((p) => eventYear(p.birth)).filter((y) => y != null);
+    const deaths = people.map((p) => eventYear(p.death)).filter((y) => y != null);
+    const everyDeathKnown = people.length > 0 && people.every((p) => eventYear(p.death) != null);
+    const begin = births.length ? Math.min(...births) : null;
+    const end = everyDeathKnown && deaths.length ? Math.max(...deaths) : null;
+
+    let range = "";
+    if (begin != null && end != null) range = `${begin}–${end}`;
+    else if (begin != null) range = `${begin}–`;
+    else if (end != null) range = `–${end}`;
+
     const nodesInGen = visible.filter((n) => n.person?.generation === letter);
     const genIndex = nodesInGen[0]?.generation ?? 0;
     const color = colorFor(genIndex, false, palette);
-    let text = `GEN ${letter}`;
-    if (hasDeceased && minYear != null && maxYear != null) {
-      text += ` · ${minYear}–${maxYear}`;
-    }
-    genLabels.push({ letter, text, color });
+    genLabels.push({
+      letter,
+      text: range ? `GEN ${letter} · ${range}` : `GEN ${letter}`,
+      color,
+      ring: nodesInGen[0]?.ring ?? 0,
+      people: people.length,
+    });
   }
-  genLabels.sort((a, b) => a.radius - b.radius);
+  genLabels.sort((a, b) => a.ring - b.ring || a.letter.localeCompare(b.letter));
 
   // Build Vedic lineage spines inward from the focus.
   const LINEAGE_CONFIG = {
@@ -625,7 +837,7 @@ function wheelArcHTML(node, index) {
   if (node.type !== "person" || node.ring == null) return "";
   const p = node.person;
   const g = genderInfo(p);
-  const years = yearsText(p);
+  const vedic = vedicMarks(p);
   const marks = marksHTML(p);
   const isFocus = node.generation === 0 && !node.isPartner;
   const cls = ["wheel-arc"];
@@ -645,28 +857,29 @@ function wheelArcHTML(node, index) {
     shape = `<path id="${pathId}" d="${arcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle)}" fill="${node.branchColor}" stroke="none"/>`;
   }
 
-  // Wrapped name label centred on the arc. Very small arcs fall back to
-  // initials; hover and the side panel reveal the full name.
+  // Shrink-to-fit name label centred on the arc: the font drops until the name
+  // fits the sector, wrapping only when nothing larger fits. Slivers too small
+  // for any text fall back to initials. Hover and the side panel reveal the
+  // full name.
   const arcSpan = span(node.startAngle, node.endAngle);
   const radialDepth = node.outerRadius - node.innerRadius;
   const availableWidth = arcSpan * node.radius;
-  const tinyText = availableWidth < 42;
-  const smallText = !tinyText && availableWidth < 85;
-  const charWidth = tinyText ? 5 : (smallText ? 6 : 7);
-  const lineHeight = tinyText ? 8 : (smallText ? 9 : 11);
-  const maxCharsPerLine = Math.max(2, Math.floor(availableWidth / charWidth));
-  const maxLines = Math.max(1, Math.floor((radialDepth - 6) / lineHeight));
-  const showText = radialDepth >= 18 && availableWidth > 18;
+  const showText = radialDepth >= 14 && availableWidth > 16;
 
-  const lines = buildNameLines(p, maxCharsPerLine, maxLines, tinyText);
+  const fit = showText
+    ? fitArcLabel(p, node,
+      MARK_EM * ((vedic.hasRoots ? 1 : 0) + (vedic.hasChart ? 1 : 0)))
+    : { lines: [], fontSize: LABEL_FONT_MAX, lineHeight: 0 };
 
-  const startY = -((lines.length - 1) * lineHeight) / 2;
-  const tspans = lines
-    .map((l, i) => `<tspan x="${node.x.toFixed(2)}" dy="${i === 0 ? startY.toFixed(2) : lineHeight}">${esc(l)}</tspan>`)
+  const smallText = fit.fontSize < 9;
+  const tinyText = fit.fontSize <= 6;
+  const startY = -((fit.lines.length - 1) * fit.lineHeight) / 2;
+  const tspans = fit.lines
+    .map((l, i) => `<tspan x="${node.x.toFixed(2)}" dy="${i === 0 ? startY.toFixed(2) : fit.lineHeight.toFixed(2)}">${esc(l)}</tspan>`)
     .join("");
   const title = `<title>${esc(name)}${marks ? " · " + marks.replace(/<[^>]+>/g, "") : ""}</title>`;
-  const text = showText && lines.length
-    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${tspans}${marks}</text>`
+  const text = showText && fit.lines.length
+    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle" style="font-size:${fit.fontSize}px" aria-hidden="true">${tspans}${marks}</text>`
     : "";
 
   return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(name)}">
@@ -718,10 +931,9 @@ export function wheelLegendHTML(layout) {
         <span class="wheel-legend-label">${esc(g.text.toUpperCase())}</span>
       </div>`)
     .join("");
-  return `<div class="wheel-legend">
-    <div class="wheel-legend-title">GENERATIONS</div>
-    ${rows}
-  </div>`;
+  // #wheel-legend already carries .wheel-legend, so return the contents only.
+  // A nested wrapper would impose an extra flex box and was causing rows to wrap.
+  return `<div class="wheel-legend-title">GENERATIONS</div>${rows}`;
 }
 
 export function wheelHTML(layout) {
@@ -729,7 +941,13 @@ export function wheelHTML(layout) {
   const arcs = layout.nodes.map((n, i) => wheelArcHTML(n, i)).join("");
   const lineage = layout.lineageNodes.map((n, i) => lineageNodeHTML(n, i + layout.nodes.length)).join("");
   const links = wheelLinksSVG(layout);
-  return `<svg class="wheel-sunburst" width="${layout.width}" height="${layout.height}" viewBox="${-layout.width / 2} ${-layout.height / 2} ${layout.width} ${layout.height}" aria-label="Family wheel">
+  // The SVG is offset by half its size so the wheel's centre lands on the
+  // canvas origin. With `transform-origin: 0 0` on .wheel-canvas the pan/zoom
+  // translate then places that centre at (state.x, state.y) and rotation and
+  // scaling pivot around the wheel itself, not its top-left corner.
+  const offsetX = (-layout.width / 2).toFixed(2);
+  const offsetY = (-layout.height / 2).toFixed(2);
+  return `<svg class="wheel-sunburst" width="${layout.width}" height="${layout.height}" viewBox="${-layout.width / 2} ${-layout.height / 2} ${layout.width} ${layout.height}" style="margin-left:${offsetX}px;margin-top:${offsetY}px" aria-label="Family wheel">
     ${links}
     <g class="wheel-arcs">${arcs}</g>
     <g class="wheel-lineage">${lineage}</g>

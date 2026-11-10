@@ -1,6 +1,6 @@
 import { layoutTree } from "./layout.js?v=8";
 import { layoutOutline, outlineHTML } from "./list.js?v=8";
-import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=8";
+import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=11";
 import { relationship, sentenceFor } from "./relate.js?v=8";
 import { pravaraFor } from "./vedic.js?v=8";
 import { renderJatagam } from "./chart.js?v=10";
@@ -63,6 +63,9 @@ const state = {
   collapsed: new Set(), listGen: null,
   // Wheel view: paternal / maternal / null Vedic lineage trace.
   lineage: null,
+  // Wheel view: the scale the last fit chose, so a resize can tell an
+  // untouched wheel (refit) from a zoomed one (just recentre).
+  wheelFitK: null,
 };
 let googleReady = false;
 
@@ -819,7 +822,9 @@ function route() {
       renderTree(focus);
       if (focus !== state.selected) {
         state.selected = null;
-        if (window.innerWidth > 640) selectPerson(focus);
+        // The wheel opens unobstructed: the details panel is only opened by a
+        // deliberate click there, never as a side effect of routing.
+        if (view !== "wheel" && window.innerWidth > 640) selectPerson(focus);
         else hidePanel();
       }
     }
@@ -855,23 +860,125 @@ function wheelOptions() {
   };
 }
 
-function centerWheel(L) {
+/**
+ * Fit the wheel to the stage and centre it.
+ *
+ * @param {object} L Wheel layout returned by layoutWheel.
+ * @param {{keepRotation?: boolean}} [options] Preserve the current rotation
+ *   (used when the window resizes, so a deliberate rotation is not lost).
+ * @returns {void}
+ */
+function centerWheel(L, { keepRotation = false } = {}) {
   const stage = $("#wheel-stage");
-  const vw = stage.clientWidth;
-  const vh = stage.clientHeight;
-  if (!vw || !vh) return;
-  const narrow = vw < 640;
-  const panelOpen = !$("#panel").hidden && !narrow;
-  const usableW = vw - (panelOpen ? 400 : 0);
+  // Fall back to the window while the stage is still unsized, so a transform is
+  // always applied and the wheel can never sit unpositioned at the stage origin.
+  const vw = stage.clientWidth || window.innerWidth;
+  const vh = stage.clientHeight || window.innerHeight;
+  if (!vw || !vh || !L) return;
 
-  const pad = 28;
-  const fitK = Math.min((usableW - pad * 2) / L.width, (vh - pad * 2) / L.height);
+  const pad = 20;
+  const fitK = Math.min((vw - pad * 2) / L.width, (vh - pad * 2) / L.height);
   state.k = clamp(fitK, 0.12, 2);
-  state.rotate = 0;
-  state.x = (panelOpen ? usableW / 2 : vw / 2);
+  state.wheelFitK = state.k;
+  if (!keepRotation) state.rotate = 0;
+  // Centre on the whole stage: the details panel floats above the wheel, so it
+  // must not shift the wheel's centre to the left of the visible area.
+  state.x = vw / 2;
   state.y = vh / 2;
   applyWheelTransform();
+  placeWheelLegend();
 }
+
+/**
+ * Width taken by the details panel, so the legend keeps clear of it. The wheel
+ * itself stays centred on the whole stage; only the legend dodges the panel.
+ *
+ * @param {number} viewportWidth Width of the wheel stage in pixels.
+ * @returns {number} Space reserved for the open panel, in pixels.
+ */
+function wheelPanelWidth(viewportWidth) {
+  const panel = $("#panel");
+  if (!panel || panel.hidden || viewportWidth < 640) return 0;
+  return panel.offsetWidth || 0;
+}
+
+/**
+ * Park the wheel legend to the left of the details panel while it is open.
+ * @returns {void}
+ */
+function placeWheelLegend() {
+  const legend = $("#wheel-legend");
+  const stage = $("#wheel-stage");
+  if (!legend || !stage) return;
+  const panelWidth = wheelPanelWidth(stage.clientWidth);
+  legend.style.right = panelWidth ? `${panelWidth + 16}px` : "";
+}
+
+/** True while the visitor has not zoomed or panned the wheel since the fit. */
+function wheelUntouched() {
+  return state.wheelFitK != null && Math.abs(state.k - state.wheelFitK) < 1e-6;
+}
+
+/**
+ * Move the wheel back to the middle of the stage without changing zoom or
+ * rotation.
+ *
+ * @returns {void}
+ */
+function recenterWheel() {
+  const stage = $("#wheel-stage");
+  const vw = stage.clientWidth || window.innerWidth;
+  const vh = stage.clientHeight || window.innerHeight;
+  if (!vw || !vh) return;
+  state.x = vw / 2;
+  state.y = vh / 2;
+  applyWheelTransform();
+  placeWheelLegend();
+}
+
+/**
+ * Re-fit (untouched) or just re-centre (already zoomed or panned) the wheel
+ * after the details panel opens, closes or changes width.
+ * @returns {void}
+ */
+function syncWheelToPanel() {
+  if (state.view !== "wheel" || !state.layout) return;
+  if (wheelUntouched()) centerWheel(state.layout, { keepRotation: true });
+  else recenterWheel();
+  placeWheelLegend();
+}
+
+/**
+ * Refit or re-centre the wheel after anything that changes the space it has.
+ *
+ * An untouched wheel is refitted to the new size; a wheel the visitor has
+ * zoomed or panned is only moved back to the middle so their scale survives.
+ * The debounce lets a panel width animation finish first.
+ *
+ * @returns {void}
+ */
+let wheelResizeTimer = null;
+function scheduleWheelFit() {
+  if (state.view !== "wheel" || !state.layout) return;
+  clearTimeout(wheelResizeTimer);
+  wheelResizeTimer = setTimeout(() => {
+    if (state.view !== "wheel" || !state.layout) return;
+    if (wheelUntouched()) centerWheel(state.layout, { keepRotation: true });
+    else recenterWheel();
+  }, 150);
+}
+
+// A phone rotating or a desktop window being resized must not leave the wheel
+// parked off-screen.
+addEventListener("resize", scheduleWheelFit);
+
+// The stage also changes size without a window resize: the toolbar wraps, the
+// footer appears, the details panel animates open. Without this the wheel is
+// fitted to a stale size and sits off centre by the difference.
+const wheelStageObserver = typeof ResizeObserver === "function"
+  ? new ResizeObserver(scheduleWheelFit)
+  : null;
+if (wheelStageObserver) wheelStageObserver.observe($("#wheel-stage"));
 
 function applyWheelTransform() {
   $("#wheel-canvas").style.transform =
@@ -933,7 +1040,13 @@ function renderTree(focusId) {
     state.layout = L;
     $("#wheel-canvas").innerHTML = wheelHTML(L);
     const legend = $("#wheel-legend");
-    if (legend) legend.innerHTML = wheelLegendHTML(L);
+    if (legend) {
+      // #wheel-legend already carries the .wheel-legend panel styling, so the
+      // rows go straight in and the box disappears when a tree has none.
+      const html = wheelLegendHTML(L);
+      legend.innerHTML = html;
+      legend.style.display = html ? "" : "none";
+    }
 
     updateViewSwitch();
     updateLineageSwitch();
@@ -1175,6 +1288,7 @@ function selectPerson(id) {
   panel.innerHTML = personPanelHTML(p);
   panel.hidden = false;
   panel.scrollTop = 0;
+  syncWheelToPanel();
   // The chart is deliberately NOT re-centred here: opening or closing the
   // details panel must leave the visitor's pan and zoom exactly as they were.
 }
@@ -1189,6 +1303,7 @@ function selectUnion(id) {
   panel.innerHTML = unionPanelHTML(fam);
   panel.hidden = false;
   panel.scrollTop = 0;
+  syncWheelToPanel();
 }
 
 function unionPanelHTML(fam) {
@@ -1225,6 +1340,7 @@ function hidePanel() {
   $("#panel").classList.remove("vedic-open");
   state.selected = null;
   markSelectedCards();
+  syncWheelToPanel();
 }
 
 function factRow(key, value) {
@@ -1879,6 +1995,9 @@ function bindEvents() {
   window.addEventListener("pointercancel", endPointer);
 
   vp.addEventListener("wheel", (e) => {
+    // Ctrl/⌘ + wheel belongs to the browser's page zoom; only a plain wheel
+    // zoom pans the tree.
+    if (e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     const rect = vp.getBoundingClientRect();
     zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
@@ -1906,10 +2025,11 @@ function bindEvents() {
     go("tree", state.focus, { v: "wheel", o: state.orientation, l: b.dataset.lineage });
   });
 
-  // Wheel view: drag to pan, wheel to zoom, Shift+drag to rotate.
+  // Wheel view: drag to pan, plain wheel to zoom the wheel, Shift+drag to
+  // rotate. Two-finger pinch is left to the browser (page zoom) via
+  // touch-action: pinch-zoom, so there is deliberately no pinch branch here.
   const wheelStage = $("#wheel-stage");
   const wheelPointers = new Map();
-  let wheelLastPinch = null;
   let wheelRotating = false;
 
   wheelStage.addEventListener("pointerdown", (e) => {
@@ -1927,9 +2047,10 @@ function bindEvents() {
       const dy = e.clientY - prev.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
       if (wheelRotating || e.shiftKey) {
-        const rect = wheelStage.getBoundingClientRect();
-        const cx = rect.width / 2;
-        const cy = rect.height / 2;
+        // Pivot around the wheel centre, which is what state.x/state.y tracks,
+        // so a rotated wheel never swings away from the pointer.
+        const cx = state.x;
+        const cy = state.y;
         const a1 = Math.atan2(prev.y - cy, prev.x - cx);
         const a2 = Math.atan2(e.clientY - cy, e.clientX - cx);
         state.rotate = (state.rotate + (a2 - a1) * 180 / Math.PI) % 360;
@@ -1939,28 +2060,25 @@ function bindEvents() {
         state.y += dy;
         applyWheelTransform();
       }
-    } else if (wheelPointers.size === 2) {
-      const [a, b] = [...wheelPointers.values()];
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      const rect = wheelStage.getBoundingClientRect();
-      const cx = (a.x + b.x) / 2 - rect.left;
-      const cy = (a.y + b.y) / 2 - rect.top;
-      if (wheelLastPinch) {
-        dragMoved = true;
-        zoomWheelAt(cx, cy, dist / wheelLastPinch);
-      }
-      wheelLastPinch = dist;
+    } else if (wheelPointers.size > 1) {
+      // A second finger means the visitor is pinching the page, not panning
+      // the wheel. Mark the gesture as a drag so the click-to-zoom shortcut
+      // does not fire when it ends; the browser handles the pinch itself.
+      dragMoved = true;
     }
   });
   const endWheelPointer = (e) => {
     wheelPointers.delete(e.pointerId);
-    if (wheelPointers.size < 2) wheelLastPinch = null;
     if (!wheelPointers.size) wheelStage.classList.remove("dragging");
   };
   window.addEventListener("pointerup", endWheelPointer);
   window.addEventListener("pointercancel", endWheelPointer);
 
   wheelStage.addEventListener("wheel", (e) => {
+    // Ctrl/⌘ + wheel is the browser's own page zoom (a trackpad pinch arrives
+    // this way too). Let it through untouched: page zoom and wheel zoom are
+    // different things, and swallowing it here made the page feel stuck.
+    if (e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     const rect = wheelStage.getBoundingClientRect();
     zoomWheelAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
@@ -1969,6 +2087,10 @@ function bindEvents() {
   $("#wheel-rotate-left").addEventListener("click", () => rotateWheel(-30));
   $("#wheel-rotate-right").addEventListener("click", () => rotateWheel(30));
   $("#wheel-fit").addEventListener("click", () => state.layout && centerWheel(state.layout));
+  // Explicit wheel-zoom controls: the affordance that says "this zooms the
+  // wheel", as opposed to browser page zoom or a pinch gesture.
+  $("#wheel-zoom-in").addEventListener("click", () => zoomWheelAt(state.x, state.y, 1.4));
+  $("#wheel-zoom-out").addEventListener("click", () => zoomWheelAt(state.x, state.y, 1 / 1.4));
 
   // Wheel navigation: back out to the parent of the current focus, or jump to
   // the oldest known ancestor along the parent chain.
