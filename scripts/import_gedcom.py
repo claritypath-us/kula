@@ -30,6 +30,7 @@ from urllib.parse import parse_qs, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import geocode  # noqa: E402
 import horoscope  # noqa: E402
+import jyotish_ai  # noqa: E402
 
 try:
     import yaml
@@ -672,6 +673,27 @@ def compute_charts(people_by_id: dict[str, Any], config: dict[str, Any]) -> int:
     return count
 
 
+def generate_commentaries(people_by_id: dict[str, Any], config: dict[str, Any]) -> int:
+    """Generate AI jothishi commentary for charts when enabled in config."""
+    ai_cfg = (config.get("vedic") or {}).get("ai_commentary") or {}
+    if not ai_cfg.get("enabled"):
+        return 0
+
+    count = 0
+    for person in people_by_id.values():
+        chart = (person.get("vedic") or {}).get("chart")
+        if not chart or chart.get("commentary"):
+            continue
+        try:
+            commentary = jyotish_ai.commentary_for_chart(chart, config)
+            if commentary:
+                chart["commentary"] = commentary
+                count += 1
+        except Exception as exc:  # pragma: no cover - optional LLM dependency
+            print(f"AI commentary failed for {person['id']}: {exc}", file=sys.stderr)
+    return count
+
+
 def build_tree(gedcom_path: Path, config: dict[str, Any], tree_id: str) -> dict[str, Any]:
     """Top-level conversion from a GEDCOM file to a Kula tree document."""
     records = parse_gedcom(gedcom_path)
@@ -722,6 +744,7 @@ def build_tree(gedcom_path: Path, config: dict[str, Any], tree_id: str) -> dict[
             home = ""
 
     chart_count = compute_charts(people_by_id, config)
+    commentary_count = generate_commentaries(people_by_id, config)
 
     people = list(people_by_id.values())
     graph = build_graph(people_by_id, families)
@@ -760,6 +783,7 @@ def build_tree(gedcom_path: Path, config: dict[str, Any], tree_id: str) -> dict[
             "stories": len(stories),
             "notes": len(notes),
             "charts": chart_count,
+            "commentaries": commentary_count,
             "places": len(places_set),
         },
         "people": people,

@@ -88,7 +88,11 @@ export function renderChartReport(chart, opts = {}) {
     </tr>`);
   }
   const moon = chart.moon || {};
+  const commentary = chart.commentary
+    ? `<blockquote class="chart-commentary"><p>${esc(chart.commentary).replace(/\n+/g, "</p><p>")}</p></blockquote>`
+    : "";
   return `<div class="chart-report">
+    ${commentary}
     <ul class="chart-summary">
       <li><span class="k">Lagna</span><span>${esc(chart.lagna)}</span></li>
       <li><span class="k">Moon rashi</span><span>${esc(moon.rashi || "—")}</span></li>

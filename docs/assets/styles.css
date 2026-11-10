@@ -2108,6 +2108,20 @@ body.chart-open { overflow: hidden; }
 
 .chart-report { width: min(420px, 100%); display: grid; gap: 0.9rem; }
 
+.chart-commentary {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  background: color-mix(in srgb, var(--highlight) 12%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.chart-commentary p { margin: 0; }
+.chart-commentary p + p { margin-top: 0.6rem; }
+
 .chart-summary { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
 .chart-summary li { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.88rem; }
 .chart-summary .k { color: var(--muted); }
@@ -2162,6 +2176,7 @@ body.chart-open { overflow: hidden; }
   .rasi-box .rasi-name { color: #444; }
   .rasi-box.lagna::after { background: linear-gradient(to top right, transparent 48%, #000 50%, transparent 52%); }
   .chart-center span, .chart-summary .k, .chart-disclaimer, .chart-engine { color: #333; }
+  .chart-commentary { background: #f8faf5; border-left-color: #4f6f52; color: #000; }
   .chart-report { width: 100%; }
   .chart-table { break-inside: avoid; }
 }
