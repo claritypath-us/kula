@@ -611,75 +611,6 @@ a { color: inherit; }
 
 .cards { position: absolute; left: 0; top: 0; }
 
-.wheel-stage {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--wheel-w, 640px);
-  height: var(--wheel-h, 640px);
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
-}
-
-.wheel-stage[hidden] { display: none; }
-
-.wheel-chart {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.wheel-sector {
-  cursor: pointer;
-  transition: opacity 0.2s, filter 0.2s;
-}
-
-.wheel-sector:hover { filter: brightness(1.05); }
-.wheel-sector:focus { outline: none; }
-.wheel-sector:focus path:first-child {
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 60%, transparent));
-}
-.wheel-sector.selected path:first-child {
-  stroke-width: 3;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent));
-}
-
-.wheel-sector text {
-  font-size: 10px;
-  fill: var(--text);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  paint-order: stroke;
-  stroke: color-mix(in srgb, var(--surface) 78%, transparent);
-  stroke-width: 2.2px;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
-.wheel-sector .wheel-years {
-  font-size: 8px;
-  fill: var(--muted);
-  font-weight: 500;
-  letter-spacing: 0;
-  stroke-width: 1.6px;
-}
-
-.wheel-sector.unknown text {
-  fill: var(--muted);
-  font-style: italic;
-}
-
-.wheel-sector.unknown path {
-  stroke-dasharray: 3 3;
-}
-
-.wheel-sector[data-id=""] {
-  pointer-events: none;
-}
-
 /* ---------- Indented list view ---------- */
 
 .list-stage {
@@ -2078,19 +2009,6 @@ details summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
     height: 1.9rem;
     font-size: 0.78rem;
   }
-
-  .segmented button[data-view="wheel"] { padding-inline: 0.5rem; }
-
-  body[data-treeview="wheel"] .tree-toolbar .toolbar-group {
-    justify-content: center;
-    width: 100%;
-  }
-  body[data-treeview="wheel"] #orientation-switch {
-    display: none;
-  }
-
-  .wheel-sector text { font-size: 13px; }
-  .wheel-sector .wheel-years { font-size: 10px; }
 }
 
 /* The list is a scrolling outline, so orientation and zoom do not apply. */
@@ -2362,69 +2280,4 @@ body.chart-open { overflow: hidden; }
   .chart-commentary { background: #f8faf5; border-left-color: #4f6f52; color: #000; }
   .chart-report { width: 100%; }
   .chart-table { break-inside: avoid; }
-}
-
-
-/* Wheel refinements: quieter dividers, legible tangential labels and clear
-   focus/placeholder hierarchy. */
-.wheel-sector path:first-child {
-  vector-effect: non-scaling-stroke;
-}
-.wheel-sector.unknown path {
-  stroke-dasharray: 2 4;
-  stroke-width: 0.9;
-}
-.wheel-sector.unknown {
-  cursor: default;
-}
-.wheel-rim {
-  opacity: 0.34;
-  stroke-width: 2.5;
-  pointer-events: none;
-}
-.wheel-sector:hover path:first-child {
-  stroke-width: 2;
-  stroke-opacity: 1;
-}
-.wheel-sector:focus-visible path:first-child {
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-
-
-/* The wheel stays visible while a compact person record is open. */
-.panel.wheel-details {
-  width: min(340px, calc(100% - 1.2rem));
-  padding: 1rem 1.05rem 1.3rem;
-}
-.panel.wheel-details .person-head {
-  gap: 0.7rem;
-  padding-right: 1.8rem;
-}
-.panel.wheel-details .person-head .avatar {
-  width: 3.4rem;
-  height: 3.4rem;
-  font-size: 1.2rem;
-}
-.panel.wheel-details .person-name {
-  font-size: 1.08rem;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.panel.wheel-details .person-sub {
-  font-size: 0.78rem;
-}
-.panel.wheel-details .section-title {
-  margin-top: 1rem;
-}
-@media (max-width: 640px) {
-  .panel.wheel-details {
-    width: calc(100% - 1rem);
-    max-height: min(48vh, 390px);
-    top: auto;
-    right: 0.5rem;
-    bottom: 0.5rem;
-    left: 0.5rem;
-    border-radius: 20px;
-  }
 }

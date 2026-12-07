@@ -12,7 +12,6 @@ const DEFAULTS = {
   fonts: { heading: "Roboto", body: "Roboto", load_from_google: false },
   layout: {
     default_view: "tree", orientation: "vertical", generations_up: 4, generations_down: 4,
-    wheel_generations: 7,
     card_width: 188, card_height: 84, gap_x: 26, gap_y: 92, corner_radius: 16,
     connector_style: "angular", show_years: true, show_places: true, show_child_counts: true,
   },
@@ -455,11 +454,6 @@ function applyText() {
   const orientations = $$("#orientation-switch button");
   orientations[0].textContent = text.view_vertical;
   orientations[1].textContent = text.view_horizontal;
-  const wheelModes = $$("#wheel-mode button");
-  if (wheelModes.length === 2) {
-    wheelModes[0].textContent = text.view_ancestors || "Ancestors";
-    wheelModes[1].textContent = text.view_descendants || "Descendants";
-  }
   const visible = DATA.people.filter((p) => !p.hidden).length;
   const counts = DATA.counts || {};
   $("#footer").innerHTML = `<span>${esc(site.footer || "")}</span>
@@ -1036,7 +1030,6 @@ function renderTree(focusId) {
   wheelStage.hidden = !isWheel;
 
   if (isList) {
-    wheelStage.hidden = true;
     if (!renderListStage(focusId)) return;
 
     updateViewSwitch();
@@ -1075,69 +1068,6 @@ function renderTree(focusId) {
   }
 
   $("#viewport").hidden = false;
-  wheelStage.hidden = !isWheel;
-  $("#cards").hidden = isWheel;
-  $("#links").hidden = isWheel;
-
-  if (isWheel) {
-    // Auto direction: ancestors when the focus has known ancestors, otherwise
-    // descendants (a founder like the patriarch has a full fan downward).
-    let mode = state.wheelMode;
-    if (!mode) {
-      const p = IDX.people[focusId];
-      const pf = p?.parent_family ? IDX.families[p.parent_family] : null;
-      const hasParents = Boolean(pf?.father || pf?.mother);
-      const hasKids = (p?.families || []).some((fid) => IDX.families[fid]?.children?.length);
-      mode = hasParents || !hasKids ? "up" : "down";
-    }
-    const wheelOpts = {
-      rings: state.wheelRings || undefined,
-      cap: CFG.layout.wheel_generations ?? 7,
-    };
-    const L = mode === "down"
-      ? layoutDescendantFan(IDX, focusId, wheelOpts)
-      : layoutWheel(IDX, focusId, wheelOpts);
-    if (!L) {
-      $("#tree-empty").hidden = false;
-      return;
-    }
-    $("#tree-empty").hidden = true;
-    state.focus = focusId;
-    state.layout = L;
-    wheelStage.style.setProperty("--wheel-w", `${L.width}px`);
-    wheelStage.style.setProperty("--wheel-h", `${L.height}px`);
-    wheelStage.innerHTML = "";
-    const svg = renderWheelSVG(L, {
-      // Selecting a wedge opens the full person record without moving the
-      // wheel's centre. This keeps browsing fluid and avoids losing context.
-      onSelect: (id) => {
-        if (id) selectPerson(id);
-      },
-    });
-    wheelStage.appendChild(svg);
-
-    for (const b of $$("#view-switch button")) {
-      const on = b.dataset.view === state.view;
-      b.setAttribute("aria-selected", on);
-      b.setAttribute("aria-checked", on);
-    }
-    for (const b of $$("#wheel-rings button")) {
-      const on = Number(b.dataset.rings) === L.rings;
-      b.setAttribute("aria-selected", on);
-      b.setAttribute("aria-checked", on);
-    }
-    for (const b of $$("#wheel-mode button")) {
-      const on = b.dataset.mode === mode;
-      b.setAttribute("aria-selected", on);
-      b.setAttribute("aria-checked", on);
-    }
-    document.body.dataset.treeview = "wheel";
-    centerOn(L);
-    refreshMeChip();
-    renderGenerationsRail();
-    return;
-  }
-
   const L = layoutTree(IDX, focusId, layoutOptions(state.view === "tree" ? "hourglass" : state.view));
   if (!L) {
     $("#tree-empty").hidden = false;
@@ -1293,17 +1223,6 @@ function centerOn(L) {
   const panelOpen = !$("#panel").hidden && !narrow;
   const usableW = vw - (panelOpen ? 400 : 0);
 
-  if (state.view === "wheel") {
-    const diameter = L.radius * 2;
-    const pad = narrow ? 8 : 28;
-    const fitK = Math.min((usableW - pad * 2) / diameter, (vh - pad * 2) / diameter);
-    state.k = clamp(fitK, 0.15, 1.25);
-    state.x = usableW / 2;
-    state.y = vh / 2;
-    applyTransform();
-    return;
-  }
-
   const cw = CFG.layout.card_width;
   const ch = CFG.layout.card_height;
   const pad = 24;
@@ -1376,7 +1295,6 @@ function selectPerson(id) {
   if (!p) return;
   const panel = $("#panel");
   panel.classList.remove("vedic-open");
-  panel.classList.toggle("wheel-details", state.view === "wheel");
   panel.innerHTML = personPanelHTML(p);
   panel.hidden = false;
   panel.scrollTop = 0;
@@ -1392,7 +1310,6 @@ function selectUnion(id) {
   markSelectedCards();
   const panel = $("#panel");
   panel.classList.remove("vedic-open");
-  panel.classList.remove("wheel-details");
   panel.innerHTML = unionPanelHTML(fam);
   panel.hidden = false;
   panel.scrollTop = 0;
@@ -1430,7 +1347,7 @@ function unionPanelHTML(fam) {
 
 function hidePanel() {
   $("#panel").hidden = true;
-  $("#panel").classList.remove("vedic-open", "wheel-details");
+  $("#panel").classList.remove("vedic-open");
   state.selected = null;
   markSelectedCards();
   syncWheelToPanel();
