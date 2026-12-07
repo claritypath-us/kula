@@ -203,11 +203,13 @@ function onOpen(e) {
     .addItem('Preview Numbering Tiers', 'previewRenumber')
     .addItem('Apply Generational PIDs', 'applyRenumber');
 
-  // Use createAddonMenu() so the items appear under the add-on's entry in
-  // Extensions for every user of the spreadsheet. createMenu() only adds a
-  // custom menu visible to the current user and is not reliable for published
-  // Workspace add-ons.
-  ui.createAddonMenu()
+  // Two entry points, because the same code runs in two ways:
+  //  - Installed as an editor add-on: createAddonMenu() puts the items under
+  //    Extensions > <add-on name>.
+  //  - Bound to a spreadsheet (the normal data-entry sheet): createAddonMenu()
+  //    shows nothing at all, so a regular custom menu is needed or the plugin
+  //    appears to be missing.
+  const build = (menu) => menu
     .addSubMenu(setupMenu)
     .addSeparator()
     .addSubMenu(flattenSubMenu)
@@ -216,8 +218,18 @@ function onOpen(e) {
     .addItem('Check Sheet Setup', 'checkSheetSetup')
     .addItem('Validate Reference Integrity', 'validateData')
     .addSeparator()
-    .addItem('Export GEDCOM 5.5.1 File', 'exportGedcomFile')
-    .addToUi();
+    .addItem('Export GEDCOM 5.5.1 File', 'exportGedcomFile');
+
+  try {
+    build(ui.createAddonMenu()).addToUi();
+  } catch (err) {
+    console.warn('Add-on menu unavailable: ' + err);
+  }
+  try {
+    build(ui.createMenu('🧬 Kula')).addToUi();
+  } catch (err) {
+    console.warn('Custom menu unavailable: ' + err);
+  }
 }
 
 /**
