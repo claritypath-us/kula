@@ -457,9 +457,44 @@ def build_families(
     # Atomic-family inference: when two people are married, treat every child
     # of either partner as a child of both. This matches how the sheet is
     # currently authored (one child listed per parent) and keeps the UI simple.
+    drop_partner_children(families, people_by_id)
     infer_atomic_families(families, people_by_id)
+    drop_partner_children(families, people_by_id)
 
     return families
+
+
+def drop_partner_children(families: list[dict[str, Any]], people_by_id: dict[str, Any]) -> int:
+    """Remove a person from the child list of a union they are a partner in.
+
+    A sheet typo (or a relationship entered in the wrong direction) can make a
+    spouse their own union's child, which puts the wheel, list and graph into
+    an impossible loop. The record is dropped and reported on stderr so the
+    sheet can be corrected at the source.
+
+    Args:
+        families: Union dicts with ``id``, ``father``, ``mother`` and ``children``.
+        people_by_id: Person dicts keyed by id; ``parent_family`` is cleared when
+            it points at the offending union.
+
+    Returns:
+        The number of partner-as-child entries that were removed.
+    """
+    removed = 0
+    for fam in families:
+        partners = {fam.get("father"), fam.get("mother")} - {None, ""}
+        for child_id in [c for c in fam.get("children", []) if c in partners]:
+            fam["children"].remove(child_id)
+            person = people_by_id.get(child_id)
+            if person and person.get("parent_family") == fam["id"]:
+                person["parent_family"] = None
+            print(
+                f"warning: {fam['id']} lists its own partner {child_id} as a child; "
+                "ignored (fix the KG tab in the sheet)",
+                file=sys.stderr,
+            )
+            removed += 1
+    return removed
 
 
 def infer_atomic_families(families: list[dict[str, Any]], people_by_id: dict[str, Any]):
@@ -492,6 +527,8 @@ def infer_atomic_families(families: list[dict[str, Any]], people_by_id: dict[str
         inferred = set()
         inferred.update(children_of.get(father, set()))
         inferred.update(children_of.get(mother, set()))
+        inferred.discard(father)
+        inferred.discard(mother)
         for child_id in inferred:
             if child_id not in fam["children"]:
                 fam["children"].append(child_id)

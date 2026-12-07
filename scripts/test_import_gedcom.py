@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.import_gedcom import infer_atomic_families
+from scripts.import_gedcom import drop_partner_children, infer_atomic_families
 
 
 class TestInferAtomicFamilies(unittest.TestCase):
@@ -50,6 +50,35 @@ class TestInferAtomicFamilies(unittest.TestCase):
         infer_atomic_families(families, people)
 
         self.assertEqual(families[0]["children"], ["C1"])
+
+
+class TestPartnerAsChild(unittest.TestCase):
+    """A spouse must never end up as a child of their own union."""
+
+    def test_partner_listed_as_child_is_dropped(self):
+        people = {
+            "H": {"id": "H", "parent_family": None},
+            "W": {"id": "W", "parent_family": "U1"},
+            "C": {"id": "C", "parent_family": "U1"},
+        }
+        families = [{"id": "U1", "father": "H", "mother": "W", "children": ["C", "W"]}]
+        self.assertEqual(drop_partner_children(families, people), 1)
+        self.assertEqual(families[0]["children"], ["C"])
+        self.assertIsNone(people["W"]["parent_family"])
+
+    def test_inference_never_adds_a_partner_as_child(self):
+        people = {
+            "H": {"id": "H", "parent_family": None},
+            "W": {"id": "W", "parent_family": "U0"},
+            "C": {"id": "C", "parent_family": None},
+        }
+        families = [
+            {"id": "U0", "father": "H", "mother": None, "children": ["W"]},
+            {"id": "U1", "father": "H", "mother": "W", "children": ["C"]},
+        ]
+        infer_atomic_families(families, people)
+        self.assertNotIn("W", families[1]["children"])
+        self.assertNotIn("H", families[1]["children"])
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ from __future__ import annotations
 import hmac
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -54,7 +54,7 @@ def _index_html(output_dir: Path, feed_name: str, public_url: str | None) -> byt
 <ul>{''.join(rows)}</ul>
 <p>Google Calendar: <em>Other calendars → From URL</em>, then paste the absolute
 <code>.ics</code> URL.{' Years: ' + year_links if year_links else ''}</p>
-<p>Generated {datetime.now(timezone.utc).strftime('%d %b %Y %H:%M UTC')}.</p>
+<p>Generated {datetime.now(UTC).strftime('%d %b %Y %H:%M UTC')}.</p>
 </html>
 """
     return body.encode("utf-8")
@@ -80,7 +80,7 @@ class PanchangHandler(SimpleHTTPRequestHandler):
             header.encode("utf-8"), b"Bearer " + expected
         )
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         if not self._authorised():
             self.send_error(HTTPStatus.UNAUTHORIZED, "A valid feed token is required")
             return
@@ -133,7 +133,7 @@ def serve(config: AppConfig, *, host: str | None = None, port: int | None = None
         )
     host = host or config.server.host
     port = port or config.server.port
-    handler = lambda *args, **kwargs: PanchangHandler(  # noqa: E731
+    handler = lambda *args, **kwargs: PanchangHandler(
         *args, directory=str(output_dir), **kwargs
     )
     httpd = ThreadingHTTPServer((host, port), handler)
