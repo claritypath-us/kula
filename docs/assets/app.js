@@ -32,6 +32,24 @@ const DEFAULTS = {
 
 const ME_KEY = "family-tree:me";
 const AUTH_KEY = "family-tree:google";
+/**
+ * localStorage that never throws: private windows and blocked site data make
+ * every access raise, which must not stop the app from starting.
+ */
+const store = {
+  /** @param {string} key @returns {string|null} Stored value or null. */
+  get(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  },
+  /** @param {string} key @param {string} value @returns {void} */
+  set(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
+  },
+  /** @param {string} key @returns {void} */
+  remove(key) {
+    try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
+  },
+};
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -134,7 +152,7 @@ function defaultTree() {
 
 function pickTree() {
   const params = parseHash().params;
-  const wanted = params.tree || localStorage.getItem(TREE_KEY) || "";
+  const wanted = params.tree || store.get(TREE_KEY) || "";
   const tree = treeById(wanted) || defaultTree();
   if (tree) state.tree = tree.id;
   return tree;
@@ -239,7 +257,7 @@ function renderTreeSignIn() {
 
 async function switchTree(id) {
   if (!treeById(id)) return;
-  localStorage.setItem(TREE_KEY, id);
+  store.set(TREE_KEY, id);
   state.tree = id;
   // Reset view state so the new tree renders cleanly.
   state.focus = null;
@@ -292,7 +310,7 @@ async function loadTree(id) {
 }
 
 function finishBoot() {
-  state.meId = localStorage.getItem(ME_KEY);
+  state.meId = store.get(ME_KEY);
   if (state.meId && !IDX.people[state.meId]) state.meId = null;
   state.auth = readStoredAuth();
   const google = treeAuth();
@@ -752,7 +770,15 @@ function parseHash() {
   const raw = location.hash.replace(/^#\/?/, "");
   const [path, query = ""] = raw.split("?");
   const parts = path.split("/").filter(Boolean);
-  return { route: parts[0] || "tree", arg: parts[1] ? decodeURIComponent(parts[1]) : null, params: Object.fromEntries(new URLSearchParams(query)) };
+  let arg = null;
+  if (parts[1]) {
+    try {
+      arg = decodeURIComponent(parts[1]);
+    } catch {
+      arg = parts[1]; // malformed escape: keep it literal; it will simply not match a person
+    }
+  }
+  return { route: parts[0] || "tree", arg, params: Object.fromEntries(new URLSearchParams(query)) };
 }
 
 function go(route, arg = null, params = {}) {
@@ -1529,7 +1555,7 @@ function refreshMeChip() {
 
 function readStoredAuth() {
   try {
-    const raw = localStorage.getItem(AUTH_KEY);
+    const raw = store.get(AUTH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed.email !== "string" || !parsed.email) return null;
@@ -1736,11 +1762,7 @@ function handleGoogleCredential(response) {
     pid: linked,
   };
   state.authError = null;
-  try {
-    localStorage.setItem(AUTH_KEY, JSON.stringify(state.auth));
-  } catch {
-    // Storage can be blocked (private mode); the session still works.
-  }
+  store.set(AUTH_KEY, JSON.stringify(state.auth));
   if (linked && google.auto_me !== false) {
     setMe(linked);
     state.authMe = true;
@@ -1770,7 +1792,7 @@ function signOutGoogle() {
   const id = window.google?.accounts?.id;
   if (id?.disableAutoSelect) id.disableAutoSelect();
   const authPid = state.auth?.pid;
-  localStorage.removeItem(AUTH_KEY);
+  store.remove(AUTH_KEY);
   state.auth = null;
   state.authError = null;
   if (state.authMe && authPid && state.meId === authPid) setMe(null);
@@ -2458,8 +2480,8 @@ function bindEvents() {
 
 function setMe(id) {
   state.meId = id;
-  if (id) localStorage.setItem(ME_KEY, id);
-  else localStorage.removeItem(ME_KEY);
+  if (id) store.set(ME_KEY, id);
+  else store.remove(ME_KEY);
   refreshMeChip();
   markSelectedCards();
   $$(".card").forEach((c) => c.classList.toggle("me", c.dataset.card === id));

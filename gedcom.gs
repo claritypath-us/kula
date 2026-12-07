@@ -641,6 +641,21 @@ function ensureKulaExportFolder_(spreadsheetName) {
 }
 
 /**
+ * Escapes text for safe interpolation into an HTML dialog.
+ *
+ * @param {*} value Value to escape.
+ * @return {string} HTML-safe text.
+ */
+function escapeHtml_(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * Menu entry point: exports the whole workbook as a GEDCOM 5.5.1 file and
  * shows a modal download link.
  *
@@ -649,23 +664,23 @@ function ensureKulaExportFolder_(spreadsheetName) {
 function exportGedcomFile() {
   const result = exportGedcomFileCore_();
   const skipNote = result.skippedCount
-    ? `<p style="color: #b3261e;">${result.skippedCount} relationship row(s) referenced unknown people and were skipped.</p>`
+    ? `<p style="color: #b3261e;">${escapeHtml_(result.skippedCount)} relationship row(s) referenced unknown people and were skipped.</p>`
     : '';
   const folderNote = result.folderUrl
-    ? `<p>Location: <a href="${result.folderUrl}" target="_blank">${result.folderName}</a></p>`
-    : `<p>Location: ${result.folderName}</p>`;
+    ? `<p>Location: <a href="${escapeHtml_(result.folderUrl)}" target="_blank" rel="noopener">${escapeHtml_(result.folderName)}</a></p>`
+    : `<p>Location: ${escapeHtml_(result.folderName)}</p>`;
   const htmlOutput = HtmlService.createHtmlOutput(
     `<div style="font-family: sans-serif; padding: 15px;">
        <h3>GEDCOM File Exported Successfully!</h3>
-       <p>File saved to Google Drive: <b>${result.fileName}</b></p>
+       <p>File saved to Google Drive: <b>${escapeHtml_(result.fileName)}</b></p>
        ${folderNote}
        ${skipNote}
-       <a href="${result.downloadUrl}" target="_blank"
+       <a href="${escapeHtml_(result.downloadUrl)}" target="_blank" rel="noopener"
           style="display: inline-block; background-color: #1a73e8; color: white; padding: 10px 18px; text-decoration: none; border-radius: 4px; font-weight: bold;">
           Download GEDCOM File
         </a>
        &nbsp;
-       <a href="${result.fileUrl}" target="_blank"
+       <a href="${escapeHtml_(result.fileUrl)}" target="_blank" rel="noopener"
           style="display: inline-block; color: #1a73e8; padding: 10px 18px; text-decoration: none; border-radius: 4px; font-weight: bold;">
           Open in Drive
         </a>
