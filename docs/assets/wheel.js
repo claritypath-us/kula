@@ -279,6 +279,8 @@ function buildNameLines(p, maxChars, maxLines, tiny) {
 // Name labels render the full known name at a readable size. The user will
 // shorten any names that overflow their arc in the source data.
 const LABEL_FONT_MAX = 11;
+// The centre disc holds the founder and spouses, so its labels may be larger.
+const LABEL_FONT_CENTER = 16;
 const LABEL_FONT_MIN = 6;
 // Advance width of one glyph including the CSS letter-spacing (0.04em), as a
 // fraction of the font size. Measured in Chrome: median 0.69em, 95th
@@ -417,8 +419,9 @@ function nameLayouts(person) {
  */
 function fitArcLabel(person, node, marksEm = 0) {
   const none = { lines: [], fontSize: LABEL_FONT_MIN, lineHeight: 0, rotate: 0, initials: false };
-  const cx = node.x;
-  const cy = node.y;
+  const cx = node.lx ?? node.x;
+  const cy = node.ly ?? node.y;
+  const fontMax = node.ring === 0 ? LABEL_FONT_CENTER : LABEL_FONT_MAX;
 
   // Direction of a radial label, folded into (-90°, 90°] so it reads upright.
   let phi = (Number.isFinite(node.angle) ? node.angle : 0) - Math.PI / 2;
@@ -432,7 +435,7 @@ function fitArcLabel(person, node, marksEm = 0) {
   if (node.generation === 0 && !node.isPartner) orientations.length = 1;
 
   const attempt = (layouts, initials) => {
-    for (let fs = LABEL_FONT_MAX; fs >= LABEL_FONT_MIN; fs -= 0.5) {
+    for (let fs = fontMax; fs >= LABEL_FONT_MIN; fs -= 0.5) {
       const lineHeight = fs * LINE_EM;
       for (const lines of layouts) {
         const chars = Math.max(...lines.map((l) => l.length));
@@ -484,7 +487,7 @@ function fitArcLabel(person, node, marksEm = 0) {
 //
 // For the focus, partners are kept in a ring around the central circle and
 // children are placed in the next ring, so the wheel still has a clear centre.
-function assignSunburst(node, startAngle, endAngle, ringWidth) {
+function assignSunburst(node, startAngle, endAngle, ringWidth, centerScale = 1) {
   // Keep a positive angular span. Callers may pass an endAngle that has
   // wrapped past 2π, so preserve that rather than normalising it away.
   if (endAngle < startAngle) endAngle += Math.PI * 2;
@@ -496,8 +499,8 @@ function assignSunburst(node, startAngle, endAngle, ringWidth) {
     n.endAngle = ea;
     n.angle = midAngle(sa, ea);
     if (n.ring != null) {
-      n.innerRadius = n.ring * ringWidth;
-      n.outerRadius = (n.ring + 1) * ringWidth;
+      n.innerRadius = ringInner(n.ring, ringWidth, centerScale);
+      n.outerRadius = ringOuter(n.ring, ringWidth, centerScale);
       n.radius = (n.innerRadius + n.outerRadius) / 2;
       if (n.generation === 0 && !n.isPartner) {
         n.x = 0;
@@ -523,6 +526,11 @@ function assignSunburst(node, startAngle, endAngle, ringWidth) {
 
       // Focus slice.
       setGeom(node, cursor, cursor + sliceSpan);
+      // With spouses the disc is shared, so the label sits inside the focus's
+      // own slice instead of straddling the boundary at the centre.
+      const anchor = sliceCount > 1 ? polar(node.radius * 0.8, node.angle) : { x: 0, y: 0 };
+      node.lx = anchor.x;
+      node.ly = anchor.y;
       cursor += sliceSpan;
 
       // Spouse slices in the same central ring.
@@ -539,7 +547,7 @@ function assignSunburst(node, startAngle, endAngle, ringWidth) {
         let childCursor = normalizeAngle(-Math.PI / 2);
         for (const c of allChildren) {
           const s = (Math.max(subtreeSize(c), 1) / total) * fullSpan;
-          assignSunburst(c, childCursor, childCursor + s, ringWidth);
+          assignSunburst(c, childCursor, childCursor + s, ringWidth, centerScale);
           childCursor = normalizeAngle(childCursor + s);
         }
       }
@@ -572,7 +580,7 @@ function assignSunburst(node, startAngle, endAngle, ringWidth) {
       let childCursor = startAngle;
       for (const c of allChildren) {
         const s = (Math.max(subtreeSize(c), 1) / total) * fullSpan;
-        assignSunburst(c, childCursor, childCursor + s, ringWidth);
+        assignSunburst(c, childCursor, childCursor + s, ringWidth, centerScale);
         childCursor = normalizeAngle(childCursor + s);
       }
     }
@@ -587,10 +595,36 @@ function assignSunburst(node, startAngle, endAngle, ringWidth) {
     let cursor = startAngle;
     for (const c of children) {
       const s = (Math.max(subtreeSize(c), 1) / total) * fullSpan;
-      assignSunburst(c, cursor, cursor + s, ringWidth);
+      assignSunburst(c, cursor, cursor + s, ringWidth, centerScale);
       cursor = normalizeAngle(cursor + s);
     }
   }
+}
+
+/**
+ * Inner radius of a ring. Ring 0 is a disc of `centerScale` ring widths so the
+ * founder at the centre has room for a large name; every later ring keeps the
+ * normal width and is pushed outwards by the extra.
+ *
+ * @param {number} ring Ring index (0 = centre disc).
+ * @param {number} ringWidth Width of an ordinary ring.
+ * @param {number} centerScale Radius of the centre disc in ring widths.
+ * @returns {number} Inner radius in user units.
+ */
+function ringInner(ring, ringWidth, centerScale) {
+  return ring <= 0 ? 0 : (ring + centerScale - 1) * ringWidth;
+}
+
+/**
+ * Outer radius of a ring (see ringInner).
+ *
+ * @param {number} ring Ring index (0 = centre disc).
+ * @param {number} ringWidth Width of an ordinary ring.
+ * @param {number} centerScale Radius of the centre disc in ring widths.
+ * @returns {number} Outer radius in user units.
+ */
+function ringOuter(ring, ringWidth, centerScale) {
+  return ring <= 0 ? centerScale * ringWidth : (ring + centerScale) * ringWidth;
 }
 
 // SVG path for an annular sector.
@@ -701,6 +735,7 @@ export function layoutWheel(index, focusId, options = {}) {
 
   const maxGen = options.maxGenerations ?? 5;
   const ringWidth = options.ringWidth ?? 70;
+  const centerScale = Math.max(1, Number(options.centerScale ?? 1.7));
   const mode = options.mode === "dark" ? "dark" : "light";
   const lineageMode = ["paternal", "maternal", "both"].includes(options.lineage) ? options.lineage : null;
 
@@ -715,7 +750,7 @@ export function layoutWheel(index, focusId, options = {}) {
   const { root } = built;
 
   subtreeSize(root);
-  assignSunburst(root, 0, Math.PI * 2, ringWidth);
+  assignSunburst(root, 0, Math.PI * 2, ringWidth, centerScale);
 
   const palette = wheelPalette(options.colors, mode);
 
@@ -852,8 +887,8 @@ export function layoutWheel(index, focusId, options = {}) {
         isParent: true,
         children: [],
         ring: parentRing,
-        innerRadius: parentRing * ringWidth,
-        outerRadius: (parentRing + 1) * ringWidth,
+        innerRadius: ringInner(parentRing, ringWidth, centerScale),
+        outerRadius: ringOuter(parentRing, ringWidth, centerScale),
       };
       node.radius = (node.innerRadius + node.outerRadius) / 2;
       node.startAngle = cursor;
@@ -925,18 +960,20 @@ function wheelArcHTML(node, index) {
       MARK_EM * ((vedic.hasRoots ? 1 : 0) + (vedic.hasChart ? 1 : 0)))
     : { lines: [], fontSize: LABEL_FONT_MAX, lineHeight: 0 };
 
+  const ax = node.lx ?? node.x;
+  const ay = node.ly ?? node.y;
   const smallText = fit.fontSize < 9;
   const tinyText = fit.fontSize <= 6;
   const rotation = fit.rotate
-    ? ` transform="rotate(${fit.rotate.toFixed(2)} ${node.x.toFixed(2)} ${node.y.toFixed(2)})"`
+    ? ` transform="rotate(${fit.rotate.toFixed(2)} ${ax.toFixed(2)} ${ay.toFixed(2)})"`
     : "";
   const startY = -((fit.lines.length - 1) * fit.lineHeight) / 2;
   const tspans = fit.lines
-    .map((l, i) => `<tspan x="${node.x.toFixed(2)}" dy="${i === 0 ? startY.toFixed(2) : fit.lineHeight.toFixed(2)}">${esc(l)}</tspan>`)
+    .map((l, i) => `<tspan x="${ax.toFixed(2)}" dy="${i === 0 ? startY.toFixed(2) : fit.lineHeight.toFixed(2)}">${esc(l)}</tspan>`)
     .join("");
   const title = `<title>${esc(name)}${marks ? " · " + marks.replace(/<[^>]+>/g, "") : ""}</title>`;
   const text = showText && fit.lines.length
-    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle"${rotation} style="font-size:${fit.fontSize}px" aria-hidden="true">${tspans}${marks}</text>`
+    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${ax.toFixed(2)}" y="${ay.toFixed(2)}" text-anchor="middle" dominant-baseline="middle"${rotation} style="font-size:${fit.fontSize}px" aria-hidden="true">${tspans}${marks}</text>`
     : "";
 
   return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(name)}">
@@ -1009,4 +1046,48 @@ export function wheelHTML(layout) {
     <g class="wheel-arcs">${arcs}</g>
     <g class="wheel-lineage">${lineage}</g>
   </svg>`;
+}
+
+/**
+ * People to keep fully visible when a visitor spotlights someone: the person,
+ * their partners, everyone they descend from (with those ancestors' partners)
+ * and everyone who descends from them (with their partners).
+ *
+ * @param {object} layout Layout returned by layoutWheel.
+ * @param {string} id Person id to spotlight.
+ * @returns {Set<string>} Ids that stay visible; empty when the id is not drawn.
+ */
+export function spotlightIds(layout, id) {
+  const keep = new Set();
+  const byId = new Map((layout?.nodes || []).map((n) => [n.id, n]));
+  const start = byId.get(id);
+  if (!start) return keep;
+
+  const addWithPartners = (node) => {
+    keep.add(node.id);
+    for (const u of node.children || []) {
+      for (const c of u.children || []) if (c.isPartner) keep.add(c.id);
+    }
+  };
+  const addDescendants = (node) => {
+    addWithPartners(node);
+    for (const u of node.children || []) {
+      for (const c of u.children || []) if (!c.isPartner) addDescendants(c);
+    }
+  };
+
+  // A partner is spotlighted through the blood relative they married.
+  let anchor = start;
+  if (start.isPartner) {
+    const owner = start.parentUnion?.parentPerson;
+    if (owner) anchor = owner;
+  }
+  keep.add(start.id);
+  addDescendants(anchor);
+  let up = anchor.parentUnion?.parentPerson;
+  while (up) {
+    addWithPartners(up);
+    up = up.parentUnion?.parentPerson;
+  }
+  return keep;
 }

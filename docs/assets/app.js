@@ -1,6 +1,6 @@
 import { layoutTree } from "./layout.js?v=8";
 import { layoutOutline, outlineHTML } from "./list.js?v=8";
-import { layoutWheel, wheelHTML, wheelLegendHTML } from "./wheel.js?v=12";
+import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.js?v=13";
 import { relationship, sentenceFor } from "./relate.js?v=8";
 import { pravaraFor } from "./vedic.js?v=8";
 import { renderJatagam } from "./chart.js?v=10";
@@ -84,6 +84,7 @@ const state = {
   // Wheel view: the scale the last fit chose, so a resize can tell an
   // untouched wheel (refit) from a zoomed one (just recentre).
   wheelFitK: null,
+  spot: null,
 };
 let googleReady = false;
 
@@ -919,6 +920,7 @@ function centerWheel(L, { keepRotation = false } = {}) {
   state.k = clamp(fitK, 0.12, 2);
   state.wheelFitK = state.k;
   if (!keepRotation) state.rotate = 0;
+  paintSpotlight(null);
   // Centre on the whole stage: the details panel floats above the wheel, so it
   // must not shift the wheel's centre to the left of the visible area.
   state.x = vw / 2;
@@ -966,6 +968,11 @@ function recenterWheel() {
   const vw = stage.clientWidth || window.innerWidth;
   const vh = stage.clientHeight || window.innerHeight;
   if (!vw || !vh) return;
+  if (state.spot) {
+    // A spotlighted person stays in the middle of the visible area.
+    spotlightWheel(state.spot, { animate: false });
+    return;
+  }
   state.x = vw / 2;
   state.y = vh / 2;
   applyWheelTransform();
@@ -1015,6 +1022,78 @@ const wheelStageObserver = typeof ResizeObserver === "function"
   ? new ResizeObserver(scheduleWheelFit)
   : null;
 if (wheelStageObserver) wheelStageObserver.observe($("#wheel-stage"));
+
+/**
+ * Fade everyone outside the spotlighted person's line and mark the person.
+ *
+ * @param {string|null} id Person to spotlight, or null to clear the effect.
+ * @returns {void}
+ */
+function paintSpotlight(id) {
+  const svg = $(".wheel-sunburst");
+  state.spot = id || null;
+  if (!svg) return;
+  const keep = id && state.layout ? spotlightIds(state.layout, id) : null;
+  svg.classList.toggle("has-spot", Boolean(keep && keep.size));
+  for (const arc of $$(".wheel-arc", svg)) {
+    const on = Boolean(keep && keep.has(arc.dataset.card));
+    arc.classList.toggle("is-dim", Boolean(keep && keep.size) && !on);
+    arc.classList.toggle("is-spot", Boolean(id) && arc.dataset.card === id);
+  }
+}
+
+/** Let the next wheel move glide instead of jumping. */
+function animateWheelMove() {
+  const canvas = $("#wheel-canvas");
+  canvas.classList.add("is-animating");
+  clearTimeout(animateWheelMove.timer);
+  animateWheelMove.timer = setTimeout(() => canvas.classList.remove("is-animating"), 450);
+}
+
+/**
+ * Recentre and zoom the wheel on one person and fade everyone outside their
+ * line (ancestors, partners, descendants). Escape, a click on empty space or
+ * the fit button puts the default view back; clicking someone else moves it.
+ *
+ * @param {string} id Person to spotlight.
+ * @param {{animate?: boolean}} [options] Set animate false to jump.
+ * @returns {void}
+ */
+function spotlightWheel(id, { animate = true } = {}) {
+  const L = state.layout;
+  const node = L?.nodes.find((n) => n.id === id && n.ring != null && !n.isParent);
+  const stage = $("#wheel-stage");
+  if (!node || !stage) return;
+  const vw = stage.clientWidth || window.innerWidth;
+  const vh = stage.clientHeight || window.innerHeight;
+  paintSpotlight(id);
+
+  const k = clamp(Math.max(state.k, (state.wheelFitK || state.k) * 1.6), 0.12, 2.4);
+  const rad = (state.rotate * Math.PI) / 180;
+  const px = node.lx ?? node.x;
+  const py = node.ly ?? node.y;
+  const rx = px * Math.cos(rad) - py * Math.sin(rad);
+  const ry = px * Math.sin(rad) + py * Math.cos(rad);
+  // Centre on the part of the stage the details panel is not covering.
+  const visibleW = Math.max(vw - wheelPanelWidth(vw), vw * 0.4);
+  if (animate) animateWheelMove();
+  state.k = k;
+  state.x = visibleW / 2 - k * rx;
+  state.y = vh / 2 - k * ry;
+  applyWheelTransform();
+}
+
+/**
+ * Drop the spotlight and return to the default fitted view.
+ *
+ * @returns {void}
+ */
+function resetWheelSpotlight() {
+  if (state.view !== "wheel" || !state.layout) return;
+  if (!state.spot && wheelUntouched()) return;
+  animateWheelMove();
+  centerWheel(state.layout, { keepRotation: true });
+}
 
 function applyWheelTransform() {
   $("#wheel-canvas").style.transform =
@@ -2109,6 +2188,7 @@ function bindEvents() {
     wheelPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     wheelRotating = e.shiftKey;
     dragMoved = false;
+    $("#wheel-canvas").classList.remove("is-animating");
     wheelStage.classList.add("dragging");
   });
   window.addEventListener("pointermove", (e) => {
@@ -2187,12 +2267,17 @@ function bindEvents() {
         go("tree", id, { v: "wheel", o: state.orientation, l: state.lineage });
       } else {
         selectPerson(id);
+        spotlightWheel(id);
       }
       return;
     }
-    // Clicking empty canvas zooms in one level at the clicked point.
-    const rect = $("#wheel-stage").getBoundingClientRect();
-    zoomWheelAt(e.clientX - rect.left, e.clientY - rect.top, 1.25);
+  });
+
+  // Empty space (inside or outside the wheel) puts the default view back.
+  wheelStage.addEventListener("click", (e) => {
+    if (dragMoved) return;
+    if (e.target.closest("[data-card], button, .wheel-legend, .zoom")) return;
+    resetWheelSpotlight();
   });
 
   // Light, translucent hover tooltip for names.
@@ -2470,7 +2555,10 @@ function bindEvents() {
       if (state.view === "wheel") zoomWheelAt(wheelStage.clientWidth / 2, wheelStage.clientHeight / 2, 1 / 1.15);
       else zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1 / 1.15);
     }
-    if (e.key === "Escape") hidePanel();
+    if (e.key === "Escape") {
+      hidePanel();
+      resetWheelSpotlight();
+    }
   });
 
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {

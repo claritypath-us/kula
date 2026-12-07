@@ -1263,8 +1263,17 @@ body:not([data-treeview="wheel"]) .wheel-tooltip { display: none; }
 
 .wheel-arc {
   cursor: pointer;
-  transition: filter 0.15s var(--ease), transform 0.15s var(--ease);
+  transition: filter 0.15s var(--ease), transform 0.15s var(--ease), opacity 0.25s var(--ease);
 }
+
+/* Spotlight: everyone outside the chosen person's line fades back. */
+.wheel-sunburst.has-spot .wheel-arc.is-dim { opacity: 0.14; }
+.wheel-sunburst.has-spot .wheel-arc.is-dim:hover { opacity: 0.45; }
+.wheel-arc.is-spot path {
+  stroke: var(--accent);
+  stroke-width: 2.5px;
+}
+.wheel-canvas.is-animating { transition: transform 0.4s var(--ease); }
 
 .wheel-arc path {
   /* Same-coloured neighbours (siblings in one generation) need a visible seam. */

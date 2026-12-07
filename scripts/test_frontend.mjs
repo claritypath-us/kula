@@ -24,7 +24,8 @@ async function loadModule(relativePath) {
 const { layoutTree } = await loadModule("assets/layout.js");
 const { layoutGraph } = await loadModule("assets/graph.js");
 const { layoutOutline, outlineHTML } = await loadModule("assets/list.js");
-const { layoutWheel, wheelHTML, wheelLegendHTML } = await loadModule("assets/wheel.js");
+const wheelModule = await loadModule("assets/wheel.js");
+const { layoutWheel, wheelHTML, wheelLegendHTML } = wheelModule;
 const { relationship, sentenceFor } = await loadModule("assets/relate.js");
 const { normalizeGotra, pravaraFor } = await loadModule("assets/vedic.js");
 const { RASI_BOXES, GRAHA_ORDER, degText, renderSouthIndianChart, renderChartReport, renderJatagam } =
@@ -1188,4 +1189,24 @@ test("wheel labels never leave their sector corner-to-corner", () => {
   const html = wheelHTML(L);
   assert.ok(/<text[^>]*transform="rotate\(/.test(html), "narrow sectors should get radial labels");
   assert.ok(!/NaN|undefined/.test(html), "no NaN or undefined leaks into the SVG");
+});
+
+test("spotlight keeps a person's ancestors, partners and descendants", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
+  const { spotlightIds } = wheelModule;
+  const child = L.nodes.find((n) => n.generation === 2 && !n.isPartner);
+  assert.ok(child, "need a grandchild to spotlight");
+  const keep = spotlightIds(L, child.id);
+  assert.ok(keep.has(child.id) && keep.has(focus), "the person and the focus ancestor stay visible");
+  const outsider = L.nodes.find((n) => !keep.has(n.id));
+  assert.ok(outsider, "other branches must be dimmed");
+  assert.equal(spotlightIds(L, "no-such-person").size, 0);
+});
+
+test("the founder's centre disc is larger than an ordinary ring", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 3, ringWidth: 70, mode: "light" });
+  const focusNode = L.nodes.find((n) => n.id === focus);
+  assert.ok(focusNode.outerRadius > 70, "centre disc should exceed one ring width");
+  const ring1 = L.nodes.find((n) => n.ring === 1);
+  assert.ok(Math.abs(ring1.innerRadius - focusNode.outerRadius) < 1e-6, "rings stay contiguous with the centre disc");
 });
