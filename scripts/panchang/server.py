@@ -16,6 +16,7 @@ Routes:
 
 from __future__ import annotations
 
+import hmac
 import json
 import re
 from datetime import datetime, timezone
@@ -74,7 +75,10 @@ class PanchangHandler(SimpleHTTPRequestHandler):
         query = parse_qs(urlparse(self.path).query)
         supplied = (query.get("token") or [""])[0]
         header = self.headers.get("Authorization", "")
-        return supplied == token or header == f"Bearer {token}"
+        expected = token.encode("utf-8")
+        return hmac.compare_digest(supplied.encode("utf-8"), expected) or hmac.compare_digest(
+            header.encode("utf-8"), b"Bearer " + expected
+        )
 
     def do_GET(self) -> None:  # noqa: N802
         if not self._authorised():

@@ -276,20 +276,6 @@ function buildNameLines(p, maxChars, maxLines, tiny) {
   return { lines: lines.slice(0, maxLines), truncated };
 }
 
-// Always wrap the full known name. The user edits the source names, so we
-// never hide characters behind initials or ellipses here.
-function fullNameLines(p, maxChars) {
-  const { given, surname } = givenSurname(p);
-  const lines = [];
-  if (given) {
-    const wrapped = wrapWords(given.split(/\s+/), maxChars, Infinity);
-    lines.push(...wrapped.lines);
-  }
-  // Surname is always shown in full, even if it is longer than the width budget.
-  if (surname) lines.push(surname);
-  return lines;
-}
-
 // Name labels render the full known name at a readable size. The user will
 // shorten any names that overflow their arc in the source data.
 const LABEL_FONT_MAX = 11;
@@ -349,91 +335,145 @@ function angleInside(angle, startAngle, endAngle) {
 }
 
 /**
- * Whether a horizontal text block stays inside its annular sector.
+ * Whether a rotated text block stays inside its annular sector.
  *
- * The block is treated as a rectangle centred on the arc's mid point. Its
- * corners decide the radial reach (a wide straight label leaves the ring at the
- * corner that points outward, which is why a chord-at-the-inner-edge estimate is
- * not enough), and the sector test keeps it clear of the neighbours.
+ * The block is a rectangle centred on (cx, cy) whose long axis points along the
+ * unit vector (ux, uy). All four corners must sit inside the annulus and the
+ * sector, and the rectangle must clear the inner circle (an edge, not a corner,
+ * is the nearest point when the block straddles a radius).
  *
- * @param {object} node Wheel node with `x`, `y`, `innerRadius`, `outerRadius`,
- *   `startAngle` and `endAngle`.
- * @param {number} halfWidth Half the drawn width of the block.
- * @param {number} halfHeight Half the drawn height of the block.
- * @param {number} pad Clearance to keep from every edge, in user units.
+ * @param {object} node Wheel node with radii and start/end angles.
+ * @param {number} cx Block centre x.
+ * @param {number} cy Block centre y.
+ * @param {number} ux Text-direction unit x.
+ * @param {number} uy Text-direction unit y.
+ * @param {number} halfW Half the block length along the text direction.
+ * @param {number} halfH Half the block thickness across the text direction.
+ * @param {number} pad Clearance to keep from every edge.
  * @returns {boolean} True when the whole block fits.
  */
-function labelInsideSector(node, halfWidth, halfHeight, pad) {
-  const ax = node.x;
-  const ay = node.y;
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      const px = ax + sx * halfWidth;
-      const py = ay + sy * halfHeight;
+function blockInsideSector(node, cx, cy, ux, uy, halfW, halfH, pad) {
+  const vx = -uy;
+  const vy = ux;
+  for (const sa of [-1, 1]) {
+    for (const sb of [-1, 1]) {
+      const px = cx + sa * halfW * ux + sb * halfH * vx;
+      const py = cy + sa * halfW * uy + sb * halfH * vy;
       const r = Math.hypot(px, py);
       if (r > node.outerRadius - pad) return false;
       if (node.innerRadius > 0 && r < node.innerRadius + pad) return false;
-      if (!angleInside(pointAngle(px, py), node.startAngle, node.endAngle)) return false;
+      if (r > 0.5 && !angleInside(pointAngle(px, py), node.startAngle, node.endAngle)) return false;
     }
   }
   if (node.innerRadius > 0) {
-    // A block straddling the axis comes closest to the centre at an edge, not
-    // at a corner.
-    const nx = Math.max(0, Math.abs(ax) - halfWidth);
-    const ny = Math.max(0, Math.abs(ay) - halfHeight);
-    if (Math.hypot(nx, ny) < node.innerRadius + pad) return false;
+    // Distance from the wheel centre to the rectangle, in the block's frame.
+    const lx = -(cx * ux + cy * uy);
+    const ly = -(cx * vx + cy * vy);
+    const dx = Math.max(Math.abs(lx) - halfW, 0);
+    const dy = Math.max(Math.abs(ly) - halfH, 0);
+    if (Math.hypot(dx, dy) < node.innerRadius + pad) return false;
   }
   return true;
 }
 
 /**
- * Widest half-width that still fits inside the node's annular sector.
+ * Distinct line breaks for a name, from "all given names on one line" down to
+ * "one word per line". The surname always keeps its own last line.
  *
- * Containment is monotone in the half-width (a wider block reaches further out,
- * further round and closer in), so a bisection finds the limit exactly.
- *
- * @param {object} node Wheel node to fit inside.
- * @param {number} halfHeight Half the height of the block.
- * @param {number} [pad] Clearance to keep from every edge, in user units.
- * @returns {number} Largest half-width that fits, or 0 when nothing does.
+ * @param {object} person Person record with a `name`.
+ * @returns {string[][]} Candidate line layouts, widest first.
  */
-function maxHalfWidth(node, halfHeight, pad = LABEL_PAD) {
-  if (!labelInsideSector(node, 0, halfHeight, pad)) return 0;
-  let lo = 0;
-  let hi = Math.max(node.outerRadius, 1);
-  for (let i = 0; i < 22; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (labelInsideSector(node, mid, halfHeight, pad)) lo = mid;
-    else hi = mid;
+function nameLayouts(person) {
+  const { given, surname } = givenSurname(person);
+  const words = given ? given.split(/\s+/).filter(Boolean) : [];
+  const longest = Math.max(1, ...words.map((w) => w.length));
+  const seen = new Set();
+  const layouts = [];
+  for (let maxChars = Math.max(longest, given.length); maxChars >= longest; maxChars -= 1) {
+    const lines = words.length ? wrapWords(words, maxChars, Infinity).lines : [];
+    if (surname) lines.push(surname);
+    const key = lines.join("|");
+    if (lines.length && !seen.has(key)) {
+      seen.add(key);
+      layouts.push(lines);
+    }
   }
-  return lo;
+  return layouts;
 }
 
 /**
- * Pick the largest font size at which the full name fits its annular sector.
+ * Pick the largest font at which the full name fits inside its annular sector.
  *
- * A label is a straight horizontal text block centred on the arc's mid point,
- * so it overflows radially (spilling into the neighbouring generation) or
- * tangentially (spilling into the neighbouring person). Both are checked
- * exactly: all four corners of the block must sit inside the annulus and inside
- * the sector, and the nearest edge must clear the inner circle.
+ * Two orientations are tried at every size: horizontal, and radial (along the
+ * ring thickness, which suits narrow sectors). Wrapping beats shrinking and
+ * shrinking beats overflow; initials are the last resort and a sliver with no
+ * room at all gets no label (the tooltip and side panel still carry the name).
+ * Radial labels are kept within ±90° so they never read upside down.
  *
  * @param {object} person Person record with a `name`.
- * @param {object} node Wheel node with `x`, `y`, `innerRadius`, `outerRadius`,
- *   `startAngle` and `endAngle`.
+ * @param {object} node Wheel node with radii, angles and `x`, `y`.
  * @param {number} [marksEm] Width of the trailing ॐ / ☉ marks in em.
- * @returns {{lines: string[], fontSize: number, lineHeight: number}} Fit label.
+ * @returns {{lines: string[], fontSize: number, lineHeight: number, rotate: number, initials: boolean}} Fit label.
  */
 function fitArcLabel(person, node, marksEm = 0) {
-  // Show the full name at a fixed readable size. Overflow is accepted because
-  // the user edits the source names to fit.
-  const fontSize = LABEL_FONT_MAX;
-  const lineHeight = fontSize * LINE_EM;
-  // A generous width budget so no individual word is truncated; if the whole
-  // line overflows the arc the user will shorten the source name.
-  const maxChars = 100;
-  const lines = fullNameLines(person, maxChars);
-  return { lines, fontSize, lineHeight };
+  const none = { lines: [], fontSize: LABEL_FONT_MIN, lineHeight: 0, rotate: 0, initials: false };
+  const cx = node.x;
+  const cy = node.y;
+
+  // Direction of a radial label, folded into (-90°, 90°] so it reads upright.
+  let phi = (Number.isFinite(node.angle) ? node.angle : 0) - Math.PI / 2;
+  while (phi > Math.PI / 2) phi -= Math.PI;
+  while (phi <= -Math.PI / 2) phi += Math.PI;
+  const orientations = [
+    { rotate: 0, ux: 1, uy: 0 },
+    { rotate: (phi * 180) / Math.PI, ux: Math.cos(phi), uy: Math.sin(phi) },
+  ];
+  // The focus sits on the centre, where "radial" has no meaning.
+  if (node.generation === 0 && !node.isPartner) orientations.length = 1;
+
+  const attempt = (layouts, initials) => {
+    for (let fs = LABEL_FONT_MAX; fs >= LABEL_FONT_MIN; fs -= 0.5) {
+      const lineHeight = fs * LINE_EM;
+      for (const lines of layouts) {
+        const chars = Math.max(...lines.map((l) => l.length));
+        const width = estimateWidth(chars, fs, marksEm) + LABEL_SLACK;
+        const height = lines.length * lineHeight;
+        for (const o of orientations) {
+          if (blockInsideSector(node, cx, cy, o.ux, o.uy, width / 2, height / 2, LABEL_PAD)) {
+            return { lines, fontSize: fs, lineHeight, rotate: o.rotate, initials };
+          }
+        }
+      }
+    }
+    return null;
+  };
+
+  const layouts = nameLayouts(person);
+  const full = attempt(layouts, false);
+  if (full) return full;
+
+  // Nothing fits even at the smallest size. Names are never abbreviated, so draw
+  // the full name at the minimum size when it overflows only slightly. A block
+  // that would spill far into its neighbours (a thin sliver) is left unlabelled
+  // rather than printed over them; the tooltip and side panel still carry the
+  // name.
+  const fs = LABEL_FONT_MIN;
+  const lh = fs * LINE_EM;
+  const depth = node.outerRadius - node.innerRadius;
+  const across = span(node.startAngle, node.endAngle) * node.radius;
+  const OVERFLOW = 1.2;
+  let best = null;
+  for (const lines of layouts) {
+    const length = estimateWidth(Math.max(...lines.map((l) => l.length)), fs, marksEm);
+    const thickness = lines.length * lh;
+    const flat = length <= across * OVERFLOW && thickness <= depth * OVERFLOW;
+    const upright = orientations.length > 1 && length <= depth * OVERFLOW && thickness <= across * OVERFLOW;
+    if (flat || upright) {
+      best = { lines, fontSize: fs, lineHeight: lh, rotate: flat ? 0 : orientations[1].rotate, initials: false };
+      break;
+    }
+  }
+  return best || none;
 }
 
 // Assign angular sectors and radii for a sunburst where spouses share a
@@ -563,6 +603,21 @@ function arcPath(innerRadius, outerRadius, startAngle, endAngle) {
   const p2 = polar(outerRadius, endAngle);
   const p3 = polar(outerRadius, startAngle);
   const largeArc = s > Math.PI ? 1 : 0;
+  if (s >= Math.PI * 2 - 1e-4) {
+    // A single arc cannot span 360° (its endpoints coincide and nothing is
+    // drawn), so a full ring or disc is two half-turns.
+    const o = outerRadius.toFixed(2);
+    const top = polar(outerRadius, startAngle);
+    const bottom = polar(outerRadius, startAngle + Math.PI);
+    const outer = `M ${top.x.toFixed(2)} ${top.y.toFixed(2)} A ${o} ${o} 0 1 1 ${bottom.x.toFixed(2)} ${bottom.y.toFixed(2)} ` +
+      `A ${o} ${o} 0 1 1 ${top.x.toFixed(2)} ${top.y.toFixed(2)} Z`;
+    if (innerRadius === 0) return outer;
+    const i = innerRadius.toFixed(2);
+    const itop = polar(innerRadius, startAngle);
+    const ibottom = polar(innerRadius, startAngle + Math.PI);
+    return `${outer} M ${itop.x.toFixed(2)} ${itop.y.toFixed(2)} A ${i} ${i} 0 1 0 ${ibottom.x.toFixed(2)} ${ibottom.y.toFixed(2)} ` +
+      `A ${i} ${i} 0 1 0 ${itop.x.toFixed(2)} ${itop.y.toFixed(2)} Z`;
+  }
   if (innerRadius === 0) {
     // Pie-sector: start at centre, trace outer arc, close.
     return `M 0 0 L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} ` +
@@ -635,8 +690,6 @@ function rootLabel(mode) {
   return "Ancestor";
 }
 
-let peopleByIdInTree = null;
-
 function flattenPeople(node, out = []) {
   if (node.type === "person") out.push(node);
   for (const c of node.children) flattenPeople(c, out);
@@ -661,7 +714,6 @@ export function layoutWheel(index, focusId, options = {}) {
   if (!built) return null;
   const { root } = built;
 
-  peopleByIdInTree = index.people;
   subtreeSize(root);
   assignSunburst(root, 0, Math.PI * 2, ringWidth);
 
@@ -857,7 +909,7 @@ function wheelArcHTML(node, index) {
   const name = displayName(p);
   const pathId = `wheel-arc-path-${index}`;
 
-  const shape = `<path id="${pathId}" d="${arcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle)}" fill="${node.branchColor}" stroke="none"/>`;
+  const shape = `<path id="${pathId}" d="${arcPath(node.innerRadius, node.outerRadius, node.startAngle, node.endAngle)}" fill="${esc(node.branchColor)}" stroke="none"/>`;
 
   // Shrink-to-fit name label centred on the arc: the font drops until the name
   // fits the sector, wrapping only when nothing larger fits. Slivers too small
@@ -866,7 +918,7 @@ function wheelArcHTML(node, index) {
   const arcSpan = span(node.startAngle, node.endAngle);
   const radialDepth = node.outerRadius - node.innerRadius;
   const availableWidth = arcSpan * node.radius;
-  const showText = radialDepth >= 14 && availableWidth > 16;
+  const showText = radialDepth >= 10 && Math.max(availableWidth, radialDepth) > 10;
 
   const fit = showText
     ? fitArcLabel(p, node,
@@ -875,13 +927,16 @@ function wheelArcHTML(node, index) {
 
   const smallText = fit.fontSize < 9;
   const tinyText = fit.fontSize <= 6;
+  const rotation = fit.rotate
+    ? ` transform="rotate(${fit.rotate.toFixed(2)} ${node.x.toFixed(2)} ${node.y.toFixed(2)})"`
+    : "";
   const startY = -((fit.lines.length - 1) * fit.lineHeight) / 2;
   const tspans = fit.lines
     .map((l, i) => `<tspan x="${node.x.toFixed(2)}" dy="${i === 0 ? startY.toFixed(2) : fit.lineHeight.toFixed(2)}">${esc(l)}</tspan>`)
     .join("");
   const title = `<title>${esc(name)}${marks ? " · " + marks.replace(/<[^>]+>/g, "") : ""}</title>`;
   const text = showText && fit.lines.length
-    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle" style="font-size:${fit.fontSize}px" aria-hidden="true">${tspans}${marks}</text>`
+    ? `<text class="wheel-arc-text ${g.cls}${smallText ? " is-small" : ""}${tinyText ? " is-tiny" : ""}" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle"${rotation} style="font-size:${fit.fontSize}px" aria-hidden="true">${tspans}${marks}</text>`
     : "";
 
   return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(name)}">
@@ -901,7 +956,7 @@ function lineageNodeHTML(node, index) {
   if (isLineageRoot) cls.push("is-lineage-root");
   const label = [displayName(p), isLineageRoot ? rootLabel(node.lineage) : ""].filter(Boolean).join(" · ");
   return `<g class="${cls.join(" ")}" data-card="${esc(p.id)}" aria-label="${esc(label)}">
-    <path d="${d}" fill="${node.branchColor}" stroke="none"/>
+    <path d="${d}" fill="${esc(node.branchColor)}" stroke="none"/>
     <text class="wheel-arc-text" x="${node.x.toFixed(2)}" y="${node.y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle">${esc(label)}</text>
   </g>`;
 }

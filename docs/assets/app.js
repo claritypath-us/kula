@@ -403,7 +403,7 @@ function jumpToGeneration(gen) {
   }
   for (const id of target.ancestors || []) state.collapsed.delete(id);
   renderListStage(state.focus, { preserveScroll: true });
-  const row = document.querySelector(`#list-stage .outline-row[data-row-key="${target.key}"]`);
+  const row = document.querySelector(`#list-stage .outline-row[data-row-key="${CSS.escape(String(target.key))}"]`);
   if (row) {
     row.scrollIntoView({ block: "center" });
     row.classList.add("gen-flash");
@@ -886,7 +886,16 @@ function centerWheel(L, { keepRotation = false } = {}) {
   if (!vw || !vh || !L) return;
 
   const pad = 20;
-  const fitK = Math.min((vw - pad * 2) / L.width, (vh - pad * 2) / L.height);
+  // On wide screens the legend is a strip across the top of the stage. Reserve
+  // that band at both the top and the bottom so the wheel stays centred on the
+  // whole stage yet never runs under the legend.
+  const legend = $("#wheel-legend");
+  let vPad = pad;
+  if (vw >= 641 && legend && legend.style.display !== "none") {
+    const band = legend.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+    if (Number.isFinite(band) && band > 0) vPad = Math.max(pad, band + 8);
+  }
+  const fitK = Math.min((vw - pad * 2) / L.width, (vh - vPad * 2) / L.height);
   state.k = clamp(fitK, 0.12, 2);
   state.wheelFitK = state.k;
   if (!keepRotation) state.rotate = 0;
@@ -1606,10 +1615,43 @@ function readStoredAuth() {
     const raw = localStorage.getItem(AUTH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && parsed.email ? parsed : null;
+    if (!parsed || typeof parsed.email !== "string" || !parsed.email) return null;
+    return {
+      email: parsed.email.toLowerCase(),
+      name: typeof parsed.name === "string" ? parsed.name : "",
+      picture: safeImageUrl(parsed.picture),
+      sub: typeof parsed.sub === "string" ? parsed.sub : "",
+      pid: typeof parsed.pid === "string" ? parsed.pid : null,
+    };
   } catch {
     return null;
   }
+}
+
+/**
+ * Accept only https image URLs (Google avatars) so a tampered credential or
+ * stored value can never smuggle another scheme into an `src` attribute.
+ *
+ * @param {unknown} value Candidate URL.
+ * @returns {string} The URL when it is https, otherwise an empty string.
+ */
+function safeImageUrl(value) {
+  return typeof value === "string" && /^https:\/\//i.test(value) ? value : "";
+}
+
+/**
+ * Check the claims of a Google ID token that this static page can verify. The
+ * signature cannot be verified client-side, so this is identification, not
+ * access control; it still rejects tokens minted for another app or expired.
+ *
+ * @param {{aud?: string, iss?: string, exp?: number}} payload Decoded claims.
+ * @param {string} clientId The OAuth client id this site is configured with.
+ * @returns {boolean} True when audience, issuer and expiry are acceptable.
+ */
+function googleClaimsValid(payload, clientId) {
+  if (!payload || payload.aud !== clientId) return false;
+  if (payload.iss !== "https://accounts.google.com" && payload.iss !== "accounts.google.com") return false;
+  return typeof payload.exp === "number" && payload.exp * 1000 > Date.now();
 }
 
 function decodeJwt(token) {
@@ -1744,6 +1786,10 @@ function handleGoogleCredential(response) {
     setAuthError("Google sign-in failed. Please try again.");
     return;
   }
+  if (!googleClaimsValid(payload, google.client_id)) {
+    setAuthError("Google sign-in could not be verified. Please try again.");
+    return;
+  }
   if (!payload?.email) {
     setAuthError("Google did not return an email address.");
     return;
@@ -1768,12 +1814,16 @@ function handleGoogleCredential(response) {
   state.auth = {
     email,
     name: payload.name || "",
-    picture: payload.picture || "",
+    picture: safeImageUrl(payload.picture),
     sub: payload.sub || "",
     pid: linked,
   };
   state.authError = null;
-  localStorage.setItem(AUTH_KEY, JSON.stringify(state.auth));
+  try {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(state.auth));
+  } catch {
+    // Storage can be blocked (private mode); the session still works.
+  }
   if (linked && google.auto_me !== false) {
     setMe(linked);
     state.authMe = true;
@@ -1941,7 +1991,7 @@ function renderStory(id) {
     article.innerHTML = `<p>That story could not be found.</p>`;
     return;
   }
-  const names = n.people.map((pid) => `<button type="button" class="chip" data-focus="${esc(pid)}" style="--tone:${toneVar(IDX.people[pid].gender)}"><span class="dot"></span>${esc(nameOf(pid))}</button>`).join("");
+  const names = n.people.filter((pid) => IDX.people[pid]).map((pid) => `<button type="button" class="chip" data-focus="${esc(pid)}" style="--tone:${toneVar(IDX.people[pid].gender)}"><span class="dot"></span>${esc(nameOf(pid))}</button>`).join("");
   const others = n.people.flatMap((pid) => (IDX.people[pid]?.stories || []).filter((sid) => sid !== id))
     .filter((v, i, a) => a.indexOf(v) === i)
     .map((sid) => IDX.notes[sid])
@@ -2277,7 +2327,7 @@ function bindEvents() {
       else state.collapsed.add(id);
       state.listGen = null;
       renderListStage(state.focus, { preserveScroll: true });
-      document.querySelector(`#list-stage [data-toggle-person="${id}"]`)?.focus({ preventScroll: true });
+      document.querySelector(`#list-stage [data-toggle-person="${CSS.escape(String(id))}"]`)?.focus({ preventScroll: true });
       renderGenerationsRail();
       return;
     }

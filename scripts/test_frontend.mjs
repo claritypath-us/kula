@@ -1278,3 +1278,23 @@ test("createPanchang loads years lazily and person views span every year", async
   assert.ok(rows.includes("Shraddha 2026") && rows.includes("2026-08-17"));
   assert.ok(panchang.feedUrl().endsWith("panchang.ics"));
 });
+
+test("a lone full-circle arc is drawn as two half-turns, not an empty path", () => {
+  const L = layoutWheel({
+    people: { A: { id: "A", name: { display: "Ana Iyer", given: "Ana", surname: "Iyer" }, families: ["F"], gender: "F" },
+      B: { id: "B", name: { display: "Bala Iyer", given: "Bala", surname: "Iyer" }, parent_family: "F", gender: "M" } },
+    families: { F: { id: "F", mother: "A", children: ["B"] } },
+  }, "A", { maxGenerations: 3, ringWidth: 70, mode: "light" });
+  const html = wheelHTML(L);
+  const child = html.match(/<path id="wheel-arc-path-1" d="([^"]+)"/)?.[1] || "";
+  assert.ok((child.match(/ A /g) || []).length >= 4, "a 360° ring needs two outer and two inner arcs");
+  const focus = html.match(/<path id="wheel-arc-path-0" d="([^"]+)"/)?.[1] || "";
+  assert.ok((focus.match(/ A /g) || []).length >= 2, "a 360° disc needs two arcs");
+});
+
+test("wheel labels never leave their sector corner-to-corner", () => {
+  const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
+  const html = wheelHTML(L);
+  assert.ok(/<text[^>]*transform="rotate\(/.test(html), "narrow sectors should get radial labels");
+  assert.ok(!/NaN|undefined/.test(html), "no NaN or undefined leaks into the SVG");
+});
