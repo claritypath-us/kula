@@ -1267,8 +1267,9 @@ body:not([data-treeview="wheel"]) .wheel-tooltip { display: none; }
 }
 
 .wheel-arc path {
-  stroke: color-mix(in srgb, var(--text) 8%, transparent);
-  stroke-width: 1px;
+  /* Same-coloured neighbours (siblings in one generation) need a visible seam. */
+  stroke: color-mix(in srgb, var(--text) 28%, transparent);
+  stroke-width: 0.8px;
 }
 
 .wheel-arc:hover path {
