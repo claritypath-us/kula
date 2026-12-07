@@ -246,6 +246,12 @@ auth:
     # and add the site origin (for example https://evolvedhow.github.io) to
     # "Authorized JavaScript origins". Leave empty to hide Google sign-in.
     client_id: "941843963930-a7hb8en18pcguhbj01j30t054kt358ul.apps.googleusercontent.com"
+    # Origins registered on that client under "Authorized JavaScript origins".
+    # Google blocks sign-in from any other origin (error 400: origin_mismatch),
+    # for example http://localhost:8000 or a custom domain. When this list is
+    # set, the page shows a short note instead of the Google button elsewhere.
+    # Add every origin you register in the Cloud console here too.
+    authorized_origins: ["https://evolvedhow.github.io"]
     # Optional email-domain allowlist, e.g. ["gmail.com"] or ["example.org"].
     # Empty means any Google account may sign in.
     allowed_domains: []

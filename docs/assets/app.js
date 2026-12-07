@@ -1717,6 +1717,15 @@ function initAuth() {
     return;
   }
   box.hidden = false;
+  // Google only signs people in from origins registered on the OAuth client
+  // ("Authorized JavaScript origins"); anywhere else it shows a blocking
+  // "doesn't comply with Google's OAuth 2.0 policy" page (origin_mismatch).
+  // When the config lists the registered origins, explain that here instead.
+  const origins = (google.authorized_origins || []).map((o) => String(o).replace(/\/$/, ""));
+  if (origins.length && !origins.includes(location.origin)) {
+    box.innerHTML = `<span class="auth-error" role="status">Google sign-in works at ${esc(origins[0])}</span>`;
+    return;
+  }
   if (window.google?.accounts?.id) {
     setupGoogle();
     return;
