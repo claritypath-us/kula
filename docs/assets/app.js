@@ -723,6 +723,20 @@ function avatarHTML(person, className = "avatar") {
   return `<span class="${className}">${face}</span>`;
 }
 
+function clamp(v, lo, hi) {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+function formatUpdated(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return `Updated ${d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}`;
+  } catch {
+    return "";
+  }
+}
+
 function defaultFocus() {
   const wanted = CFG.site.default_person;
   const id = wanted === "home" ? DATA.home : wanted;
