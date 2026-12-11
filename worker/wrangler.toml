@@ -1,0 +1,24 @@
+# Private tree host for KULA: serves tree files from an R2 bucket, but only to
+# callers that present an access key or an invited Google account.
+#
+#   wrangler r2 bucket create kula-trees
+#   wrangler secret put ACCESS_KEYS      # comma-separated keys, e.g. "k1,k2"
+#   wrangler deploy
+#
+# Upload a tree (keep the folder layout the app expects):
+#   wrangler r2 object put kula-trees/peru/tree.json --file docs/data/trees/peru/tree.json
+#   wrangler r2 object put kula-trees/peru/vedic.json --file docs/data/trees/peru/vedic.json
+#   wrangler r2 object put kula-trees/peru/panchang/index.json --file docs/data/trees/peru/panchang/index.json
+name = "kula-trees"
+main = "src/index.js"
+compatibility_date = "2026-11-25"
+
+[[r2_buckets]]
+binding = "TREES"
+bucket_name = "kula-trees"
+
+[vars]
+# Origins allowed to call this worker from a browser.
+ALLOWED_ORIGINS = "https://claritypath.us,https://www.claritypath.us,https://claritypath-us.github.io,https://evolvedhow.github.io"
+# Google OAuth client id the visitor's ID token must be issued for.
+GOOGLE_CLIENT_ID = "941843963930-a7hb8en18pcguhbj01j30t054kt358ul.apps.googleusercontent.com"

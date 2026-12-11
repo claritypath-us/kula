@@ -28,7 +28,7 @@ const wheelModule = await loadModule("assets/wheel.js");
 const { layoutWheel, wheelHTML, wheelLegendHTML } = wheelModule;
 const { relationship, sentenceFor } = await loadModule("assets/relate.js");
 const { normalizeGotra, pravaraFor } = await loadModule("assets/vedic.js");
-const { RASI_BOXES, GRAHA_ORDER, degText, renderSouthIndianChart, renderChartReport, renderJatagam } =
+const { RASI_BOXES, GRAHA_ORDER, degText, renderSouthIndianChart, renderChartReport, renderJatagam, narrativeHTML, renderReading } =
   await loadModule("assets/chart.js");
 const {
   createPanchang, KIND_ORDER, KIND_LABELS, kindLabel, dayParts, monthLabel,
@@ -1214,4 +1214,77 @@ test("the founder's centre disc is larger than an ordinary ring", () => {
   assert.ok(focusNode.outerRadius > 70, "centre disc should exceed one ring width");
   const ring1 = L.nodes.find((n) => n.ring === 1);
   assert.ok(Math.abs(ring1.innerRadius - focusNode.outerRadius) < 1e-6, "rings stay contiguous with the centre disc");
+});
+
+// ---------- GEDCOM reader / writer ----------
+
+const { parseGedcom, toGedcom } = await loadModule("assets/gedcom.js");
+
+/** Family structure as comparable strings: parents and children by id. */
+function familyShape(tree) {
+  return tree.families
+    .map((f) => `${f.father || "-"}+${f.mother || "-"}>${[...f.children].sort().join(",")}`)
+    .sort();
+}
+
+for (const treeId of ["celestial", "peru"]) {
+  test(`GEDCOM round trip keeps ${treeId} people and relationships`, () => {
+    const original = JSON.parse(read(`data/trees/${treeId}/tree.json`));
+    const back = parseGedcom(toGedcom(original));
+    assert.equal(back.people.length, original.people.length);
+    assert.deepEqual(back.people.map((p) => p.id).sort(), original.people.map((p) => p.id).sort());
+    assert.deepEqual(familyShape(back), familyShape(original));
+    for (const p of original.people) {
+      const q = back.people.find((x) => x.id === p.id);
+      assert.equal(q.name.display, p.name.display, `name of ${p.id}`);
+      assert.equal(q.gender, p.gender, `gender of ${p.id}`);
+      assert.equal(q.birth?.place || "", p.birth?.place || "", `birth place of ${p.id}`);
+      assert.equal(q.death == null, p.death == null, `death of ${p.id}`);
+    }
+    assert.equal(back.title, original.title);
+  });
+}
+
+test("GEDCOM reader copes with plain third-party files", () => {
+  const ged = [
+    "0 HEAD", "1 CHAR UTF-8",
+    "0 @I1@ INDI", "1 NAME Ravi /Rao/", "1 SEX M", "1 BIRT", "2 DATE 3 MAR 1950", "2 PLAC Pune", "1 FAMS @F1@",
+    "0 @I2@ INDI", "1 NAME Sita /Rao/", "1 SEX F", "1 FAMS @F1@",
+    "0 @I3@ INDI", "1 NAME Asha /Rao/", "1 SEX F", "1 FAMC @F1@", "1 NOTE first line", "2 CONT second line",
+    "0 @F1@ FAM", "1 HUSB @I1@", "1 WIFE @I2@", "1 CHIL @I3@", "1 MARR", "2 DATE 1975",
+    "0 TRLR",
+  ].join("\r\n");
+  const t = parseGedcom(ged, { title: "Rao family" });
+  assert.equal(t.people.length, 3);
+  assert.equal(t.title, "Rao family");
+  assert.equal(t.families.length, 1);
+  assert.equal(t.families[0].father, "I1");
+  assert.deepEqual(t.families[0].children, ["I3"]);
+  assert.equal(t.home, "I1");
+  const asha = t.people.find((p) => p.id === "I3");
+  assert.equal(asha.parent_family, t.families[0].id);
+  assert.equal(asha.attributes.NOTES, "first line\nsecond line");
+  assert.equal(t.people.find((p) => p.id === "I1").birth.year, 1950);
+  assert.throws(() => parseGedcom("hello world"), /no people/);
+});
+
+// ---------- Jatagam narrative reading ----------
+
+test("narrativeHTML escapes input and supports paragraphs, bold and bullets", () => {
+  const html = narrativeHTML("**Moon.** Calm <script>alert(1)</script>\n\n- one\n- two\n\nline a\nline b");
+  assert.ok(!html.includes("<script>"), "markup in commentary must be escaped");
+  assert.ok(html.includes("<strong>Moon.</strong>"));
+  assert.ok(html.includes("<ul><li>one</li><li>two</li></ul>"));
+  assert.ok(html.includes("line a<br>line b"));
+  assert.equal(narrativeHTML(""), "");
+});
+
+test("the reading section appears only when a narrative exists and labels AI text", () => {
+  assert.equal(renderReading(SAMPLE_CHART), "", "no commentary and no traits means no section");
+  const ai = renderReading({ ...SAMPLE_CHART, commentary: "A steady chart.", traits: ["Steady"], commentary_meta: { source: "ai", generated: "2026-12-10" } });
+  assert.ok(ai.includes("A steady chart.") && ai.includes("Steady"));
+  assert.ok(ai.includes("AI-assisted"), "AI readings are labelled");
+  const hand = renderReading({ ...SAMPLE_CHART, commentary: "Written by hand." });
+  assert.ok(!hand.includes("AI-assisted"), "hand-written readings are not labelled as AI");
+  assert.ok(renderJatagam({ ...SAMPLE_CHART, commentary: "Shown in the window." }).includes("Shown in the window."));
 });

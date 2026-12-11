@@ -75,3 +75,31 @@
   finger drag still pans the wheel.
 - The wheel route must not auto-open the details panel; the panel should only
   appear after the visitor clicks a person.
+
+## Opening trees (no preload)
+
+- The app opens on a picker (`#/open`); nothing loads until the visitor chooses.
+  A tree opens from `?tree=<id|link>` (query string or hash), a pasted link, or
+  a local `.ged` file. Links to a folder mean `<folder>/tree.json`; a `.ged`
+  link is parsed in the browser. Optional `k=<key>` is sent as `X-Kula-Key`,
+  never stored; recents keep links only.
+- `docs/assets/gedcom.js` (`parseGedcom`, `toGedcom`) is the browser reader and
+  writer, a smaller port of `scripts/import_gedcom.py` (no charts, no Vedic
+  inheritance). Round trip is tested in `test_frontend.mjs`. "Save .ged" in the
+  tree toolbar downloads the open tree.
+- `trees:` in `config.yml` may set `listed: false` (reachable by id, hidden from
+  the picker). Only the Celestial sample is listed.
+- `worker/` is a Cloudflare Worker + R2 host that gates a tree behind an access
+  key or an invited Google account. Not deployed; the Peru files are still
+  public under `docs/data/trees/peru/` until moved there.
+- Google sign-in only renders on origins in `auth.google.authorized_origins`
+  **and** registered on the OAuth client in the Cloud console. When the site
+  moves host, update both (this is what broke it after the move to claritypath-us).
+
+## Jatagam window
+
+One window (chart, summary cards, "Jothishi's reading", positions table). The
+reading shows only when `vedic.chart.commentary` exists; text stamped
+`commentary_meta.source == "ai"` is labelled AI-assisted. Generate selectively
+offline: `scripts/generate_jyotish_commentary.py --pid B002 --pid C008` or
+`--only-missing --limit 5`.

@@ -585,3 +585,12 @@ cd docs && python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000.
+
+
+## Opening a tree
+
+KULA loads nothing by default. Open a tree from the picker (a link, or a GEDCOM
+file on your device), or share a direct link:
+`https://claritypath.us/family/?tree=https://host/path/tree.json` (add `&k=KEY`
+for a private host, see `worker/README.md`). **Save .ged** in the tree toolbar
+exports the open tree as GEDCOM 5.5.1.

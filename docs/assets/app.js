@@ -3,7 +3,8 @@ import { layoutOutline, outlineHTML } from "./list.js?v=9";
 import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.js?v=13";
 import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=9";
 import { pravaraFor } from "./vedic.js?v=8";
-import { renderJatagam } from "./chart.js?v=10";
+import { renderJatagam } from "./chart.js?v=11";
+import { parseGedcom, toGedcom } from "./gedcom.js?v=1";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
 
 const DEFAULTS = {
@@ -32,6 +33,8 @@ const DEFAULTS = {
 
 const ME_KEY = "family-tree:me";
 const AUTH_KEY = "family-tree:google";
+const CRED_KEY = "kula:credential";
+const RECENT_KEY = "kula:recent-links";
 /**
  * localStorage that never throws: private windows and blocked site data make
  * every access raise, which must not stop the app from starting.
@@ -48,6 +51,21 @@ const store = {
   /** @param {string} key @returns {void} */
   remove(key) {
     try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
+  },
+};
+/** sessionStorage that never throws; holds the Google credential for this tab only. */
+const sessionStore = {
+  /** @param {string} key @returns {string|null} Stored value or null. */
+  get(key) {
+    try { return sessionStorage.getItem(key); } catch { return null; }
+  },
+  /** @param {string} key @param {string} value @returns {void} */
+  set(key, value) {
+    try { sessionStorage.setItem(key, value); } catch { /* storage unavailable */ }
+  },
+  /** @param {string} key @returns {void} */
+  remove(key) {
+    try { sessionStorage.removeItem(key); } catch { /* storage unavailable */ }
   },
 };
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -76,6 +94,10 @@ let PANCHANG = null;
 const state = {
   focus: null, view: "tree", orientation: "vertical", selected: null, layout: null,
   k: 1, x: 0, y: 0, rotate: 0, meId: null, auth: null, authError: null, authMe: false,
+  // Google ID token for tree links that only invited accounts may read (tab-only).
+  credential: "",
+  // A link that answered 401/403; retried after the visitor signs in.
+  pendingTree: null,
   tree: null, trees: [],
   // List view: collapsed person ids and the generation last jumped to.
   collapsed: new Set(), listGen: null,
@@ -108,18 +130,26 @@ async function boot() {
   CFG = merge(DEFAULTS, userCfg || {});
 
   initTrees();
-  const tree = pickTree();
-  if (!tree) {
-    $("#loading").hidden = true;
-    renderNoTree();
+  state.credential = sessionStore.get(CRED_KEY) || "";
+  window.removeEventListener("hashchange", route);
+  window.addEventListener("hashchange", route);
+  applyTheme();
+  bindTopbar();
+  bindPicker();
+
+  // Nothing is preloaded: a tree opens only when the visitor asks for one,
+  // either by following a link that names it (?tree=… or #/tree?tree=…) or by
+  // choosing one on the picker.
+  const wanted = requestedTree();
+  if (!wanted || parseHash().route === "open") {
+    initAuth();
+    showPicker();
     return;
   }
-  await loadTree(tree.id);
+  await openTree(wanted, { fromLink: true });
 }
 
 // ---------- Multi-tree support ----------
-
-const TREE_KEY = "family-tree:tree";
 
 function initTrees() {
   const configured = CFG.trees || [];
@@ -141,67 +171,112 @@ function initTrees() {
       subtitle: t.subtitle || CFG.site?.subtitle || "",
       folder: (t.folder || `data/trees/${t.id}`).replace(/\/$/, ""),
       default: !!t.default,
+      // Unlisted trees are reachable by id or link but never offered on the picker.
+      listed: t.listed !== false,
       auth: t.auth || null,
     }));
   }
+  for (const t of state.trees) t.kind = "json";
 }
 
 function treeById(id) {
   return state.trees.find((t) => t.id === id) || null;
 }
 
-function defaultTree() {
-  return state.trees.find((t) => t.default) || state.trees[0] || null;
+/**
+ * Work out which tree the visitor asked for, from `?tree=` or the hash.
+ *
+ * @returns {Object|null} A registered tree entry, or null when none was named
+ *   (or the value is neither a known tree id nor an http(s) link).
+ */
+function requestedTree() {
+  const hashParams = parseHash().params;
+  const search = new URLSearchParams(location.search);
+  const want = (hashParams.tree || search.get("tree") || "").trim();
+  if (!want) return null;
+  const known = treeById(want);
+  if (known) return known;
+  const link = parseTreeLink(want);
+  if (!link) return null;
+  return registerRemoteTree(link, hashParams.k || search.get("k") || "");
 }
 
-function pickTree() {
-  const params = parseHash().params;
-  const wanted = params.tree || store.get(TREE_KEY) || "";
-  const tree = treeById(wanted) || defaultTree();
-  if (tree) state.tree = tree.id;
+/**
+ * Normalise a tree link. A link to a folder means `<folder>/tree.json`.
+ *
+ * @param {string} raw Text typed or passed by the visitor.
+ * @returns {{kind: string, href: string, base: string}|null} Parsed link, or null when unusable.
+ */
+function parseTreeLink(raw) {
+  let u;
+  try { u = new URL(String(raw || "").trim(), location.href); } catch { return null; }
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) return null;
+  u.hash = "";
+  u.search = "";
+  const isGed = /\.(ged|gedcom)$/i.test(u.pathname);
+  if (!isGed && !/\.json$/i.test(u.pathname)) u.pathname = `${u.pathname.replace(/\/+$/, "")}/tree.json`;
+  return {
+    kind: isGed ? "ged" : "json",
+    href: u.href,
+    base: u.href.slice(0, u.href.lastIndexOf("/")),
+  };
+}
+
+/**
+ * Register (or reuse) a tree that lives at a link.
+ *
+ * @param {{kind: string, href: string, base: string}} link Parsed link.
+ * @param {string} key Optional access key, kept in memory only.
+ * @returns {Object} The tree entry.
+ */
+function registerRemoteTree(link, key) {
+  const id = `link:${link.href}`;
+  let tree = treeById(id);
+  if (!tree) {
+    const host = new URL(link.href).hostname;
+    tree = { id, kind: link.kind, href: link.href, base: link.base, label: host, title: host, subtitle: "Opened from a link", default: false, listed: false, remote: true, auth: null };
+    state.trees.push(tree);
+  }
+  tree.key = key || tree.key || "";
   return tree;
+}
+
+/**
+ * The `tree` URL parameter that reopens the current tree, or "" when it
+ * cannot be reopened from a link (a file on this device).
+ *
+ * @returns {string} Tree id (configured trees), link (remote trees) or "".
+ */
+function treeParam() {
+  const tree = treeById(state.tree);
+  if (!tree || tree.kind === "local") return "";
+  return tree.remote ? tree.href : tree.id;
 }
 
 function treeFolder(path = "") {
   const tree = treeById(state.tree);
-  const base = tree?.folder || "data";
+  const base = tree?.folder || tree?.base || "data";
   return path ? `${base}/${path}` : base;
 }
 
-function renderNoTree() {
-  const app = document.querySelector(".app");
-  if (app) app.dataset.view = "error";
-  const loading = $("#loading");
-  if (loading) {
-    loading.textContent = "No trees configured. Add a `trees:` section to config.yml.";
-    loading.hidden = false;
-  }
-}
-
+/**
+ * Show the open tree's name in the top bar; clicking it returns to the picker.
+ *
+ * @returns {void}
+ */
 function renderTreeSelector() {
-  const slot = $("#tree-selector");
-  if (!slot) return;
-  if (state.trees.length <= 1) {
-    slot.hidden = true;
+  const chip = $("#tree-chip");
+  if (!chip) return;
+  const tree = treeById(state.tree);
+  if (!tree || !DATA) {
+    chip.hidden = true;
     return;
   }
-  slot.hidden = false;
-  const visible = visibleTrees();
-  slot.innerHTML = `<label for="tree-select" class="visually-hidden">Family tree</label>
-    <select id="tree-select" aria-label="Family tree">
-      ${visible.map((t) => `<option value="${esc(t.id)}" ${t.id === state.tree ? "selected" : ""}>${esc(t.label)}</option>`).join("")}
-    </select>`;
-  const select = $("#tree-select", slot);
-  if (select) {
-    select.addEventListener("change", (e) => switchTree(e.target.value));
-  }
-}
-
-function visibleTrees() {
-  return state.trees.filter((t) => {
-    if (!t.auth?.google) return true;
-    return isAuthorizedForTree(t);
-  });
+  chip.hidden = false;
+  $("#tree-chip-title").textContent = DATA.title || tree.title || tree.label;
+  $("#tree-chip-sub").textContent = DATA.subtitle || tree.subtitle || "";
+  const generated = DATA.generated_at;
+  chip.title = generated ? `Choose a different family tree · data from ${formatUpdated(generated)}` : "Choose a different family tree";
 }
 
 function treeAuth() {
@@ -259,21 +334,55 @@ function renderTreeSignIn() {
   });
 }
 
-async function switchTree(id) {
-  if (!treeById(id)) return;
-  store.set(TREE_KEY, id);
-  state.tree = id;
-  // Reset view state so the new tree renders cleanly.
+/** Thrown when a tree link answers 401/403. */
+class TreeAccessError extends Error {}
+
+/**
+ * Fetch one file of a tree, sending the access key and, when the first try is
+ * refused, the visitor's Google credential. Headers are only added when there
+ * is something to send, so public links never trigger a CORS preflight.
+ *
+ * @param {Object} tree Tree entry.
+ * @param {string} url File URL.
+ * @returns {Promise<Response>} The response.
+ */
+async function treeFetch(tree, url) {
+  const headers = {};
+  if (tree.key) headers["X-Kula-Key"] = tree.key;
+  let res = await fetch(url, { cache: "no-cache", headers });
+  if ((res.status === 401 || res.status === 403) && state.credential) {
+    res = await fetch(url, { cache: "no-cache", headers: { ...headers, Authorization: `Bearer ${state.credential}` } });
+  }
+  return res;
+}
+
+/**
+ * Open a tree: reset the view state, load it, and show it. On failure the
+ * picker is shown again with the reason, so a bad link never strands the visitor.
+ *
+ * @param {Object} tree Tree entry from `state.trees`.
+ * @param {{fromLink?: boolean}} [opts] `fromLink` when the page was opened with the tree named in the URL.
+ * @returns {Promise<void>}
+ */
+async function openTree(tree, opts = {}) {
   state.focus = null;
   state.selected = null;
   state.layout = null;
   state.collapsed.clear();
   state.listGen = null;
+  state.pendingTree = null;
   $("#loading").hidden = false;
   document.querySelector(".app").dataset.view = "loading";
-  await loadTree(id);
-  const focus = defaultFocus();
-  go("tree", focus, { tree: id });
+  for (const id of ["open", "tree", "people", "stories", "story", "panchang"]) $(`#view-${id}`).hidden = true;
+  try {
+    await loadTree(tree.id);
+  } catch (err) {
+    state.pendingTree = err instanceof TreeAccessError ? tree : null;
+    initAuth();
+    showPicker(err?.message || "Could not open that tree.", { keepUrl: opts.fromLink });
+    return;
+  }
+  if (tree.remote) rememberRecent(tree);
 }
 
 async function loadTree(id) {
@@ -290,27 +399,60 @@ async function loadTree(id) {
     return;
   }
 
-  const [dataRes, vedicData, panchangIndex] = await Promise.all([
-    fetch(`${tree.folder}/tree.json`, { cache: "no-cache" }),
-    fetch(`${tree.folder}/vedic.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    fetch(`${tree.folder}/panchang/index.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-  ]);
-  if (!dataRes.ok) throw new Error(`Could not load ${tree.folder}/tree.json. Run the importer first.`);
-  if (vedicData && typeof vedicData === "object") VEDIC = vedicData;
-  DATA = await dataRes.json();
+  const bundle = await fetchTreeBundle(tree);
+  VEDIC = bundle.vedic && typeof bundle.vedic === "object" ? bundle.vedic : { gotras: {} };
+  DATA = bundle.data;
   IDX = buildIndex(DATA);
 
   PANCHANG = createPanchang({
-    fetchJson: (url) => fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${url}: ${r.status}`)))),
-    basePath: `${tree.folder}/panchang`,
-    personFor: (id) => IDX.people[id],
+    fetchJson: (url) => treeFetch(tree, url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${url}: ${r.status}`)))),
+    basePath: bundle.panchangBase,
+    personFor: (pid) => IDX.people[pid],
     displayName,
     yearsText,
     formatDate,
   });
-  PANCHANG.useIndex(panchangIndex);
+  PANCHANG.useIndex(bundle.panchangIndex);
 
   finishBoot();
+}
+
+/**
+ * Read a tree's files from wherever it lives.
+ *
+ * @param {Object} tree Tree entry (`kind` is "json", "ged" or "local").
+ * @returns {Promise<{data: Object, vedic: Object|null, panchangIndex: Object|null, panchangBase: string}>} Parsed data.
+ * @throws {TreeAccessError} When the host refuses the request (401/403).
+ * @throws {Error} When the file is missing or is not a family tree.
+ */
+async function fetchTreeBundle(tree) {
+  if (tree.kind === "local") {
+    return { data: tree.data, vedic: null, panchangIndex: null, panchangBase: "" };
+  }
+  const base = tree.base || tree.folder;
+  const url = tree.href || `${base}/tree.json`;
+  const getJson = (u) => treeFetch(tree, u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  let res;
+  try {
+    res = await treeFetch(tree, url);
+  } catch {
+    throw new Error("Could not reach that link. Check the address, or ask the owner to allow this site (CORS).");
+  }
+  if (res.status === 401 || res.status === 403) {
+    throw new TreeAccessError("This tree is private. Enter the access key you were given, or sign in with an invited Google account.");
+  }
+  if (!res.ok) throw new Error(`Could not load the tree (${res.status}). Check the link.`);
+  if (tree.kind === "ged") {
+    const text = await res.text();
+    const name = decodeURIComponent(url.split("/").pop() || "").replace(/\.(ged|gedcom)$/i, "");
+    return { data: parseGedcom(text, { title: name, source: `GEDCOM: ${name}` }), vedic: null, panchangIndex: null, panchangBase: "" };
+  }
+  let data;
+  try { data = await res.json(); } catch { throw new Error("That link did not return a KULA tree (tree.json)."); }
+  if (!Array.isArray(data?.people) || !Array.isArray(data?.families)) throw new Error("That link did not return a KULA tree (tree.json).");
+  data.notes = Array.isArray(data.notes) ? data.notes : [];
+  const [vedic, panchangIndex] = await Promise.all([getJson(`${base}/vedic.json`), getJson(`${base}/panchang/index.json`)]);
+  return { data, vedic, panchangIndex, panchangBase: `${base}/panchang` };
 }
 
 function finishBoot() {
@@ -337,8 +479,11 @@ function finishBoot() {
   applyText();
   bindEvents();
   initAuth();
-  window.removeEventListener("hashchange", route);
-  window.addEventListener("hashchange", route);
+  if (parseHash().route === "open") {
+    // Arrived from the picker: point the address bar at the tree just opened.
+    const param = treeParam();
+    history.replaceState(null, "", `#/tree${param ? `?tree=${encodeURIComponent(param)}` : ""}`);
+  }
   route();
   renderGenerationsRail();
   $("#loading").hidden = true;
@@ -346,6 +491,7 @@ function finishBoot() {
 
   if (PANCHANG.available) {
     PANCHANG.prefetchAll().then(() => {
+      if (!IDX) return; // the visitor went back to the picker meanwhile
       if (state.selected) selectPerson(state.selected);
       if (parseHash().route === "panchang") renderPanchang();
     });
@@ -454,12 +600,7 @@ function applyText() {
   const tree = treeById(state.tree);
   const treeTitle = DATA?.title || tree?.title || site.title;
   const treeSubtitle = DATA?.subtitle || tree?.subtitle || site.subtitle || "";
-  const generated = DATA?.generated_at;
-  document.title = treeSubtitle ? `${treeTitle} · ${treeSubtitle}` : treeTitle;
-  $("#site-title").textContent = treeTitle;
-  $("#site-subtitle").textContent = treeSubtitle;
-  $("#site-updated").textContent = generated ? formatUpdated(generated) : "";
-  $("#site-updated").hidden = !generated;
+  document.title = `${treeSubtitle ? `${treeTitle} · ${treeSubtitle}` : treeTitle} · KULA by ClarityPath`;
   $("#search").placeholder = text.search_placeholder;
   $("#tab-tree").textContent = text.tree_tab;
   $("#tab-people").textContent = text.people_tab;
@@ -482,6 +623,143 @@ function applyText() {
     <span class="counts"> · ${visible} people${counts.hidden_living ? ` (${counts.hidden_living} private)` : ""} · ${counts.families} families${IDX.stories.length ? ` · ${IDX.stories.length} stories` : ""}</span>`;
   if (site.intro) $("#people-heading").title = site.intro;
   refreshMeChip();
+}
+
+// ---------- Tree picker, local files, GEDCOM export ----------
+
+/**
+ * Recent links opened in this browser. Links only: access keys and tree
+ * contents are never written to storage.
+ *
+ * @returns {{href: string, label: string}[]} Most recent first.
+ */
+function readRecents() {
+  try {
+    const list = JSON.parse(store.get(RECENT_KEY) || "[]");
+    return Array.isArray(list) ? list.filter((r) => typeof r?.href === "string").slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * @param {Object} tree A remote tree entry that just opened successfully.
+ * @returns {void}
+ */
+function rememberRecent(tree) {
+  const label = DATA?.title || tree.label;
+  const next = [{ href: tree.href, label }, ...readRecents().filter((r) => r.href !== tree.href)].slice(0, 8);
+  store.set(RECENT_KEY, JSON.stringify(next));
+}
+
+/**
+ * Show the "open a family tree" screen. Nothing is loaded behind it.
+ *
+ * @param {string} [message] Why the previous attempt failed, if it did.
+ * @param {{keepUrl?: boolean}} [opts] Keep the address bar as it is.
+ * @returns {void}
+ */
+function showPicker(message = "", opts = {}) {
+  DATA = null;
+  IDX = null;
+  state.tree = null;
+  $("#loading").hidden = true;
+  $("#error").hidden = true;
+  document.querySelector(".app").dataset.view = "picker";
+  showView("open");
+  document.title = "KULA by ClarityPath";
+  renderTreeSelector();
+  if (!opts.keepUrl && parseHash().route !== "open") history.replaceState(null, "", "#/open");
+
+  const err = $("#open-error");
+  err.textContent = message;
+  err.hidden = !message;
+
+  const recents = readRecents();
+  $("#open-recent-card").hidden = !recents.length;
+  $("#open-recent").innerHTML = recents
+    .map((r) => `<li><button type="button" class="open-item" data-open-link="${esc(r.href)}"><strong>${esc(r.label)}</strong><span>${esc(r.href)}</span></button></li>`)
+    .join("");
+  const known = state.trees.filter((t) => t.listed);
+  $("#open-known-card").hidden = !known.length;
+  $("#open-known").innerHTML = known
+    .map((t) => `<li><button type="button" class="open-item" data-open-tree="${esc(t.id)}"><strong>${esc(t.label)}</strong><span>${esc(t.subtitle || "")}</span></button></li>`)
+    .join("");
+}
+
+/**
+ * Wire the picker's form, file chooser and lists, and the toolbar buttons.
+ *
+ * @returns {void}
+ */
+function bindPicker() {
+  $("#open-url-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const link = parseTreeLink($("#open-url").value);
+    if (!link) {
+      const err = $("#open-error");
+      err.textContent = "Enter a full https:// link to a tree.json or .ged file.";
+      err.hidden = false;
+      return;
+    }
+    openTree(registerRemoteTree(link, $("#open-key").value.trim()));
+  });
+  $("#open-file").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) await openLocalFile(file);
+  });
+  $("#view-open").addEventListener("click", (e) => {
+    const link = e.target.closest("[data-open-link]");
+    const known = e.target.closest("[data-open-tree]");
+    if (link) {
+      const parsed = parseTreeLink(link.dataset.openLink);
+      if (parsed) openTree(registerRemoteTree(parsed, $("#open-key").value.trim()));
+    } else if (known) {
+      const tree = treeById(known.dataset.openTree);
+      if (tree) openTree(tree);
+    }
+  });
+  $("#save-gedcom").addEventListener("click", saveGedcom);
+  $("#open-other").addEventListener("click", () => { location.hash = "#/open"; });
+}
+
+/**
+ * Open a GEDCOM file chosen on this device. Its contents never leave the browser.
+ *
+ * @param {File} file The .ged file.
+ * @returns {Promise<void>}
+ */
+async function openLocalFile(file) {
+  let data;
+  try {
+    const name = file.name.replace(/\.(ged|gedcom)$/i, "");
+    data = parseGedcom(await file.text(), { title: name, source: `GEDCOM: ${file.name}` });
+  } catch (err) {
+    showPicker(err?.message || "That file could not be read.");
+    return;
+  }
+  const tree = { id: `local:${Date.now()}`, kind: "local", label: data.title, title: data.title, subtitle: "Opened from a file", listed: false, auth: null, data };
+  state.trees.push(tree);
+  await openTree(tree);
+}
+
+/**
+ * Download the open tree as a GEDCOM 5.5.1 file.
+ *
+ * @returns {void}
+ */
+function saveGedcom() {
+  if (!DATA) return;
+  const blob = new Blob([toGedcom(DATA)], { type: "text/plain;charset=utf-8" });
+  const slug = String(DATA.title || "family-tree").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "family-tree";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${slug}-${new Date().toISOString().slice(0, 10)}.ged`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 // ---------- Helpers ----------
@@ -679,38 +957,6 @@ function closeJatagam() {
   chartReturnFocus = null;
 }
 
-let jyotishReturnFocus = null;
-
-function openJyotish(pid) {
-  const p = IDX?.people[pid];
-  const chart = p?.vedic?.chart;
-  const modal = $("#jyotish-modal");
-  const body = $("#jyotish-body");
-  if (!p || !chart || !modal || !body) return;
-  const traits = (chart.traits || [])
-    .map((t) => `<li class="jyotish-trait">${esc(String(t))}</li>`)
-    .join("");
-  const traitsHtml = traits ? `<ul class="jyotish-traits">${traits}</ul>` : "";
-  const commentary = chart.commentary
-    ? `<div class="jyotish-commentary"><p>${esc(chart.commentary).replace(/\n+/g, "</p><p>")}</p></div>`
-    : "";
-  if (!traitsHtml && !commentary) return;
-  $("#jyotish-title").textContent = `Jothishi — ${p.name?.display || pid}`;
-  body.innerHTML = `${traitsHtml}${commentary}`;
-  jyotishReturnFocus = document.activeElement;
-  modal.hidden = false;
-  document.body.classList.add("chart-open");
-  $(".chart-dialog", modal)?.focus();
-}
-
-function closeJyotish() {
-  const modal = $("#jyotish-modal");
-  if (modal) modal.hidden = true;
-  document.body.classList.remove("chart-open");
-  jyotishReturnFocus?.focus?.();
-  jyotishReturnFocus = null;
-}
-
 function googleAuthFor(person) {
   return state.auth && state.auth.pid === person?.id && !person.hidden ? state.auth : null;
 }
@@ -788,7 +1034,7 @@ function parseHash() {
 function go(route, arg = null, params = {}) {
   const current = parseHash().params;
   // Preserve the current tree across navigation unless explicitly overridden.
-  const merged = { tree: state.tree, ...current, ...params };
+  const merged = { tree: treeParam(), ...current, ...params };
   if (!merged.tree) delete merged.tree;
   for (const [k, v] of Object.entries(merged)) {
     if (v == null || v === "") delete merged[k];
@@ -803,7 +1049,7 @@ function route_() {
 }
 
 function showView(name) {
-  for (const id of ["tree", "people", "stories", "story", "panchang"]) $(`#view-${id}`).hidden = id !== name;
+  for (const id of ["open", "tree", "people", "stories", "story", "panchang"]) $(`#view-${id}`).hidden = id !== name;
   const tab = name === "story" ? "stories" : name;
   for (const a of $$(".tabs a")) {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
@@ -813,8 +1059,12 @@ function showView(name) {
 }
 
 function route() {
-  if (!IDX) return;
   const { route: r, arg, params } = parseHash();
+  if (r === "open") {
+    showPicker();
+    return;
+  }
+  if (!IDX) return;
   if (r === "people") {
     showView("people");
     renderPeople();
@@ -1698,9 +1948,6 @@ function personPanelHTML(p) {
   else if (!p.hidden) buttons.push(`<button class="btn" type="button" data-action="me" data-id="${esc(p.id)}">${esc(CFG.text.set_me)}</button>`);
   if (vedic) buttons.push(`<button class="btn vedic-btn" type="button" data-action="vedic" aria-expanded="false" aria-controls="vedic-${esc(p.id)}">Vedic roots</button>`);
   if (p.vedic?.chart) buttons.push(`<button class="btn jatagam-btn" type="button" data-action="jatagam" data-id="${esc(p.id)}">Jatagam</button>`);
-  if (p.vedic?.chart?.commentary || p.vedic?.chart?.traits?.length) {
-    buttons.push(`<button class="btn jyotish-btn" type="button" data-action="jyotish" data-id="${esc(p.id)}">Jothishi</button>`);
-  }
   parts.push(`<div class="actions">${buttons.join("")}</div>`);
 
   if (vedic) {
@@ -2027,6 +2274,8 @@ function handleGoogleCredential(response) {
     return;
   }
 
+  state.credential = response.credential;
+  sessionStore.set(CRED_KEY, response.credential);
   const linked = mappedPersonId(google, email);
   state.auth = {
     email,
@@ -2040,6 +2289,14 @@ function handleGoogleCredential(response) {
   if (linked && google.auto_me !== false) {
     setMe(linked);
     state.authMe = true;
+  }
+
+  // A link that refused us earlier may accept this credential: try it again.
+  if (state.pendingTree) {
+    const pending = state.pendingTree;
+    state.pendingTree = null;
+    openTree(pending);
+    return;
   }
 
   // If the current tree was blocked for this visitor, a successful sign-in may
@@ -2067,6 +2324,8 @@ function signOutGoogle() {
   if (id?.disableAutoSelect) id.disableAutoSelect();
   const authPid = state.auth?.pid;
   store.remove(AUTH_KEY);
+  sessionStore.remove(CRED_KEY);
+  state.credential = "";
   state.auth = null;
   state.authError = null;
   if (state.authMe && authPid && state.meId === authPid) setMe(null);
@@ -2286,7 +2545,7 @@ function bindTopbar() {
   });
   // Close the mobile tray when a navigation or search choice is made.
   $("#topbar-tray").addEventListener("click", (e) => {
-    if (e.target.closest(".tabs a, .me-chip, .auth-chip, #search, #tree-select")) {
+    if (e.target.closest(".tabs a, .me-chip, .auth-chip, #search, .tree-chip")) {
       topbar.classList.remove("expanded");
       topbarToggle.setAttribute("aria-expanded", "false");
     }
@@ -2631,9 +2890,6 @@ function bindEvents() {
     if (t.dataset.action === "jatagam") {
       return openJatagam(t.dataset.id);
     }
-    if (t.dataset.action === "jyotish") {
-      return openJyotish(t.dataset.id);
-    }
     if (t.dataset.action === "panchang") return go("panchang", t.dataset.id);
     if (t.dataset.action === "close") return hidePanel();
     if (t.dataset.action === "me") {
@@ -2683,17 +2939,6 @@ function bindEvents() {
     });
   }
 
-  const jyotishModal = $("#jyotish-modal");
-  if (jyotishModal) {
-    jyotishModal.addEventListener("click", (e) => {
-      const action = e.target.closest("[data-jyotish]")?.dataset.jyotish;
-      if (action === "close") return closeJyotish();
-      if (e.target === jyotishModal) closeJyotish();  // backdrop click
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !jyotishModal.hidden) closeJyotish();
-    });
-  }
 
   $("#auth").addEventListener("click", (e) => {
     const toggle = e.target.closest('[data-auth="toggle"]');

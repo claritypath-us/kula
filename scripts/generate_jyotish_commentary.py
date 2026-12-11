@@ -9,11 +9,20 @@ Examples:
     .venv/bin/python scripts/generate_jyotish_commentary.py
     .venv/bin/python scripts/generate_jyotish_commentary.py --tree docs/data/trees/peru/tree.json --dry-run --pid B002
     .venv/bin/python scripts/generate_jyotish_commentary.py --limit 3 --output /tmp/with_commentary.json
+
+Be selective (AI is opt-in per person, never run implicitly):
+    .venv/bin/python scripts/generate_jyotish_commentary.py --pid B002 --pid C008
+    .venv/bin/python scripts/generate_jyotish_commentary.py --only-missing --limit 5
+
+Each generated reading is stamped in ``chart["commentary_meta"]`` (source, model,
+date) so the site can label it as AI-assisted. A reading you write yourself in
+``chart["commentary"]`` without that stamp is shown unlabelled.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 import time
@@ -143,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         "--temperature", type=float, default=0.7, help="Sampling temperature."
     )
     parser.add_argument(
-        "--max-tokens", type=int, default=400, help="Maximum tokens per commentary."
+        "--max-tokens", type=int, default=700, help="Maximum tokens per commentary."
     )
     parser.add_argument(
         "--system-prompt", default=SYSTEM_PROMPT, help="Override the system prompt."
@@ -152,7 +161,15 @@ def main(argv: list[str] | None = None) -> int:
         "--limit", type=int, default=None, help="Only generate N commentaries."
     )
     parser.add_argument(
-        "--pid", default=None, help="Only generate commentary for one person ID."
+        "--pid",
+        action="append",
+        default=None,
+        help="Only generate commentary for this person ID (repeat for several).",
+    )
+    parser.add_argument(
+        "--only-missing",
+        action="store_true",
+        help="Skip people who already have commentary (keeps hand-edited readings).",
     )
     parser.add_argument(
         "--dry-run",
@@ -175,7 +192,9 @@ def main(argv: list[str] | None = None) -> int:
         chart = (person.get("vedic") or {}).get("chart")
         if not chart:
             continue
-        if args.pid and person.get("id") != args.pid:
+        if args.pid and person.get("id") not in args.pid:
+            continue
+        if args.only_missing and chart.get("commentary"):
             continue
         targets.append((person.get("id", "?"), person, chart))
         if args.limit and len(targets) >= args.limit:
@@ -220,6 +239,11 @@ def main(argv: list[str] | None = None) -> int:
                 args.max_tokens,
             )
             chart["commentary"] = result["commentary"]
+            chart["commentary_meta"] = {
+                "source": "ai",
+                "model": args.model,
+                "generated": dt.date.today().isoformat(),
+            }
             if result.get("traits"):
                 chart["traits"] = result["traits"]
             updated += 1

@@ -3,28 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Family Tree</title>
-  <meta name="description" content="Explore our family tree and the stories behind it.">
+  <title>KULA by ClarityPath</title>
+  <meta name="description" content="KULA by ClarityPath: open, explore and save your family tree.">
   <meta name="google-site-verification" content="q_b6EvsWu9LBUngjFVbYS6XsWPTHM2pj7Fffp090B6A" />
-  <link rel="icon" href="assets/kula.jpg" type="image/jpeg">
+  <link rel="icon" href="assets/brand/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/styles.css?v=18">
+  <link rel="stylesheet" href="assets/styles.css?v=19">
 </head>
 <body>
   <div id="app" class="app" data-view="loading">
     <header class="topbar" id="topbar">
-      <a class="brand" href="#/tree" aria-label="Home">
-        <img class="brand-logo" src="assets/kula.jpg" width="44" height="44" alt="Kula logo">
+      <a class="brand" href="#/open" aria-label="KULA by ClarityPath: choose a family tree">
+        <img class="brand-logo" src="assets/brand/kula-emblem.png" width="64" height="64" alt="">
         <span class="brand-text">
-          <span class="brand-title" id="site-title">Family Tree</span>
-          <span class="brand-subtitle" id="site-subtitle"></span>
-          <span class="brand-updated" id="site-updated" hidden></span>
+          <span class="brand-title" id="site-title">KULA</span>
+          <span class="brand-by">by ClarityPath</span>
         </span>
       </a>
       <button class="topbar-toggle" id="topbar-toggle" type="button" aria-expanded="false" aria-controls="topbar-tray" aria-label="Menu">
         <span></span><span></span><span></span>
       </button>
       <div class="topbar-tray" id="topbar-tray">
+        <a class="tree-chip" id="tree-chip" href="#/open" title="Choose a different family tree" hidden>
+          <span class="tree-chip-title" id="tree-chip-title"></span>
+          <span class="tree-chip-sub" id="tree-chip-sub"></span>
+        </a>
         <div class="tree-selector" id="tree-selector" hidden></div>
         <nav class="tabs" id="tabs" aria-label="Sections">
           <a href="#/tree" data-tab="tree" id="tab-tree">Tree</a>
@@ -39,9 +42,51 @@
         <button class="me-chip" id="me-chip" type="button" hidden></button>
         <div class="auth" id="auth" hidden></div>
       </div>
+      <a class="cp-link" href="https://claritypath.us" target="_blank" rel="noopener" title="ClarityPath: tech strategy, data science, supply chain" aria-label="ClarityPath (opens claritypath.us)">
+        <img src="assets/brand/claritypath-emblem.png" width="52" height="52" alt="ClarityPath">
+      </a>
     </header>
 
     <main class="main">
+      <section class="view view-open" id="view-open" hidden>
+        <div class="open-wrap">
+          <img class="open-emblem" src="assets/brand/kula-emblem.png" width="96" height="96" alt="">
+          <h1>Open a family tree</h1>
+          <p class="open-lead">Nothing is loaded until you choose. Trees you open from a file stay in this browser tab; trees opened from a link are fetched from that link only.</p>
+
+          <form class="open-card" id="open-url-form" autocomplete="off">
+            <h2>From a link</h2>
+            <p class="open-hint">Paste the address of a shared tree (a <code>tree.json</code> or <code>.ged</code> link you were given).</p>
+            <div class="open-row">
+              <input id="open-url" type="url" inputmode="url" placeholder="https://…/tree.json" aria-label="Tree link" required>
+              <button class="btn primary" type="submit">Open</button>
+            </div>
+            <div class="open-row">
+              <input id="open-key" type="password" autocomplete="off" placeholder="Access key (only if you were given one)" aria-label="Access key">
+            </div>
+            <p class="open-error" id="open-error" role="alert" hidden></p>
+          </form>
+
+          <div class="open-card">
+            <h2>From a file on this device</h2>
+            <p class="open-hint">Load a GEDCOM (<code>.ged</code>) file. You can save any open tree back to GEDCOM from the tree toolbar.</p>
+            <label class="btn primary file-btn">Choose .ged file
+              <input id="open-file" type="file" accept=".ged,.gedcom,text/plain" hidden>
+            </label>
+          </div>
+
+          <div class="open-card" id="open-recent-card" hidden>
+            <h2>Recent links</h2>
+            <ul class="open-list" id="open-recent"></ul>
+          </div>
+
+          <div class="open-card" id="open-known-card" hidden>
+            <h2>Sample trees</h2>
+            <ul class="open-list" id="open-known"></ul>
+          </div>
+        </div>
+      </section>
+
       <section class="view view-tree" id="view-tree" hidden>
         <div class="tree-toolbar">
           <div class="toolbar-group">
@@ -60,6 +105,10 @@
               <button type="button" data-lineage="maternal" role="tab">Maternal</button>
               <button type="button" data-lineage="both" role="tab">Both</button>
             </div>
+          </div>
+          <div class="toolbar-group file-group">
+            <button class="btn" type="button" id="save-gedcom" title="Download this tree as a GEDCOM (.ged) file">Save .ged</button>
+            <button class="btn" type="button" id="open-other" title="Choose a different tree">Open…</button>
           </div>
           <div class="zoom" id="tree-zoom">
             <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
@@ -157,21 +206,9 @@
     </div>
   </div>
 
-  <div class="chart-modal jyotish-modal" id="jyotish-modal" hidden>
-    <div class="chart-dialog" role="dialog" aria-modal="true" aria-labelledby="jyotish-title" tabindex="-1">
-      <div class="chart-head">
-        <h2 id="jyotish-title">Jothishi</h2>
-        <div class="chart-actions">
-          <button class="close" type="button" data-jyotish="close" aria-label="Close">×</button>
-        </div>
-      </div>
-      <div class="chart-body" id="jyotish-body"></div>
-    </div>
-  </div>
-
   <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
 
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=19"></script>
+  <script type="module" src="assets/app.js?v=20"></script>
 </body>
 </html>

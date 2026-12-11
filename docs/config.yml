@@ -11,7 +11,7 @@ site:
   title: "Family Tree"
   subtitle: ""
   intro: "Trace how we are connected, read the stories behind the names."
-  footer: "Built from our family relatives sheet"
+  footer: "KULA by ClarityPath"
   # Who the tree opens on: a sheet PID such as A001 (patriarch), or "home"
   # for the importer's fallback (the first visible person).
   default_person: A001
@@ -44,7 +44,9 @@ trees:
     title: "Peru Iyers"
     subtitle: "Perumbavoor Iyers"
     folder: "data/trees/peru"
-    default: true
+    # Not offered on the picker. Nothing is preloaded: visitors who know this
+    # tree open it from its link (see worker/README.md for the private R2 host).
+    listed: false
     # Per-tree auth (optional). If omitted, the top-level auth.google rules
     # below are used. Set allowed_domains or allowed_emails to restrict access.
     # The client_id is always read from the top-level auth.google block.
@@ -60,6 +62,7 @@ trees:
     title: "Celestial"
     subtitle: "Sample family tree"
     folder: "data/trees/celestial"
+    listed: true
 
 theme:
   # Pick a palette from the `presets:` section below (or add your own there)
@@ -251,7 +254,15 @@ auth:
     # for example http://localhost:8000 or a custom domain. When this list is
     # set, the page shows a short note instead of the Google button elsewhere.
     # Add every origin you register in the Cloud console here too.
-    authorized_origins: ["https://evolvedhow.github.io"]
+    # Every place the app is served from must be listed here AND registered in
+    # the Cloud console. The site moved from evolvedhow.github.io to the
+    # claritypath-us org and the claritypath.us proxy, which is why sign-in
+    # stopped: the old list made the button disappear on the new addresses.
+    authorized_origins:
+      - "https://claritypath.us"
+      - "https://www.claritypath.us"
+      - "https://claritypath-us.github.io"
+      - "https://evolvedhow.github.io"
     # Optional email-domain allowlist, e.g. ["gmail.com"] or ["example.org"].
     # Empty means any Google account may sign in.
     allowed_domains: []
