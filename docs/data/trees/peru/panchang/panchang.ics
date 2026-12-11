@@ -21,7 +21,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Aryaman Mani - Rohini
 DTSTART;VALUE=DATE:20260101
 DTEND;VALUE=DATE:20260102
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e043-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Aryaman Mani - Rohini\n\nPerson: Aryaman Mani
@@ -47,7 +47,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Margazhi Masa)
 DTSTART;VALUE=DATE:20260103
 DTEND;VALUE=DATE:20260104
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-01-03@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Margazhi Masa)\n\nSunrise: 06:31  Sunset: 17:54  (Asi
@@ -67,7 +67,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sudha Venkatraman - Swati
 DTSTART;VALUE=DATE:20260112
 DTEND;VALUE=DATE:20260113
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c010-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sudha Venkatraman - Swati\n\nPerson: Sudha Ve
@@ -93,7 +93,7 @@ BEGIN:VEVENT
 SUMMARY:Pongal
 DTSTART;VALUE=DATE:20260114
 DTEND;VALUE=DATE:20260115
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2026-01-14@kula.local
 CATEGORIES:festival,Pongal
 DESCRIPTION:Pongal\n\nSunrise: 06:34  Sunset: 18:01  (Asia/Kolkata)\nApara
@@ -113,7 +113,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Pranita Venkatesh - Mula
 DTSTART;VALUE=DATE:20260117
 DTEND;VALUE=DATE:20260118
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f008-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Pranita Venkatesh - Mula\n\nPerson: Pranita V
@@ -139,7 +139,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Thai Masa)
 DTSTART;VALUE=DATE:20260118
 DTEND;VALUE=DATE:20260119
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-01-18@kula.local
 CATEGORIES:amavasya,Thai Amavasai
 DESCRIPTION:Amavasya Tarpanam (Thai Masa)\n\nSunrise: 06:35  Sunset: 18:03
@@ -161,7 +161,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Arunima Harshant - Purva Ashadha
 DTSTART;VALUE=DATE:20260118
 DTEND;VALUE=DATE:20260119
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e051-janma-2026@kula.local
 CATEGORIES:janma_nakshatra,Thai Amavasai
 DESCRIPTION:Janma Nakshatra: Arunima Harshant - Purva Ashadha\n\nPerson: A
@@ -188,7 +188,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Deepak Venkatnarayan Santhanam - Purva Ashadha
 DTSTART;VALUE=DATE:20260118
 DTEND;VALUE=DATE:20260119
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e003-janma-2026@kula.local
 CATEGORIES:janma_nakshatra,Thai Amavasai
 DESCRIPTION:Janma Nakshatra: Deepak Venkatnarayan Santhanam - Purva Ashadh
@@ -215,7 +215,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Jaidev Ram Mohan - Purva Ashadha
 DTSTART;VALUE=DATE:20260118
 DTEND;VALUE=DATE:20260119
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e007-janma-2026@kula.local
 CATEGORIES:janma_nakshatra,Thai Amavasai
 DESCRIPTION:Janma Nakshatra: Jaidev Ram Mohan - Purva Ashadha\n\nPerson: J
@@ -241,7 +241,7 @@ BEGIN:VEVENT
 SUMMARY:Thai Amavasai
 DTSTART;VALUE=DATE:20260118
 DTEND;VALUE=DATE:20260119
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2026-01-18@kula.local
 CATEGORIES:festival,Thai Amavasai
 DESCRIPTION:Thai Amavasai\n\nSunrise: 06:35  Sunset: 18:03  (Asia/Kolkata)
@@ -261,7 +261,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Tejas - Shravana
 DTSTART;VALUE=DATE:20260120
 DTEND;VALUE=DATE:20260121
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f005-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Tejas - Shravana\n\nPerson: Tejas (F005)\nRec
@@ -287,7 +287,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Navina Natarajan - Shatabhisha
 DTSTART;VALUE=DATE:20260122
 DTEND;VALUE=DATE:20260123
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d015-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Navina Natarajan - Shatabhisha\n\nPerson: Nav
@@ -313,7 +313,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Priya Prakash - Shatabhisha
 DTSTART;VALUE=DATE:20260122
 DTEND;VALUE=DATE:20260123
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d048-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Priya Prakash - Shatabhisha\n\nPerson: Priya 
@@ -339,7 +339,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Roopa Karthik - Shatabhisha
 DTSTART;VALUE=DATE:20260122
 DTEND;VALUE=DATE:20260123
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e006-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Roopa Karthik - Shatabhisha\n\nPerson: Roopa 
@@ -365,7 +365,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Viswanathan Venkatraman
 DTSTART;VALUE=DATE:20260123
 DTEND;VALUE=DATE:20260124
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c009-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Viswanathan Venkatraman\n\nPerson: Viswan
@@ -392,7 +392,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Narasimhan Ravikiran - Uttara Bhadrapada
 DTSTART;VALUE=DATE:20260124
 DTEND;VALUE=DATE:20260125
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d025-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Narasimhan Ravikiran - Uttara Bhadrapada\n\nP
@@ -418,7 +418,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Viswanathan Narayanan
 DTSTART;VALUE=DATE:20260125
 DTEND;VALUE=DATE:20260126
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c005-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Viswanathan Narayanan\n\nPerson: Viswanat
@@ -444,7 +444,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Jyothirmai Narayan - Bharani
 DTSTART;VALUE=DATE:20260127
 DTEND;VALUE=DATE:20260128
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d009-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Jyothirmai Narayan - Bharani\n\nPerson: Jyoth
@@ -470,7 +470,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vish Venkatraman - Bharani
 DTSTART;VALUE=DATE:20260127
 DTEND;VALUE=DATE:20260128
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d028-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vish Venkatraman - Bharani\n\nPerson: Vish Ve
@@ -496,7 +496,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vijay Ramachandran - Pushya
 DTSTART;VALUE=DATE:20260201
 DTEND;VALUE=DATE:20260202
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d041-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vijay Ramachandran - Pushya\n\nPerson: Vijay 
@@ -522,7 +522,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Thai Masa)
 DTSTART;VALUE=DATE:20260201
 DTEND;VALUE=DATE:20260202
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-02-01@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Thai Masa)\n\nSunrise: 06:35  Sunset: 18:09  (Asia/Ko
@@ -542,7 +542,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Indu/Valli Mani Iyer - Magha
 DTSTART;VALUE=DATE:20260203
 DTEND;VALUE=DATE:20260204
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d026-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Indu/Valli Mani Iyer - Magha\n\nPerson: Indu/
@@ -568,7 +568,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Thejaswini Renganathan - Hasta
 DTSTART;VALUE=DATE:20260206
 DTEND;VALUE=DATE:20260207
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e052-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Thejaswini Renganathan - Hasta\n\nPerson: The
@@ -594,7 +594,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Ramasubban/Baba
 DTSTART;VALUE=DATE:20260209
 DTEND;VALUE=DATE:20260210
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c012-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Ramasubban/Baba\n\nPerson: Ramasubban/Bab
@@ -620,7 +620,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Deekshita Shiva Ramalingam - Vishakha
 DTSTART;VALUE=DATE:20260209
 DTEND;VALUE=DATE:20260210
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e048-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Deekshita Shiva Ramalingam - Vishakha\n\nPers
@@ -646,7 +646,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Venkataraman - Anuradha
 DTSTART;VALUE=DATE:20260211
 DTEND;VALUE=DATE:20260212
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d050-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Venkataraman - Anuradha\n\nPerson: Venkataram
@@ -672,7 +672,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Ramachandran/Ajoy Narayanan - Mula
 DTSTART;VALUE=DATE:20260213
 DTEND;VALUE=DATE:20260214
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d018-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Ramachandran/Ajoy Narayanan - Mula\n\nPerson:
@@ -698,7 +698,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Maasi Masa)
 DTSTART;VALUE=DATE:20260217
 DTEND;VALUE=DATE:20260218
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-02-17@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Maasi Masa)\n\nSunrise: 06:30  Sunset: 18:1
@@ -720,7 +720,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Kala Ganapathy - Pushya
 DTSTART;VALUE=DATE:20260301
 DTEND;VALUE=DATE:20260302
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d023-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Kala Ganapathy - Pushya\n\nPerson: Kala Ganap
@@ -746,7 +746,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Lata Ganapathy - Pushya
 DTSTART;VALUE=DATE:20260301
 DTEND;VALUE=DATE:20260302
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d024-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Lata Ganapathy - Pushya\n\nPerson: Lata Ganap
@@ -772,7 +772,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Rajat Iyer - Pushya
 DTSTART;VALUE=DATE:20260301
 DTEND;VALUE=DATE:20260302
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e019-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Rajat Iyer - Pushya\n\nPerson: Rajat Iyer (E0
@@ -798,7 +798,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Maasi Masa)
 DTSTART;VALUE=DATE:20260303
 DTEND;VALUE=DATE:20260304
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-03-03@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Maasi Masa)\n\nSunrise: 06:23  Sunset: 18:18  (Asia/K
@@ -818,7 +818,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Subramanian Krishnan - Uttara Phalguni
 DTSTART;VALUE=DATE:20260305
 DTEND;VALUE=DATE:20260306
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d035-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Subramanian Krishnan - Uttara Phalguni\n\nPer
@@ -844,7 +844,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Saradha Venkateswaran
 DTSTART;VALUE=DATE:20260313
 DTEND;VALUE=DATE:20260314
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c004-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Saradha Venkateswaran\n\nPerson: Saradha 
@@ -870,7 +870,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Panguni Masa)
 DTSTART;VALUE=DATE:20260318
 DTEND;VALUE=DATE:20260319
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-03-18@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Panguni Masa)\n\nSunrise: 06:14  Sunset: 18
@@ -892,7 +892,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Valliammal
 DTSTART;VALUE=DATE:20260320
 DTEND;VALUE=DATE:20260321
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-b002-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Valliammal\n\nPerson: Valliammal (B002)\n
@@ -918,7 +918,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Saradha Mahadevan
 DTSTART;VALUE=DATE:20260321
 DTEND;VALUE=DATE:20260322
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c022-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Saradha Mahadevan\n\nPerson: Saradha Maha
@@ -944,7 +944,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sumukhi Ramnath - Pushya
 DTSTART;VALUE=DATE:20260328
 DTEND;VALUE=DATE:20260329
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e040-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sumukhi Ramnath - Pushya\n\nPerson: Sumukhi R
@@ -970,7 +970,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Rajam Narayanan
 DTSTART;VALUE=DATE:20260329
 DTEND;VALUE=DATE:20260330
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c001-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Rajam Narayanan\n\nPerson: Rajam Narayana
@@ -996,7 +996,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sanjit Jaidev - Magha
 DTSTART;VALUE=DATE:20260330
 DTEND;VALUE=DATE:20260331
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f006-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sanjit Jaidev - Magha\n\nPerson: Sanjit Jaide
@@ -1022,7 +1022,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Divya Valli Rajaram - Purva Phalguni
 DTSTART;VALUE=DATE:20260331
 DTEND;VALUE=DATE:20260401
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d016-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Divya Valli Rajaram - Purva Phalguni\n\nPerso
@@ -1049,7 +1049,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Uttara Krishnan - Uttara Phalguni
 DTSTART;VALUE=DATE:20260401
 DTEND;VALUE=DATE:20260402
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e041-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Uttara Krishnan - Uttara Phalguni\n\nPerson: 
@@ -1075,7 +1075,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Panguni Masa)
 DTSTART;VALUE=DATE:20260402
 DTEND;VALUE=DATE:20260403
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-04-02@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Panguni Masa)\n\nSunrise: 06:04  Sunset: 18:20  (Asia
@@ -1095,7 +1095,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sandhya Ashok - Jyeshtha
 DTSTART;VALUE=DATE:20260407
 DTEND;VALUE=DATE:20260408
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d030-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sandhya Ashok - Jyeshtha\n\nPerson: Sandhya A
@@ -1121,7 +1121,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sathvika Ashok - Mula
 DTSTART;VALUE=DATE:20260409
 DTEND;VALUE=DATE:20260410
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e037-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sathvika Ashok - Mula\n\nPerson: Sathvika Ash
@@ -1147,7 +1147,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vidya Ramnath - Purva Ashadha
 DTSTART;VALUE=DATE:20260410
 DTEND;VALUE=DATE:20260411
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d033-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vidya Ramnath - Purva Ashadha\n\nPerson: Vidy
@@ -1173,7 +1173,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: P V /Venkateswaran Rajamani
 DTSTART;VALUE=DATE:20260411
 DTEND;VALUE=DATE:20260412
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c003-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: P V /Venkateswaran Rajamani\n\nPerson: P 
@@ -1200,7 +1200,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Rishi Guha Narayan - Uttara Ashadha
 DTSTART;VALUE=DATE:20260411
 DTEND;VALUE=DATE:20260412
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e013-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Rishi Guha Narayan - Uttara Ashadha\n\nPerson
@@ -1226,7 +1226,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Krithika Suresh - Shatabhisha
 DTSTART;VALUE=DATE:20260414
 DTEND;VALUE=DATE:20260415
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f013-janma-2026@kula.local
 CATEGORIES:janma_nakshatra,Puthandu (Tamil New Year)
 DESCRIPTION:Janma Nakshatra: Krithika Suresh - Shatabhisha\n\nPerson: Krit
@@ -1253,7 +1253,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Siddarth Naresh - Shatabhisha
 DTSTART;VALUE=DATE:20260414
 DTEND;VALUE=DATE:20260415
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e045-janma-2026@kula.local
 CATEGORIES:janma_nakshatra,Puthandu (Tamil New Year)
 DESCRIPTION:Janma Nakshatra: Siddarth Naresh - Shatabhisha\n\nPerson: Sidd
@@ -1280,7 +1280,7 @@ BEGIN:VEVENT
 SUMMARY:Puthandu (Tamil New Year)
 DTSTART;VALUE=DATE:20260414
 DTEND;VALUE=DATE:20260415
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2026-04-14@kula.local
 CATEGORIES:festival,Puthandu (Tamil New Year)
 DESCRIPTION:Puthandu (Tamil New Year)\n\nSunrise: 05:56  Sunset: 18:21  (A
@@ -1300,7 +1300,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Viswanathan Ganapathy Iyer - Purva Bhadrapada
 DTSTART;VALUE=DATE:20260415
 DTEND;VALUE=DATE:20260416
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c007-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Viswanathan Ganapathy Iyer - Purva Bhadrapada
@@ -1327,7 +1327,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Chithirai Masa)
 DTSTART;VALUE=DATE:20260417
 DTEND;VALUE=DATE:20260418
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-04-17@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Chithirai Masa)\n\nSunrise: 05:55  Sunset: 
@@ -1349,7 +1349,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Spandana Arvapalli - Bharani
 DTSTART;VALUE=DATE:20260419
 DTEND;VALUE=DATE:20260420
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e004-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Spandana Arvapalli - Bharani\n\nPerson: Spand
@@ -1375,7 +1375,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: V. Krishnamurthy
 DTSTART;VALUE=DATE:20260423
 DTEND;VALUE=DATE:20260424
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c025-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: V. Krishnamurthy\n\nPerson: V. Krishnamur
@@ -1401,7 +1401,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Manasi Ramnath - Uttara Phalguni
 DTSTART;VALUE=DATE:20260428
 DTEND;VALUE=DATE:20260429
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e039-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Manasi Ramnath - Uttara Phalguni\n\nPerson: M
@@ -1427,7 +1427,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: M Sundar
 DTSTART;VALUE=DATE:20260430
 DTEND;VALUE=DATE:20260501
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c021-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: M Sundar\n\nPerson: M Sundar (C021)\nReco
@@ -1453,7 +1453,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Chithirai Masa)
 DTSTART;VALUE=DATE:20260501
 DTEND;VALUE=DATE:20260502
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-05-01@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Chithirai Masa)\n\nSunrise: 05:48  Sunset: 18:24  (As
@@ -1473,7 +1473,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Mahadevan
 DTSTART;VALUE=DATE:20260505
 DTEND;VALUE=DATE:20260506
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c023-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Mahadevan\n\nPerson: Mahadevan (C023)\nRe
@@ -1499,7 +1499,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sandhya Iyer - Mula
 DTSTART;VALUE=DATE:20260506
 DTEND;VALUE=DATE:20260507
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d029-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sandhya Iyer - Mula\n\nPerson: Sandhya Iyer (
@@ -1525,7 +1525,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Suresh Renganathan - Dhanishtha
 DTSTART;VALUE=DATE:20260510
 DTEND;VALUE=DATE:20260511
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e053-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Suresh Renganathan - Dhanishtha\n\nPerson: Su
@@ -1551,7 +1551,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: V.V. Viswanatha Iyer
 DTSTART;VALUE=DATE:20260512
 DTEND;VALUE=DATE:20260513
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-b001-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: V.V. Viswanatha Iyer\n\nPerson: V.V. Visw
@@ -1578,7 +1578,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Vaikasi Masa)
 DTSTART;VALUE=DATE:20260516
 DTEND;VALUE=DATE:20260517
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-05-16@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Vaikasi Masa)\n\nSunrise: 05:43  Sunset: 18
@@ -1600,7 +1600,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Valli ambal Iyer
 DTSTART;VALUE=DATE:20260519
 DTEND;VALUE=DATE:20260520
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-b008-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Valli ambal Iyer\n\nPerson: Valli ambal I
@@ -1626,7 +1626,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Shreekant Parasuraman - Ashlesha
 DTSTART;VALUE=DATE:20260522
 DTEND;VALUE=DATE:20260523
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d012-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Shreekant Parasuraman - Ashlesha\n\nPerson: S
@@ -1652,7 +1652,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Hindol Mukherjee
 DTSTART;VALUE=DATE:20260524
 DTEND;VALUE=DATE:20260525
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e021-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Hindol Mukherjee\n\nPerson: Hindol Mukher
@@ -1678,7 +1678,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Uma Venkataraman - Purva Phalguni
 DTSTART;VALUE=DATE:20260524
 DTEND;VALUE=DATE:20260525
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d051-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Uma Venkataraman - Purva Phalguni\n\nPerson: 
@@ -1704,7 +1704,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Renganathan - Uttara Phalguni
 DTSTART;VALUE=DATE:20260525
 DTEND;VALUE=DATE:20260526
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d052-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Renganathan - Uttara Phalguni\n\nPerson: Reng
@@ -1730,7 +1730,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Aruna Renganathan - Swati
 DTSTART;VALUE=DATE:20260529
 DTEND;VALUE=DATE:20260530
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d053-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Aruna Renganathan - Swati\n\nPerson: Aruna Re
@@ -1756,7 +1756,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sharath Kumar Surendra - Swati
 DTSTART;VALUE=DATE:20260529
 DTEND;VALUE=DATE:20260530
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e017-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sharath Kumar Surendra - Swati\n\nPerson: Sha
@@ -1782,7 +1782,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Shreya Viswanath - Vishakha
 DTSTART;VALUE=DATE:20260530
 DTEND;VALUE=DATE:20260531
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e016-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Shreya Viswanath - Vishakha\n\nPerson: Shreya
@@ -1808,7 +1808,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Vaikasi Masa)
 DTSTART;VALUE=DATE:20260531
 DTEND;VALUE=DATE:20260601
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-05-31@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Vaikasi Masa)\n\nSunrise: 05:41  Sunset: 18:32  (Asia
@@ -1828,7 +1828,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Anoushka Mani - Mula
 DTSTART;VALUE=DATE:20260602
 DTEND;VALUE=DATE:20260603
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e042-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Anoushka Mani - Mula\n\nPerson: Anoushka Mani
@@ -1854,7 +1854,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Shraddha Viswanath
 DTSTART;VALUE=DATE:20260604
 DTEND;VALUE=DATE:20260605
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e015-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Shraddha Viswanath\n\nPerson: Shraddha Vi
@@ -1881,7 +1881,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Usha Narayanan
 DTSTART;VALUE=DATE:20260606
 DTEND;VALUE=DATE:20260607
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d007-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Usha Narayanan\n\nPerson: Usha Narayanan 
@@ -1907,7 +1907,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Supraja Venkatraman
 DTSTART;VALUE=DATE:20260608
 DTEND;VALUE=DATE:20260609
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e050-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Supraja Venkatraman\n\nPerson: Supraja Ve
@@ -1934,7 +1934,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Vaikasi Masa)
 DTSTART;VALUE=DATE:20260614
 DTEND;VALUE=DATE:20260615
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-06-14@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Vaikasi Masa)\n\nSunrise: 05:42  Sunset: 18
@@ -1956,7 +1956,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Bhanumathi Santhanam
 DTSTART;VALUE=DATE:20260618
 DTEND;VALUE=DATE:20260619
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d001-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Bhanumathi Santhanam\n\nPerson: Bhanumath
@@ -1982,7 +1982,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Ananya Ashok - Magha
 DTSTART;VALUE=DATE:20260620
 DTEND;VALUE=DATE:20260621
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e035-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Ananya Ashok - Magha\n\nPerson: Ananya Ashok 
@@ -2008,7 +2008,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Krishnan Subramanian Mani
 DTSTART;VALUE=DATE:20260626
 DTEND;VALUE=DATE:20260627
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c014-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Krishnan Subramanian Mani\n\nPerson: Kris
@@ -2035,7 +2035,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Venkatesh - Mula
 DTSTART;VALUE=DATE:20260629
 DTEND;VALUE=DATE:20260630
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e011-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Venkatesh - Mula\n\nPerson: Venkatesh (E011)
@@ -2061,7 +2061,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Aani Masa)
 DTSTART;VALUE=DATE:20260629
 DTEND;VALUE=DATE:20260630
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-06-29@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Aani Masa)\n\nSunrise: 05:45  Sunset: 18:39  (Asia/Ko
@@ -2081,7 +2081,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Arvind Mani Iyer - Dhanishtha
 DTSTART;VALUE=DATE:20260704
 DTEND;VALUE=DATE:20260705
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d027-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Arvind Mani Iyer - Dhanishtha\n\nPerson: Arvi
@@ -2107,7 +2107,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Prakash Mahadevan - Revati
 DTSTART;VALUE=DATE:20260708
 DTEND;VALUE=DATE:20260709
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d047-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Prakash Mahadevan - Revati\n\nPerson: Prakash
@@ -2133,7 +2133,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vidya Ramachandran - Ashwini
 DTSTART;VALUE=DATE:20260709
 DTEND;VALUE=DATE:20260710
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d032-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vidya Ramachandran - Ashwini\n\nPerson: Vidya
@@ -2159,7 +2159,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vishhwanath/Sriram Ganapathy - Rohini
 DTSTART;VALUE=DATE:20260712
 DTEND;VALUE=DATE:20260713
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d021-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vishhwanath/Sriram Ganapathy - Rohini\n\nPers
@@ -2185,7 +2185,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Aani Masa)
 DTSTART;VALUE=DATE:20260714
 DTEND;VALUE=DATE:20260715
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-07-14@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Aani Masa)\n\nSunrise: 05:49  Sunset: 18:39
@@ -2207,7 +2207,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Lakshmi/Annam Ramasubban
 DTSTART;VALUE=DATE:20260719
 DTEND;VALUE=DATE:20260720
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c011-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Lakshmi/Annam Ramasubban\n\nPerson: Laksh
@@ -2233,7 +2233,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Raksha Karthik Mohan - Vishakha
 DTSTART;VALUE=DATE:20260723
 DTEND;VALUE=DATE:20260724
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f004-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Raksha Karthik Mohan - Vishakha\n\nPerson: Ra
@@ -2259,7 +2259,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Ravi Manik - Vishakha
 DTSTART;VALUE=DATE:20260723
 DTEND;VALUE=DATE:20260724
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d038-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Ravi Manik - Vishakha\n\nPerson: Ravi Manik (
@@ -2285,7 +2285,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Rajalakshmi Krishnamurthy
 DTSTART;VALUE=DATE:20260724
 DTEND;VALUE=DATE:20260725
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c024-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Rajalakshmi Krishnamurthy\n\nPerson: Raja
@@ -2311,7 +2311,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Nikita Natarajan - Anuradha
 DTSTART;VALUE=DATE:20260724
 DTEND;VALUE=DATE:20260725
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e022-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Nikita Natarajan - Anuradha\n\nPerson: Nikita
@@ -2337,7 +2337,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: S V Ramachandran
 DTSTART;VALUE=DATE:20260725
 DTEND;VALUE=DATE:20260726
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c017-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: S V Ramachandran\n\nPerson: S V Ramachand
@@ -2363,7 +2363,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Raksha Subhadra Rajaram - Uttara Ashadha
 DTSTART;VALUE=DATE:20260729
 DTEND;VALUE=DATE:20260730
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e023-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Raksha Subhadra Rajaram - Uttara Ashadha\n\nP
@@ -2390,7 +2390,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Aadi Masa)
 DTSTART;VALUE=DATE:20260729
 DTEND;VALUE=DATE:20260730
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-07-29@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Aadi Masa)\n\nSunrise: 05:53  Sunset: 18:37  (Asia/Ko
@@ -2410,7 +2410,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Bhaswati Parasuraman - Bharani
 DTSTART;VALUE=DATE:20260806
 DTEND;VALUE=DATE:20260807
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d013-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Bhaswati Parasuraman - Bharani\n\nPerson: Bha
@@ -2436,7 +2436,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Bharathi Mani - Rohini
 DTSTART;VALUE=DATE:20260808
 DTEND;VALUE=DATE:20260809
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d037-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Bharathi Mani - Rohini\n\nPerson: Bharathi Ma
@@ -2462,7 +2462,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vibha Prakash - Rohini
 DTSTART;VALUE=DATE:20260808
 DTEND;VALUE=DATE:20260809
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d049-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vibha Prakash - Rohini\n\nPerson: Vibha Praka
@@ -2488,7 +2488,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Gayathri/Rukmini Ramachandran - Ardra
 DTSTART;VALUE=DATE:20260810
 DTEND;VALUE=DATE:20260811
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c016-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Gayathri/Rukmini Ramachandran - Ardra\n\nPers
@@ -2514,7 +2514,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: K Ram Mohan
 DTSTART;VALUE=DATE:20260811
 DTEND;VALUE=DATE:20260812
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d004-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: K Ram Mohan\n\nPerson: K Ram Mohan (D004)
@@ -2540,7 +2540,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Aadi Masa)
 DTSTART;VALUE=DATE:20260812
 DTEND;VALUE=DATE:20260813
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-08-12@kula.local
 CATEGORIES:amavasya,Aadi Amavasai
 DESCRIPTION:Amavasya Tarpanam (Aadi Masa)\n\nSunrise: 05:56  Sunset: 18:31
@@ -2562,7 +2562,7 @@ BEGIN:VEVENT
 SUMMARY:Aadi Amavasai
 DTSTART;VALUE=DATE:20260812
 DTEND;VALUE=DATE:20260813
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2026-08-12@kula.local
 CATEGORIES:festival,Aadi Amavasai
 DESCRIPTION:Aadi Amavasai\n\nSunrise: 05:56  Sunset: 18:31  (Asia/Kolkata)
@@ -2582,7 +2582,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: K Venkateswara Rao - Uttara Phalguni
 DTSTART;VALUE=DATE:20260815
 DTEND;VALUE=DATE:20260816
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d040-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: K Venkateswara Rao - Uttara Phalguni\n\nPerso
@@ -2608,7 +2608,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Lakshmi Ganapathy
 DTSTART;VALUE=DATE:20260816
 DTEND;VALUE=DATE:20260817
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c008-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Lakshmi Ganapathy\n\nPerson: Lakshmi Gana
@@ -2634,7 +2634,7 @@ BEGIN:VEVENT
 SUMMARY:Garuda Panchami (Naga Panchami)
 DTSTART;VALUE=DATE:20260817
 DTEND;VALUE=DATE:20260818
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2026-08-17@kula.local
 CATEGORIES:festival,Garuda Panchami (Naga Panchami)
 DESCRIPTION:Garuda Panchami (Naga Panchami)\n\nSunrise: 05:56  Sunset: 18:
@@ -2654,7 +2654,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Jairam Narayanan
 DTSTART;VALUE=DATE:20260820
 DTEND;VALUE=DATE:20260821
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d005-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Jairam Narayanan\n\nPerson: Jairam Naraya
@@ -2680,7 +2680,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Dyuti Lakshmi Ganapathy - Purva Ashadha
 DTSTART;VALUE=DATE:20260824
 DTEND;VALUE=DATE:20260825
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e032-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Dyuti Lakshmi Ganapathy - Purva Ashadha\n\nPe
@@ -2706,7 +2706,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Avani Masa)
 DTSTART;VALUE=DATE:20260828
 DTEND;VALUE=DATE:20260829
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-08-28@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Avani Masa)\n\nSunrise: 05:57  Sunset: 18:22  (Asia/K
@@ -2726,7 +2726,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Suresh Vish Narayan - Uttara Bhadrapada
 DTSTART;VALUE=DATE:20260830
 DTEND;VALUE=DATE:20260831
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d008-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Suresh Vish Narayan - Uttara Bhadrapada\n\nPe
@@ -2752,7 +2752,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Chetna Bhargava - Mrigashirsha
 DTSTART;VALUE=DATE:20260905
 DTEND;VALUE=DATE:20260906
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d022-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Chetna Bhargava - Mrigashirsha\n\nPerson: Che
@@ -2778,7 +2778,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Kurran Parasuraman Iyer - Mrigashirsha
 DTSTART;VALUE=DATE:20260905
 DTEND;VALUE=DATE:20260906
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e018-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Kurran Parasuraman Iyer - Mrigashirsha\n\nPer
@@ -2805,7 +2805,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vasantha Ram Mohan - Mrigashirsha
 DTSTART;VALUE=DATE:20260905
 DTEND;VALUE=DATE:20260906
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d003-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vasantha Ram Mohan - Mrigashirsha\n\nPerson: 
@@ -2831,7 +2831,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Deepa Ramachandran - Ashlesha
 DTSTART;VALUE=DATE:20260909
 DTEND;VALUE=DATE:20260910
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d039-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Deepa Ramachandran - Ashlesha\n\nPerson: Deep
@@ -2857,7 +2857,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Namrata Natarajan - Ashlesha
 DTSTART;VALUE=DATE:20260909
 DTEND;VALUE=DATE:20260910
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e020-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Namrata Natarajan - Ashlesha\n\nPerson: Namra
@@ -2883,7 +2883,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Avani Masa)
 DTSTART;VALUE=DATE:20260910
 DTEND;VALUE=DATE:20260911
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-09-10@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Avani Masa)\n\nSunrise: 05:57  Sunset: 18:1
@@ -2905,7 +2905,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Srinivas/V Natarajan - Uttara Phalguni
 DTSTART;VALUE=DATE:20260912
 DTEND;VALUE=DATE:20260913
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d014-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Srinivas/V Natarajan - Uttara Phalguni\n\nPer
@@ -2932,7 +2932,7 @@ BEGIN:VEVENT
 SUMMARY:Vinayaka Chaturthi
 DTSTART;VALUE=DATE:20260915
 DTEND;VALUE=DATE:20260916
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2026-09-15@kula.local
 CATEGORIES:festival,Vinayaka Chaturthi
 DESCRIPTION:Vinayaka Chaturthi\n\nSunrise: 05:57  Sunset: 18:10  (Asia/Kol
@@ -2952,7 +2952,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Dhruv Viraj Venkatesan Rajaram - Anuradha
 DTSTART;VALUE=DATE:20260917
 DTEND;VALUE=DATE:20260918
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e024-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Dhruv Viraj Venkatesan Rajaram - Anuradha\n\n
@@ -2979,7 +2979,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Agustya Mani Iyer - Shatabhisha
 DTSTART;VALUE=DATE:20260925
 DTEND;VALUE=DATE:20260926
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e034-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Agustya Mani Iyer - Shatabhisha\n\nPerson: Ag
@@ -3005,7 +3005,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Purattasi Masa)
 DTSTART;VALUE=DATE:20260926
 DTEND;VALUE=DATE:20260927
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-09-26@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Purattasi Masa)\n\nSunrise: 05:57  Sunset: 18:02  (As
@@ -3025,7 +3025,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Narayanan
 DTSTART;VALUE=DATE:20260928
 DTEND;VALUE=DATE:20260929
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c002-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Narayanan\n\nPerson: Narayanan (C002)\nRe
@@ -3051,7 +3051,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sumitra Viswanath - Krittika
 DTSTART;VALUE=DATE:20261001
 DTEND;VALUE=DATE:20261002
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d011-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sumitra Viswanath - Krittika\n\nPerson: Sumit
@@ -3077,7 +3077,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Svaksha - Mrigashirsha
 DTSTART;VALUE=DATE:20261002
 DTEND;VALUE=DATE:20261003
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f003-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Svaksha - Mrigashirsha\n\nPerson: Svaksha (F0
@@ -3103,7 +3103,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: L.Mill Krishna Iyer
 DTSTART;VALUE=DATE:20261003
 DTEND;VALUE=DATE:20261004
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-b009-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: L.Mill Krishna Iyer\n\nPerson: L.Mill Kri
@@ -3129,7 +3129,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Lakshmi Naresh - Punarvasu
 DTSTART;VALUE=DATE:20261004
 DTEND;VALUE=DATE:20261005
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d044-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Lakshmi Naresh - Punarvasu\n\nPerson: Lakshmi
@@ -3155,7 +3155,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Abhinav Ramnath - Magha
 DTSTART;VALUE=DATE:20261007
 DTEND;VALUE=DATE:20261008
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e038-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Abhinav Ramnath - Magha\n\nPerson: Abhinav Ra
@@ -3181,7 +3181,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Purattasi Masa)
 DTSTART;VALUE=DATE:20261010
 DTEND;VALUE=DATE:20261011
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-10-10@kula.local
 CATEGORIES:amavasya,Mahalaya Amavasya
 DESCRIPTION:Amavasya Tarpanam (Purattasi Masa)\n\nSunrise: 05:58  Sunset: 
@@ -3204,7 +3204,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: V Santhanam - Anuradha
 DTSTART;VALUE=DATE:20261014
 DTEND;VALUE=DATE:20261015
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d002-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: V Santhanam - Anuradha\n\nPerson: V Santhanam
@@ -3230,7 +3230,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Anahita Vijay - Jyeshtha
 DTSTART;VALUE=DATE:20261016
 DTEND;VALUE=DATE:20261017
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e044-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Anahita Vijay - Jyeshtha\n\nPerson: Anahita V
@@ -3256,7 +3256,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Annapurani Sundar - Mula
 DTSTART;VALUE=DATE:20261017
 DTEND;VALUE=DATE:20261018
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c020-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Annapurani Sundar - Mula\n\nPerson: Annapuran
@@ -3282,7 +3282,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Aadya - Shatabhisha
 DTSTART;VALUE=DATE:20261022
 DTEND;VALUE=DATE:20261023
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f010-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Aadya - Shatabhisha\n\nPerson: Aadya (F010)\n
@@ -3308,7 +3308,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Saatvika Venkatesh - Uttara Bhadrapada
 DTSTART;VALUE=DATE:20261024
 DTEND;VALUE=DATE:20261025
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f009-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Saatvika Venkatesh - Uttara Bhadrapada\n\nPer
@@ -3334,7 +3334,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Rajesh Sundar - Ashwini
 DTSTART;VALUE=DATE:20261026
 DTEND;VALUE=DATE:20261027
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d045-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Rajesh Sundar - Ashwini\n\nPerson: Rajesh Sun
@@ -3360,7 +3360,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Suresh Sundar - Ashwini
 DTSTART;VALUE=DATE:20261026
 DTEND;VALUE=DATE:20261027
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d046-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Suresh Sundar - Ashwini\n\nPerson: Suresh Sun
@@ -3386,7 +3386,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Aippasi Masa)
 DTSTART;VALUE=DATE:20261026
 DTEND;VALUE=DATE:20261027
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-10-26@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Aippasi Masa)\n\nSunrise: 06:00  Sunset: 17:44  (Asia
@@ -3406,7 +3406,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vidya Rao - Ardra
 DTSTART;VALUE=DATE:20261031
 DTEND;VALUE=DATE:20261101
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d036-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vidya Rao - Ardra\n\nPerson: Vidya Rao (D036)
@@ -3432,7 +3432,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Adi Amartya Shankar - Ashlesha
 DTSTART;VALUE=DATE:20261102
 DTEND;VALUE=DATE:20261103
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f001-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Adi Amartya Shankar - Ashlesha\n\nPerson: Adi
@@ -3458,7 +3458,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Viraj Ved Shankar - Ashlesha
 DTSTART;VALUE=DATE:20261102
 DTEND;VALUE=DATE:20261103
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f002-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Viraj Ved Shankar - Ashlesha\n\nPerson: Viraj
@@ -3484,7 +3484,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vidyut Keshav Ganapathy - Chitra
 DTSTART;VALUE=DATE:20261107
 DTEND;VALUE=DATE:20261108
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e033-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vidyut Keshav Ganapathy - Chitra\n\nPerson: V
@@ -3510,7 +3510,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Aippasi Masa)
 DTSTART;VALUE=DATE:20261108
 DTEND;VALUE=DATE:20261109
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-11-08@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Aippasi Masa)\n\nSunrise: 06:04  Sunset: 17
@@ -3532,7 +3532,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Niveditha Naresh - Vishakha
 DTSTART;VALUE=DATE:20261110
 DTEND;VALUE=DATE:20261111
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e046-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Niveditha Naresh - Vishakha\n\nPerson: Nivedi
@@ -3558,7 +3558,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Priya Vijay Ramachandran - Vishakha
 DTSTART;VALUE=DATE:20261110
 DTEND;VALUE=DATE:20261111
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d042-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Priya Vijay Ramachandran - Vishakha\n\nPerson
@@ -3584,7 +3584,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Shreyathi Suresh - Mula
 DTSTART;VALUE=DATE:20261113
 DTEND;VALUE=DATE:20261114
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d054-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Shreyathi Suresh - Mula\n\nPerson: Shreyathi 
@@ -3610,7 +3610,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Karthik Ram Mohan - Krittika
 DTSTART;VALUE=DATE:20261124
 DTEND;VALUE=DATE:20261125
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e005-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Karthik Ram Mohan - Krittika\n\nPerson: Karth
@@ -3636,7 +3636,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Varun Bhargava Ganapathy - Krittika
 DTSTART;VALUE=DATE:20261124
 DTEND;VALUE=DATE:20261125
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e029-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Varun Bhargava Ganapathy - Krittika\n\nPerson
@@ -3662,7 +3662,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Karthigai Masa)
 DTSTART;VALUE=DATE:20261124
 DTEND;VALUE=DATE:20261125
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-11-24@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Karthigai Masa)\n\nSunrise: 06:11  Sunset: 17:39  (As
@@ -3682,7 +3682,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Sharada/Kunju Mani
 DTSTART;VALUE=DATE:20261126
 DTEND;VALUE=DATE:20261127
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c013-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Sharada/Kunju Mani\n\nPerson: Sharada/Kun
@@ -3709,7 +3709,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Rajasree Venkatesh - Mrigashirsha
 DTSTART;VALUE=DATE:20261126
 DTEND;VALUE=DATE:20261127
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e012-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Rajasree Venkatesh - Mrigashirsha\n\nPerson: 
@@ -3735,7 +3735,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: P V Rajaram - Pushya
 DTSTART;VALUE=DATE:20261129
 DTEND;VALUE=DATE:20261130
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d017-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: P V Rajaram - Pushya\n\nPerson: P V Rajaram (
@@ -3761,7 +3761,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Devika Lakshmi Ganapathy - Hasta
 DTSTART;VALUE=DATE:20261204
 DTEND;VALUE=DATE:20261205
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e031-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Devika Lakshmi Ganapathy - Hasta\n\nPerson: D
@@ -3787,7 +3787,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: K S Sankaranarayanan - Hasta
 DTSTART;VALUE=DATE:20261204
 DTEND;VALUE=DATE:20261205
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e002-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: K S Sankaranarayanan - Hasta\n\nPerson: K S S
@@ -3813,7 +3813,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Abby Chen - Chitra
 DTSTART;VALUE=DATE:20261205
 DTEND;VALUE=DATE:20261206
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e014-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Abby Chen - Chitra\n\nPerson: Abby Chen (E014
@@ -3839,7 +3839,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: V /Viswanath Shreedar - Swati
 DTSTART;VALUE=DATE:20261206
 DTEND;VALUE=DATE:20261207
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d010-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: V /Viswanath Shreedar - Swati\n\nPerson: V /V
@@ -3865,7 +3865,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Shruti Anand - Vishakha
 DTSTART;VALUE=DATE:20261207
 DTEND;VALUE=DATE:20261208
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e008-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Shruti Anand - Vishakha\n\nPerson: Shruti Ana
@@ -3891,7 +3891,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Karthigai Masa)
 DTSTART;VALUE=DATE:20261208
 DTEND;VALUE=DATE:20261209
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2026-12-08@kula.local
 CATEGORIES:amavasya,Deepavali
 DESCRIPTION:Amavasya Tarpanam (Karthigai Masa)\n\nSunrise: 06:18  Sunset: 
@@ -3914,7 +3914,7 @@ BEGIN:VEVENT
 SUMMARY:Deepavali
 DTSTART;VALUE=DATE:20261208
 DTEND;VALUE=DATE:20261209
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2026-12-08@kula.local
 CATEGORIES:festival,Deepavali
 DESCRIPTION:Deepavali\n\nSunrise: 06:18  Sunset: 17:42  (Asia/Kolkata)\nAp
@@ -3934,7 +3934,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Ashok Subramaniam - Jyeshtha
 DTSTART;VALUE=DATE:20261209
 DTEND;VALUE=DATE:20261210
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d031-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Ashok Subramaniam - Jyeshtha\n\nPerson: Ashok
@@ -3960,7 +3960,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Parvati
 DTSTART;VALUE=DATE:20261211
 DTEND;VALUE=DATE:20261212
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c019-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Parvati\n\nPerson: Parvati (C019)\nRecord
@@ -3986,7 +3986,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Nishanth Ramachandran - Purva Ashadha
 DTSTART;VALUE=DATE:20261211
 DTEND;VALUE=DATE:20261212
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e025-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Nishanth Ramachandran - Purva Ashadha\n\nPers
@@ -4013,7 +4013,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Seethalakshmi/Vijaya Narayanan - Purva Ashadha
 DTSTART;VALUE=DATE:20261211
 DTEND;VALUE=DATE:20261212
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c006-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Seethalakshmi/Vijaya Narayanan - Purva Ashadh
@@ -4040,7 +4040,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: C.K.Lakshmanan
 DTSTART;VALUE=DATE:20261212
 DTEND;VALUE=DATE:20261213
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c018-shraddha-2026@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: C.K.Lakshmanan\n\nPerson: C.K.Lakshmanan 
@@ -4067,7 +4067,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Nikhil Ramachandran - Dhanishtha
 DTSTART;VALUE=DATE:20261215
 DTEND;VALUE=DATE:20261216
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e026-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Nikhil Ramachandran - Dhanishtha\n\nPerson: N
@@ -4093,7 +4093,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Naresh Lakshmanan - Bharani
 DTSTART;VALUE=DATE:20261221
 DTEND;VALUE=DATE:20261222
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d043-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Naresh Lakshmanan - Bharani\n\nPerson: Naresh
@@ -4119,7 +4119,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Prabha Santhanam - Rohini
 DTSTART;VALUE=DATE:20261223
 DTEND;VALUE=DATE:20261224
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e001-janma-2026@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Prabha Santhanam - Rohini\n\nPerson: Prabha S
@@ -4145,7 +4145,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Margazhi Masa)
 DTSTART;VALUE=DATE:20261224
 DTEND;VALUE=DATE:20261225
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2026-12-24@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Margazhi Masa)\n\nSunrise: 06:27  Sunset: 17:49  (Asi
@@ -4165,7 +4165,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Margazhi Masa)
 DTSTART;VALUE=DATE:20270107
 DTEND;VALUE=DATE:20270108
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-01-07@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Margazhi Masa)\n\nSunrise: 06:32  Sunset: 1
@@ -4187,7 +4187,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Seethalakshmi/Vijaya Narayanan - Purva Ashadha
 DTSTART;VALUE=DATE:20270107
 DTEND;VALUE=DATE:20270108
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c006-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Seethalakshmi/Vijaya Narayanan - Purva Ashadh
@@ -4214,7 +4214,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Nikhil Ramachandran - Dhanishtha
 DTSTART;VALUE=DATE:20270111
 DTEND;VALUE=DATE:20270112
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e026-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Nikhil Ramachandran - Dhanishtha\n\nPerson: N
@@ -4240,7 +4240,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Roopa Karthik - Shatabhisha
 DTSTART;VALUE=DATE:20270112
 DTEND;VALUE=DATE:20270113
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e006-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Roopa Karthik - Shatabhisha\n\nPerson: Roopa 
@@ -4266,7 +4266,7 @@ BEGIN:VEVENT
 SUMMARY:Pongal
 DTSTART;VALUE=DATE:20270114
 DTEND;VALUE=DATE:20270115
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2027-01-14@kula.local
 CATEGORIES:festival,Pongal
 DESCRIPTION:Pongal\n\nSunrise: 06:34  Sunset: 18:00  (Asia/Kolkata)\nApara
@@ -4286,7 +4286,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Jyothirmai Narayan - Bharani
 DTSTART;VALUE=DATE:20270117
 DTEND;VALUE=DATE:20270118
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d009-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Jyothirmai Narayan - Bharani\n\nPerson: Jyoth
@@ -4312,7 +4312,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Naresh Lakshmanan - Bharani
 DTSTART;VALUE=DATE:20270117
 DTEND;VALUE=DATE:20270118
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d043-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Naresh Lakshmanan - Bharani\n\nPerson: Naresh
@@ -4338,7 +4338,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vish Venkatraman - Bharani
 DTSTART;VALUE=DATE:20270117
 DTEND;VALUE=DATE:20270118
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d028-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vish Venkatraman - Bharani\n\nPerson: Vish Ve
@@ -4364,7 +4364,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Aryaman Mani - Rohini
 DTSTART;VALUE=DATE:20270119
 DTEND;VALUE=DATE:20270120
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e043-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Aryaman Mani - Rohini\n\nPerson: Aryaman Mani
@@ -4390,7 +4390,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Thai Masa)
 DTSTART;VALUE=DATE:20270122
 DTEND;VALUE=DATE:20270123
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-01-22@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Thai Masa)\n\nSunrise: 06:35  Sunset: 18:05  (Asia/Ko
@@ -4410,7 +4410,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vijay Ramachandran - Pushya
 DTSTART;VALUE=DATE:20270123
 DTEND;VALUE=DATE:20270124
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d041-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vijay Ramachandran - Pushya\n\nPerson: Vijay 
@@ -4436,7 +4436,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Indu/Valli Mani Iyer - Magha
 DTSTART;VALUE=DATE:20270124
 DTEND;VALUE=DATE:20270125
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d026-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Indu/Valli Mani Iyer - Magha\n\nPerson: Indu/
@@ -4462,7 +4462,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Thejaswini Renganathan - Hasta
 DTSTART;VALUE=DATE:20270127
 DTEND;VALUE=DATE:20270128
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e052-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Thejaswini Renganathan - Hasta\n\nPerson: The
@@ -4488,7 +4488,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Ramasubban/Baba
 DTSTART;VALUE=DATE:20270129
 DTEND;VALUE=DATE:20270130
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c012-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Ramasubban/Baba\n\nPerson: Ramasubban/Bab
@@ -4514,7 +4514,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Deekshita Shiva Ramalingam - Vishakha
 DTSTART;VALUE=DATE:20270130
 DTEND;VALUE=DATE:20270131
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e048-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Deekshita Shiva Ramalingam - Vishakha\n\nPers
@@ -4540,7 +4540,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Venkataraman - Anuradha
 DTSTART;VALUE=DATE:20270131
 DTEND;VALUE=DATE:20270201
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d050-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Venkataraman - Anuradha\n\nPerson: Venkataram
@@ -4566,7 +4566,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Pranita Venkatesh - Mula
 DTSTART;VALUE=DATE:20270203
 DTEND;VALUE=DATE:20270204
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f008-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Pranita Venkatesh - Mula\n\nPerson: Pranita V
@@ -4592,7 +4592,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Jaidev Ram Mohan - Purva Ashadha
 DTSTART;VALUE=DATE:20270204
 DTEND;VALUE=DATE:20270205
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e007-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Jaidev Ram Mohan - Purva Ashadha\n\nPerson: J
@@ -4618,7 +4618,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Thai Masa)
 DTSTART;VALUE=DATE:20270206
 DTEND;VALUE=DATE:20270207
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-02-06@kula.local
 CATEGORIES:amavasya,Thai Amavasai
 DESCRIPTION:Amavasya Tarpanam (Thai Masa)\n\nSunrise: 06:34  Sunset: 18:11
@@ -4640,7 +4640,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Tejas - Shravana
 DTSTART;VALUE=DATE:20270206
 DTEND;VALUE=DATE:20270207
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f005-janma-2027@kula.local
 CATEGORIES:janma_nakshatra,Thai Amavasai
 DESCRIPTION:Janma Nakshatra: Tejas - Shravana\n\nPerson: Tejas (F005)\nRec
@@ -4666,7 +4666,7 @@ BEGIN:VEVENT
 SUMMARY:Thai Amavasai
 DTSTART;VALUE=DATE:20270206
 DTEND;VALUE=DATE:20270207
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2027-02-06@kula.local
 CATEGORIES:festival,Thai Amavasai
 DESCRIPTION:Thai Amavasai\n\nSunrise: 06:34  Sunset: 18:11  (Asia/Kolkata)
@@ -4686,7 +4686,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Navina Natarajan - Shatabhisha
 DTSTART;VALUE=DATE:20270208
 DTEND;VALUE=DATE:20270209
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d015-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Navina Natarajan - Shatabhisha\n\nPerson: Nav
@@ -4712,7 +4712,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Priya Prakash - Shatabhisha
 DTSTART;VALUE=DATE:20270208
 DTEND;VALUE=DATE:20270209
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d048-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Priya Prakash - Shatabhisha\n\nPerson: Priya 
@@ -4738,7 +4738,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Narasimhan Ravikiran - Uttara Bhadrapada
 DTSTART;VALUE=DATE:20270210
 DTEND;VALUE=DATE:20270211
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d025-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Narasimhan Ravikiran - Uttara Bhadrapada\n\nP
@@ -4764,7 +4764,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Viswanathan Venkatraman
 DTSTART;VALUE=DATE:20270211
 DTEND;VALUE=DATE:20270212
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c009-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Viswanathan Venkatraman\n\nPerson: Viswan
@@ -4791,7 +4791,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Viswanathan Narayanan
 DTSTART;VALUE=DATE:20270213
 DTEND;VALUE=DATE:20270214
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c005-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Viswanathan Narayanan\n\nPerson: Viswanat
@@ -4817,7 +4817,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Kala Ganapathy - Pushya
 DTSTART;VALUE=DATE:20270219
 DTEND;VALUE=DATE:20270220
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d023-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Kala Ganapathy - Pushya\n\nPerson: Kala Ganap
@@ -4843,7 +4843,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Lata Ganapathy - Pushya
 DTSTART;VALUE=DATE:20270219
 DTEND;VALUE=DATE:20270220
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d024-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Lata Ganapathy - Pushya\n\nPerson: Lata Ganap
@@ -4869,7 +4869,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Rajat Iyer - Pushya
 DTSTART;VALUE=DATE:20270219
 DTEND;VALUE=DATE:20270220
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e019-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Rajat Iyer - Pushya\n\nPerson: Rajat Iyer (E0
@@ -4895,7 +4895,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Subramanian Krishnan - Uttara Phalguni
 DTSTART;VALUE=DATE:20270223
 DTEND;VALUE=DATE:20270224
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d035-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Subramanian Krishnan - Uttara Phalguni\n\nPer
@@ -4921,7 +4921,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Saradha Venkateswaran
 DTSTART;VALUE=DATE:20270302
 DTEND;VALUE=DATE:20270303
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c004-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Saradha Venkateswaran\n\nPerson: Saradha 
@@ -4947,7 +4947,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Ramachandran/Ajoy Narayanan - Mula
 DTSTART;VALUE=DATE:20270302
 DTEND;VALUE=DATE:20270303
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d018-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Ramachandran/Ajoy Narayanan - Mula\n\nPerson:
@@ -4973,7 +4973,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Maasi Masa)
 DTSTART;VALUE=DATE:20270307
 DTEND;VALUE=DATE:20270308
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-03-07@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Maasi Masa)\n\nSunrise: 06:21  Sunset: 18:1
@@ -4995,7 +4995,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sumukhi Ramnath - Pushya
 DTSTART;VALUE=DATE:20270318
 DTEND;VALUE=DATE:20270319
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e040-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sumukhi Ramnath - Pushya\n\nPerson: Sumukhi R
@@ -5021,7 +5021,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Rajam Narayanan
 DTSTART;VALUE=DATE:20270319
 DTEND;VALUE=DATE:20270320
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c001-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Rajam Narayanan\n\nPerson: Rajam Narayana
@@ -5047,7 +5047,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sanjit Jaidev - Magha
 DTSTART;VALUE=DATE:20270320
 DTEND;VALUE=DATE:20270321
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f006-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sanjit Jaidev - Magha\n\nPerson: Sanjit Jaide
@@ -5073,7 +5073,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Divya Valli Rajaram - Purva Phalguni
 DTSTART;VALUE=DATE:20270321
 DTEND;VALUE=DATE:20270322
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d016-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Divya Valli Rajaram - Purva Phalguni\n\nPerso
@@ -5100,7 +5100,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Uttara Krishnan - Uttara Phalguni
 DTSTART;VALUE=DATE:20270322
 DTEND;VALUE=DATE:20270323
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e041-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Uttara Krishnan - Uttara Phalguni\n\nPerson: 
@@ -5126,7 +5126,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Panguni Masa)
 DTSTART;VALUE=DATE:20270322
 DTEND;VALUE=DATE:20270323
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-03-22@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Panguni Masa)\n\nSunrise: 06:11  Sunset: 18:20  (Asia
@@ -5146,7 +5146,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sandhya Ashok - Jyeshtha
 DTSTART;VALUE=DATE:20270328
 DTEND;VALUE=DATE:20270329
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d030-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sandhya Ashok - Jyeshtha\n\nPerson: Sandhya A
@@ -5172,7 +5172,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sathvika Ashok - Mula
 DTSTART;VALUE=DATE:20270329
 DTEND;VALUE=DATE:20270330
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e037-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sathvika Ashok - Mula\n\nPerson: Sathvika Ash
@@ -5198,7 +5198,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: P V /Venkateswaran Rajamani
 DTSTART;VALUE=DATE:20270331
 DTEND;VALUE=DATE:20270401
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c003-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: P V /Venkateswaran Rajamani\n\nPerson: P 
@@ -5225,7 +5225,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vidya Ramnath - Purva Ashadha
 DTSTART;VALUE=DATE:20270331
 DTEND;VALUE=DATE:20270401
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d033-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vidya Ramnath - Purva Ashadha\n\nPerson: Vidy
@@ -5251,7 +5251,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Rishi Guha Narayan - Uttara Ashadha
 DTSTART;VALUE=DATE:20270401
 DTEND;VALUE=DATE:20270402
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e013-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Rishi Guha Narayan - Uttara Ashadha\n\nPerson
@@ -5277,7 +5277,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Krithika Suresh - Shatabhisha
 DTSTART;VALUE=DATE:20270404
 DTEND;VALUE=DATE:20270405
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f013-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Krithika Suresh - Shatabhisha\n\nPerson: Krit
@@ -5303,7 +5303,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Siddarth Naresh - Shatabhisha
 DTSTART;VALUE=DATE:20270404
 DTEND;VALUE=DATE:20270405
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e045-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Siddarth Naresh - Shatabhisha\n\nPerson: Sidd
@@ -5329,7 +5329,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Panguni Masa)
 DTSTART;VALUE=DATE:20270406
 DTEND;VALUE=DATE:20270407
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-04-06@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Panguni Masa)\n\nSunrise: 06:02  Sunset: 18
@@ -5351,7 +5351,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Valliammal
 DTSTART;VALUE=DATE:20270408
 DTEND;VALUE=DATE:20270409
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-b002-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Valliammal\n\nPerson: Valliammal (B002)\n
@@ -5377,7 +5377,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Saradha Mahadevan
 DTSTART;VALUE=DATE:20270409
 DTEND;VALUE=DATE:20270410
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c022-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Saradha Mahadevan\n\nPerson: Saradha Maha
@@ -5403,7 +5403,7 @@ BEGIN:VEVENT
 SUMMARY:Puthandu (Tamil New Year)
 DTSTART;VALUE=DATE:20270414
 DTEND;VALUE=DATE:20270415
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2027-04-14@kula.local
 CATEGORIES:festival,Puthandu (Tamil New Year)
 DESCRIPTION:Puthandu (Tamil New Year)\n\nSunrise: 05:57  Sunset: 18:21  (A
@@ -5423,7 +5423,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: M Sundar
 DTSTART;VALUE=DATE:20270419
 DTEND;VALUE=DATE:20270420
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c021-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: M Sundar\n\nPerson: M Sundar (C021)\nReco
@@ -5449,7 +5449,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Chithirai Masa)
 DTSTART;VALUE=DATE:20270420
 DTEND;VALUE=DATE:20270421
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-04-20@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Chithirai Masa)\n\nSunrise: 05:53  Sunset: 18:22  (As
@@ -5469,7 +5469,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Mahadevan
 DTSTART;VALUE=DATE:20270424
 DTEND;VALUE=DATE:20270425
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c023-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Mahadevan\n\nPerson: Mahadevan (C023)\nRe
@@ -5495,7 +5495,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sandhya Iyer - Mula
 DTSTART;VALUE=DATE:20270426
 DTEND;VALUE=DATE:20270427
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d029-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sandhya Iyer - Mula\n\nPerson: Sandhya Iyer (
@@ -5521,7 +5521,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Suresh Renganathan - Dhanishtha
 DTSTART;VALUE=DATE:20270430
 DTEND;VALUE=DATE:20270501
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e053-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Suresh Renganathan - Dhanishtha\n\nPerson: Su
@@ -5547,7 +5547,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: V.V. Viswanatha Iyer
 DTSTART;VALUE=DATE:20270501
 DTEND;VALUE=DATE:20270502
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-b001-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: V.V. Viswanatha Iyer\n\nPerson: V.V. Visw
@@ -5574,7 +5574,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Viswanathan Ganapathy Iyer - Purva Bhadrapada
 DTSTART;VALUE=DATE:20270502
 DTEND;VALUE=DATE:20270503
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c007-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Viswanathan Ganapathy Iyer - Purva Bhadrapada
@@ -5601,7 +5601,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Chithirai Masa)
 DTSTART;VALUE=DATE:20270506
 DTEND;VALUE=DATE:20270507
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-05-06@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Chithirai Masa)\n\nSunrise: 05:46  Sunset: 
@@ -5623,7 +5623,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Spandana Arvapalli - Bharani
 DTSTART;VALUE=DATE:20270506
 DTEND;VALUE=DATE:20270507
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e004-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Spandana Arvapalli - Bharani\n\nPerson: Spand
@@ -5649,7 +5649,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: V. Krishnamurthy
 DTSTART;VALUE=DATE:20270512
 DTEND;VALUE=DATE:20270513
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c025-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: V. Krishnamurthy\n\nPerson: V. Krishnamur
@@ -5675,7 +5675,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Manasi Ramnath - Uttara Phalguni
 DTSTART;VALUE=DATE:20270516
 DTEND;VALUE=DATE:20270517
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e039-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Manasi Ramnath - Uttara Phalguni\n\nPerson: M
@@ -5701,7 +5701,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sharath Kumar Surendra - Swati
 DTSTART;VALUE=DATE:20270519
 DTEND;VALUE=DATE:20270520
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e017-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sharath Kumar Surendra - Swati\n\nPerson: Sha
@@ -5727,7 +5727,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Shreya Viswanath - Vishakha
 DTSTART;VALUE=DATE:20270520
 DTEND;VALUE=DATE:20270521
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e016-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Shreya Viswanath - Vishakha\n\nPerson: Shreya
@@ -5753,7 +5753,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Vaikasi Masa)
 DTSTART;VALUE=DATE:20270520
 DTEND;VALUE=DATE:20270521
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-05-20@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Vaikasi Masa)\n\nSunrise: 05:42  Sunset: 18:28  (Asia
@@ -5773,7 +5773,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Anoushka Mani - Mula
 DTSTART;VALUE=DATE:20270523
 DTEND;VALUE=DATE:20270524
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e042-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Anoushka Mani - Mula\n\nPerson: Anoushka Mani
@@ -5799,7 +5799,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Shraddha Viswanath
 DTSTART;VALUE=DATE:20270524
 DTEND;VALUE=DATE:20270525
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e015-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Shraddha Viswanath\n\nPerson: Shraddha Vi
@@ -5826,7 +5826,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Usha Narayanan
 DTSTART;VALUE=DATE:20270526
 DTEND;VALUE=DATE:20270527
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d007-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Usha Narayanan\n\nPerson: Usha Narayanan 
@@ -5852,7 +5852,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Supraja Venkatraman
 DTSTART;VALUE=DATE:20270528
 DTEND;VALUE=DATE:20270529
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e050-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Supraja Venkatraman\n\nPerson: Supraja Ve
@@ -5879,7 +5879,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Vaikasi Masa)
 DTSTART;VALUE=DATE:20270604
 DTEND;VALUE=DATE:20270605
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-06-04@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Vaikasi Masa)\n\nSunrise: 05:41  Sunset: 18
@@ -5901,7 +5901,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Valli ambal Iyer
 DTSTART;VALUE=DATE:20270607
 DTEND;VALUE=DATE:20270608
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-b008-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Valli ambal Iyer\n\nPerson: Valli ambal I
@@ -5927,7 +5927,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Shreekant Parasuraman - Ashlesha
 DTSTART;VALUE=DATE:20270609
 DTEND;VALUE=DATE:20270610
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d012-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Shreekant Parasuraman - Ashlesha\n\nPerson: S
@@ -5953,7 +5953,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Uma Venkataraman - Purva Phalguni
 DTSTART;VALUE=DATE:20270611
 DTEND;VALUE=DATE:20270612
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d051-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Uma Venkataraman - Purva Phalguni\n\nPerson: 
@@ -5979,7 +5979,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Hindol Mukherjee
 DTSTART;VALUE=DATE:20270612
 DTEND;VALUE=DATE:20270613
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e021-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Hindol Mukherjee\n\nPerson: Hindol Mukher
@@ -6005,7 +6005,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Renganathan - Uttara Phalguni
 DTSTART;VALUE=DATE:20270612
 DTEND;VALUE=DATE:20270613
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d052-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Renganathan - Uttara Phalguni\n\nPerson: Reng
@@ -6031,7 +6031,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Aruna Renganathan - Swati
 DTSTART;VALUE=DATE:20270615
 DTEND;VALUE=DATE:20270616
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d053-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Aruna Renganathan - Swati\n\nPerson: Aruna Re
@@ -6057,7 +6057,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Aani Masa)
 DTSTART;VALUE=DATE:20270618
 DTEND;VALUE=DATE:20270619
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-06-18@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Aani Masa)\n\nSunrise: 05:42  Sunset: 18:37  (Asia/Ko
@@ -6077,7 +6077,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Venkatesh - Mula
 DTSTART;VALUE=DATE:20270619
 DTEND;VALUE=DATE:20270620
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e011-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Venkatesh - Mula\n\nPerson: Venkatesh (E011)
@@ -6103,7 +6103,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Aani Masa)
 DTSTART;VALUE=DATE:20270619
 DTEND;VALUE=DATE:20270620
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-06-19@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Aani Masa)\n\nSunrise: 05:43  Sunset: 18:37  (Asia/Ko
@@ -6123,7 +6123,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Arvind Mani Iyer - Dhanishtha
 DTSTART;VALUE=DATE:20270624
 DTEND;VALUE=DATE:20270625
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d027-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Arvind Mani Iyer - Dhanishtha\n\nPerson: Arvi
@@ -6149,7 +6149,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Prakash Mahadevan - Revati
 DTSTART;VALUE=DATE:20270628
 DTEND;VALUE=DATE:20270629
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d047-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Prakash Mahadevan - Revati\n\nPerson: Prakash
@@ -6175,7 +6175,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vidya Ramachandran - Ashwini
 DTSTART;VALUE=DATE:20270629
 DTEND;VALUE=DATE:20270630
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d032-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vidya Ramachandran - Ashwini\n\nPerson: Vidya
@@ -6201,7 +6201,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vishhwanath/Sriram Ganapathy - Rohini
 DTSTART;VALUE=DATE:20270702
 DTEND;VALUE=DATE:20270703
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d021-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vishhwanath/Sriram Ganapathy - Rohini\n\nPers
@@ -6227,7 +6227,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Aani Masa)
 DTSTART;VALUE=DATE:20270703
 DTEND;VALUE=DATE:20270704
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-07-03@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Aani Masa)\n\nSunrise: 05:46  Sunset: 18:39
@@ -6249,7 +6249,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Bhanumathi Santhanam
 DTSTART;VALUE=DATE:20270707
 DTEND;VALUE=DATE:20270708
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d001-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Bhanumathi Santhanam\n\nPerson: Bhanumath
@@ -6275,7 +6275,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Ananya Ashok - Magha
 DTSTART;VALUE=DATE:20270707
 DTEND;VALUE=DATE:20270708
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e035-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Ananya Ashok - Magha\n\nPerson: Ananya Ashok 
@@ -6301,7 +6301,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Krishnan Subramanian Mani
 DTSTART;VALUE=DATE:20270714
 DTEND;VALUE=DATE:20270715
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c014-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Krishnan Subramanian Mani\n\nPerson: Kris
@@ -6328,7 +6328,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Aadi Masa)
 DTSTART;VALUE=DATE:20270718
 DTEND;VALUE=DATE:20270719
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-07-18@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Aadi Masa)\n\nSunrise: 05:50  Sunset: 18:39  (Asia/Ko
@@ -6348,7 +6348,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Bharathi Mani - Rohini
 DTSTART;VALUE=DATE:20270729
 DTEND;VALUE=DATE:20270730
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d037-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Bharathi Mani - Rohini\n\nPerson: Bharathi Ma
@@ -6374,7 +6374,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vibha Prakash - Rohini
 DTSTART;VALUE=DATE:20270729
 DTEND;VALUE=DATE:20270730
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d049-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vibha Prakash - Rohini\n\nPerson: Vibha Praka
@@ -6400,7 +6400,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Gayathri/Rukmini Ramachandran - Ardra
 DTSTART;VALUE=DATE:20270731
 DTEND;VALUE=DATE:20270801
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c016-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Gayathri/Rukmini Ramachandran - Ardra\n\nPers
@@ -6426,7 +6426,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: K Ram Mohan
 DTSTART;VALUE=DATE:20270801
 DTEND;VALUE=DATE:20270802
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d004-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: K Ram Mohan\n\nPerson: K Ram Mohan (D004)
@@ -6452,7 +6452,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Aadi Masa)
 DTSTART;VALUE=DATE:20270802
 DTEND;VALUE=DATE:20270803
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-08-02@kula.local
 CATEGORIES:amavasya,Aadi Amavasai
 DESCRIPTION:Amavasya Tarpanam (Aadi Masa)\n\nSunrise: 05:54  Sunset: 18:36
@@ -6474,7 +6474,7 @@ BEGIN:VEVENT
 SUMMARY:Aadi Amavasai
 DTSTART;VALUE=DATE:20270802
 DTEND;VALUE=DATE:20270803
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2027-08-02@kula.local
 CATEGORIES:festival,Aadi Amavasai
 DESCRIPTION:Aadi Amavasai\n\nSunrise: 05:54  Sunset: 18:36  (Asia/Kolkata)
@@ -6494,7 +6494,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Lakshmi Ganapathy
 DTSTART;VALUE=DATE:20270805
 DTEND;VALUE=DATE:20270806
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c008-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Lakshmi Ganapathy\n\nPerson: Lakshmi Gana
@@ -6520,7 +6520,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: K Venkateswara Rao - Uttara Phalguni
 DTSTART;VALUE=DATE:20270806
 DTEND;VALUE=DATE:20270807
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d040-janma-2027@kula.local
 CATEGORIES:janma_nakshatra,Garuda Panchami (Naga Panchami)
 DESCRIPTION:Janma Nakshatra: K Venkateswara Rao - Uttara Phalguni\n\nPerso
@@ -6547,7 +6547,7 @@ BEGIN:VEVENT
 SUMMARY:Garuda Panchami (Naga Panchami)
 DTSTART;VALUE=DATE:20270806
 DTEND;VALUE=DATE:20270807
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2027-08-06@kula.local
 CATEGORIES:festival,Garuda Panchami (Naga Panchami)
 DESCRIPTION:Garuda Panchami (Naga Panchami)\n\nSunrise: 05:55  Sunset: 18:
@@ -6567,7 +6567,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Lakshmi/Annam Ramasubban
 DTSTART;VALUE=DATE:20270807
 DTEND;VALUE=DATE:20270808
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c011-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Lakshmi/Annam Ramasubban\n\nPerson: Laksh
@@ -6593,7 +6593,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Raksha Karthik Mohan - Vishakha
 DTSTART;VALUE=DATE:20270810
 DTEND;VALUE=DATE:20270811
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f004-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Raksha Karthik Mohan - Vishakha\n\nPerson: Ra
@@ -6619,7 +6619,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Ravi Manik - Vishakha
 DTSTART;VALUE=DATE:20270810
 DTEND;VALUE=DATE:20270811
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d038-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Ravi Manik - Vishakha\n\nPerson: Ravi Manik (
@@ -6645,7 +6645,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Nikita Natarajan - Anuradha
 DTSTART;VALUE=DATE:20270811
 DTEND;VALUE=DATE:20270812
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e022-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Nikita Natarajan - Anuradha\n\nPerson: Nikita
@@ -6671,7 +6671,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Rajalakshmi Krishnamurthy
 DTSTART;VALUE=DATE:20270812
 DTEND;VALUE=DATE:20270813
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c024-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Rajalakshmi Krishnamurthy\n\nPerson: Raja
@@ -6697,7 +6697,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: S V Ramachandran
 DTSTART;VALUE=DATE:20270813
 DTEND;VALUE=DATE:20270814
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c017-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: S V Ramachandran\n\nPerson: S V Ramachand
@@ -6723,7 +6723,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Raksha Subhadra Rajaram - Uttara Ashadha
 DTSTART;VALUE=DATE:20270815
 DTEND;VALUE=DATE:20270816
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e023-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Raksha Subhadra Rajaram - Uttara Ashadha\n\nP
@@ -6750,7 +6750,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Aadi Masa)
 DTSTART;VALUE=DATE:20270817
 DTEND;VALUE=DATE:20270818
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-08-17@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Aadi Masa)\n\nSunrise: 05:56  Sunset: 18:29  (Asia/Ko
@@ -6770,7 +6770,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Suresh Vish Narayan - Uttara Bhadrapada
 DTSTART;VALUE=DATE:20270821
 DTEND;VALUE=DATE:20270822
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d008-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Suresh Vish Narayan - Uttara Bhadrapada\n\nPe
@@ -6796,7 +6796,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Bhaswati Parasuraman - Bharani
 DTSTART;VALUE=DATE:20270824
 DTEND;VALUE=DATE:20270825
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d013-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Bhaswati Parasuraman - Bharani\n\nPerson: Bha
@@ -6822,7 +6822,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Chetna Bhargava - Mrigashirsha
 DTSTART;VALUE=DATE:20270827
 DTEND;VALUE=DATE:20270828
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d022-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Chetna Bhargava - Mrigashirsha\n\nPerson: Che
@@ -6848,7 +6848,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Kurran Parasuraman Iyer - Mrigashirsha
 DTSTART;VALUE=DATE:20270827
 DTEND;VALUE=DATE:20270828
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e018-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Kurran Parasuraman Iyer - Mrigashirsha\n\nPer
@@ -6875,7 +6875,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vasantha Ram Mohan - Mrigashirsha
 DTSTART;VALUE=DATE:20270827
 DTEND;VALUE=DATE:20270828
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d003-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vasantha Ram Mohan - Mrigashirsha\n\nPerson: 
@@ -6901,7 +6901,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Deepa Ramachandran - Ashlesha
 DTSTART;VALUE=DATE:20270830
 DTEND;VALUE=DATE:20270831
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d039-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Deepa Ramachandran - Ashlesha\n\nPerson: Deep
@@ -6927,7 +6927,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Namrata Natarajan - Ashlesha
 DTSTART;VALUE=DATE:20270830
 DTEND;VALUE=DATE:20270831
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e020-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Namrata Natarajan - Ashlesha\n\nPerson: Namra
@@ -6953,7 +6953,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Avani Masa)
 DTSTART;VALUE=DATE:20270831
 DTEND;VALUE=DATE:20270901
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-08-31@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Avani Masa)\n\nSunrise: 05:57  Sunset: 18:2
@@ -6975,7 +6975,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Srinivas/V Natarajan - Uttara Phalguni
 DTSTART;VALUE=DATE:20270902
 DTEND;VALUE=DATE:20270903
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d014-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Srinivas/V Natarajan - Uttara Phalguni\n\nPer
@@ -7002,7 +7002,7 @@ BEGIN:VEVENT
 SUMMARY:Vinayaka Chaturthi
 DTSTART;VALUE=DATE:20270904
 DTEND;VALUE=DATE:20270905
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2027-09-04@kula.local
 CATEGORIES:festival,Vinayaka Chaturthi
 DESCRIPTION:Vinayaka Chaturthi\n\nSunrise: 05:57  Sunset: 18:18  (Asia/Kol
@@ -7022,7 +7022,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Jairam Narayanan
 DTSTART;VALUE=DATE:20270907
 DTEND;VALUE=DATE:20270908
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d005-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Jairam Narayanan\n\nPerson: Jairam Naraya
@@ -7048,7 +7048,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Dhruv Viraj Venkatesan Rajaram - Anuradha
 DTSTART;VALUE=DATE:20270907
 DTEND;VALUE=DATE:20270908
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e024-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Dhruv Viraj Venkatesan Rajaram - Anuradha\n\n
@@ -7075,7 +7075,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Dyuti Lakshmi Ganapathy - Purva Ashadha
 DTSTART;VALUE=DATE:20270910
 DTEND;VALUE=DATE:20270911
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e032-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Dyuti Lakshmi Ganapathy - Purva Ashadha\n\nPe
@@ -7101,7 +7101,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Avani Masa)
 DTSTART;VALUE=DATE:20270915
 DTEND;VALUE=DATE:20270916
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-09-15@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Avani Masa)\n\nSunrise: 05:57  Sunset: 18:10  (Asia/K
@@ -7121,7 +7121,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sumitra Viswanath - Krittika
 DTSTART;VALUE=DATE:20270921
 DTEND;VALUE=DATE:20270922
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d011-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sumitra Viswanath - Krittika\n\nPerson: Sumit
@@ -7147,7 +7147,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: L.Mill Krishna Iyer
 DTSTART;VALUE=DATE:20270923
 DTEND;VALUE=DATE:20270924
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-b009-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: L.Mill Krishna Iyer\n\nPerson: L.Mill Kri
@@ -7173,7 +7173,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Svaksha - Mrigashirsha
 DTSTART;VALUE=DATE:20270923
 DTEND;VALUE=DATE:20270924
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f003-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Svaksha - Mrigashirsha\n\nPerson: Svaksha (F0
@@ -7199,7 +7199,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Lakshmi Naresh - Punarvasu
 DTSTART;VALUE=DATE:20270925
 DTEND;VALUE=DATE:20270926
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d044-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Lakshmi Naresh - Punarvasu\n\nPerson: Lakshmi
@@ -7225,7 +7225,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Abhinav Ramnath - Magha
 DTSTART;VALUE=DATE:20270928
 DTEND;VALUE=DATE:20270929
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e038-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Abhinav Ramnath - Magha\n\nPerson: Abhinav Ra
@@ -7251,7 +7251,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Purattasi Masa)
 DTSTART;VALUE=DATE:20270929
 DTEND;VALUE=DATE:20270930
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-09-29@kula.local
 CATEGORIES:amavasya,Mahalaya Amavasya
 DESCRIPTION:Amavasya Tarpanam (Purattasi Masa)\n\nSunrise: 05:57  Sunset: 
@@ -7274,7 +7274,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: V Santhanam - Anuradha
 DTSTART;VALUE=DATE:20271004
 DTEND;VALUE=DATE:20271005
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d002-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: V Santhanam - Anuradha\n\nPerson: V Santhanam
@@ -7300,7 +7300,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Anahita Vijay - Jyeshtha
 DTSTART;VALUE=DATE:20271005
 DTEND;VALUE=DATE:20271006
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e044-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Anahita Vijay - Jyeshtha\n\nPerson: Anahita V
@@ -7326,7 +7326,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Annapurani Sundar - Mula
 DTSTART;VALUE=DATE:20271006
 DTEND;VALUE=DATE:20271007
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c020-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Annapurani Sundar - Mula\n\nPerson: Annapuran
@@ -7352,7 +7352,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Agustya Mani Iyer - Shatabhisha
 DTSTART;VALUE=DATE:20271012
 DTEND;VALUE=DATE:20271013
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e034-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Agustya Mani Iyer - Shatabhisha\n\nPerson: Ag
@@ -7378,7 +7378,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Purattasi Masa)
 DTSTART;VALUE=DATE:20271015
 DTEND;VALUE=DATE:20271016
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-10-15@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Purattasi Masa)\n\nSunrise: 05:59  Sunset: 17:50  (As
@@ -7398,7 +7398,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Narayanan
 DTSTART;VALUE=DATE:20271017
 DTEND;VALUE=DATE:20271018
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c002-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Narayanan\n\nPerson: Narayanan (C002)\nRe
@@ -7424,7 +7424,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vidya Rao - Ardra
 DTSTART;VALUE=DATE:20271021
 DTEND;VALUE=DATE:20271022
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d036-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vidya Rao - Ardra\n\nPerson: Vidya Rao (D036)
@@ -7450,7 +7450,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Adi Amartya Shankar - Ashlesha
 DTSTART;VALUE=DATE:20271024
 DTEND;VALUE=DATE:20271025
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f001-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Adi Amartya Shankar - Ashlesha\n\nPerson: Adi
@@ -7476,7 +7476,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Viraj Ved Shankar - Ashlesha
 DTSTART;VALUE=DATE:20271024
 DTEND;VALUE=DATE:20271025
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f002-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Viraj Ved Shankar - Ashlesha\n\nPerson: Viraj
@@ -7502,7 +7502,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Aippasi Masa)
 DTSTART;VALUE=DATE:20271029
 DTEND;VALUE=DATE:20271030
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-10-29@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Aippasi Masa)\n\nSunrise: 06:01  Sunset: 17
@@ -7524,7 +7524,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Vidyut Keshav Ganapathy - Chitra
 DTSTART;VALUE=DATE:20271029
 DTEND;VALUE=DATE:20271030
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e033-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Vidyut Keshav Ganapathy - Chitra\n\nPerson: V
@@ -7550,7 +7550,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Niveditha Naresh - Vishakha
 DTSTART;VALUE=DATE:20271031
 DTEND;VALUE=DATE:20271101
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e046-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Niveditha Naresh - Vishakha\n\nPerson: Nivedi
@@ -7576,7 +7576,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Priya Vijay Ramachandran - Vishakha
 DTSTART;VALUE=DATE:20271031
 DTEND;VALUE=DATE:20271101
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d042-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Priya Vijay Ramachandran - Vishakha\n\nPerson
@@ -7602,7 +7602,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Shreyathi Suresh - Mula
 DTSTART;VALUE=DATE:20271103
 DTEND;VALUE=DATE:20271104
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d054-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Shreyathi Suresh - Mula\n\nPerson: Shreyathi 
@@ -7628,7 +7628,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Aadya - Shatabhisha
 DTSTART;VALUE=DATE:20271108
 DTEND;VALUE=DATE:20271109
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f010-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Aadya - Shatabhisha\n\nPerson: Aadya (F010)\n
@@ -7654,7 +7654,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Saatvika Venkatesh - Uttara Bhadrapada
 DTSTART;VALUE=DATE:20271111
 DTEND;VALUE=DATE:20271112
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-f009-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Saatvika Venkatesh - Uttara Bhadrapada\n\nPer
@@ -7680,7 +7680,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Rajesh Sundar - Ashwini
 DTSTART;VALUE=DATE:20271113
 DTEND;VALUE=DATE:20271114
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d045-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Rajesh Sundar - Ashwini\n\nPerson: Rajesh Sun
@@ -7706,7 +7706,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Suresh Sundar - Ashwini
 DTSTART;VALUE=DATE:20271113
 DTEND;VALUE=DATE:20271114
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d046-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Suresh Sundar - Ashwini\n\nPerson: Suresh Sun
@@ -7732,7 +7732,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Aippasi Masa)
 DTSTART;VALUE=DATE:20271114
 DTEND;VALUE=DATE:20271115
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-11-14@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Aippasi Masa)\n\nSunrise: 06:06  Sunset: 17:39  (Asia
@@ -7752,7 +7752,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: P V Rajaram - Pushya
 DTSTART;VALUE=DATE:20271119
 DTEND;VALUE=DATE:20271120
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d017-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: P V Rajaram - Pushya\n\nPerson: P V Rajaram (
@@ -7778,7 +7778,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Devika Lakshmi Ganapathy - Hasta
 DTSTART;VALUE=DATE:20271124
 DTEND;VALUE=DATE:20271125
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e031-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Devika Lakshmi Ganapathy - Hasta\n\nPerson: D
@@ -7804,7 +7804,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: K S Sankaranarayanan - Hasta
 DTSTART;VALUE=DATE:20271124
 DTEND;VALUE=DATE:20271125
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e002-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: K S Sankaranarayanan - Hasta\n\nPerson: K S S
@@ -7830,7 +7830,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Abby Chen - Chitra
 DTSTART;VALUE=DATE:20271125
 DTEND;VALUE=DATE:20271126
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e014-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Abby Chen - Chitra\n\nPerson: Abby Chen (E014
@@ -7856,7 +7856,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: V /Viswanath Shreedar - Swati
 DTSTART;VALUE=DATE:20271126
 DTEND;VALUE=DATE:20271127
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d010-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: V /Viswanath Shreedar - Swati\n\nPerson: V /V
@@ -7882,7 +7882,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Karthigai Masa)
 DTSTART;VALUE=DATE:20271127
 DTEND;VALUE=DATE:20271128
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-11-27@kula.local
 CATEGORIES:amavasya,Deepavali
 DESCRIPTION:Amavasya Tarpanam (Karthigai Masa)\n\nSunrise: 06:12  Sunset: 
@@ -7905,7 +7905,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Shruti Anand - Vishakha
 DTSTART;VALUE=DATE:20271127
 DTEND;VALUE=DATE:20271128
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e008-janma-2027@kula.local
 CATEGORIES:janma_nakshatra,Deepavali
 DESCRIPTION:Janma Nakshatra: Shruti Anand - Vishakha\n\nPerson: Shruti Ana
@@ -7931,7 +7931,7 @@ BEGIN:VEVENT
 SUMMARY:Deepavali
 DTSTART;VALUE=DATE:20271127
 DTEND;VALUE=DATE:20271128
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-festival-2027-11-27@kula.local
 CATEGORIES:festival,Deepavali
 DESCRIPTION:Deepavali\n\nSunrise: 06:12  Sunset: 17:39  (Asia/Kolkata)\nAp
@@ -7951,7 +7951,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Ashok Subramaniam - Jyeshtha
 DTSTART;VALUE=DATE:20271129
 DTEND;VALUE=DATE:20271130
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-d031-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Ashok Subramaniam - Jyeshtha\n\nPerson: Ashok
@@ -7977,7 +7977,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: Parvati
 DTSTART;VALUE=DATE:20271130
 DTEND;VALUE=DATE:20271201
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c019-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: Parvati\n\nPerson: Parvati (C019)\nRecord
@@ -8003,7 +8003,7 @@ BEGIN:VEVENT
 SUMMARY:Shraddha / Tarpanam: C.K.Lakshmanan
 DTSTART;VALUE=DATE:20271201
 DTEND;VALUE=DATE:20271202
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c018-shraddha-2027@kula.local
 CATEGORIES:shraddha
 DESCRIPTION:Shraddha / Tarpanam: C.K.Lakshmanan\n\nPerson: C.K.Lakshmanan 
@@ -8030,7 +8030,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Nishanth Ramachandran - Purva Ashadha
 DTSTART;VALUE=DATE:20271201
 DTEND;VALUE=DATE:20271202
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e025-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Nishanth Ramachandran - Purva Ashadha\n\nPers
@@ -8057,7 +8057,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Karthik Ram Mohan - Krittika
 DTSTART;VALUE=DATE:20271212
 DTEND;VALUE=DATE:20271213
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e005-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Karthik Ram Mohan - Krittika\n\nPerson: Karth
@@ -8083,7 +8083,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Varun Bhargava Ganapathy - Krittika
 DTSTART;VALUE=DATE:20271212
 DTEND;VALUE=DATE:20271213
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e029-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Varun Bhargava Ganapathy - Krittika\n\nPerson
@@ -8109,7 +8109,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Prabha Santhanam - Rohini
 DTSTART;VALUE=DATE:20271213
 DTEND;VALUE=DATE:20271214
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e001-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Prabha Santhanam - Rohini\n\nPerson: Prabha S
@@ -8135,7 +8135,7 @@ BEGIN:VEVENT
 SUMMARY:Purnima (Karthigai Masa)
 DTSTART;VALUE=DATE:20271213
 DTEND;VALUE=DATE:20271214
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-purnima-2027-12-13@kula.local
 CATEGORIES:purnima
 DESCRIPTION:Purnima (Karthigai Masa)\n\nSunrise: 06:21  Sunset: 17:44  (As
@@ -8155,7 +8155,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Rajasree Venkatesh - Mrigashirsha
 DTSTART;VALUE=DATE:20271214
 DTEND;VALUE=DATE:20271215
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e012-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Rajasree Venkatesh - Mrigashirsha\n\nPerson: 
@@ -8181,7 +8181,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Sudha Venkatraman - Swati
 DTSTART;VALUE=DATE:20271223
 DTEND;VALUE=DATE:20271224
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-c010-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Sudha Venkatraman - Swati\n\nPerson: Sudha Ve
@@ -8207,7 +8207,7 @@ BEGIN:VEVENT
 SUMMARY:Amavasya Tarpanam (Margazhi Masa)
 DTSTART;VALUE=DATE:20271227
 DTEND;VALUE=DATE:20271228
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-amavasya-2027-12-27@kula.local
 CATEGORIES:amavasya
 DESCRIPTION:Amavasya Tarpanam (Margazhi Masa)\n\nSunrise: 06:28  Sunset: 1
@@ -8229,7 +8229,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Deepak Venkatnarayan Santhanam - Purva Ashadha
 DTSTART;VALUE=DATE:20271228
 DTEND;VALUE=DATE:20271229
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e003-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Deepak Venkatnarayan Santhanam - Purva Ashadh
@@ -8255,7 +8255,7 @@ BEGIN:VEVENT
 SUMMARY:Janma Nakshatra: Arunima Harshant - Purva Ashadha
 DTSTART;VALUE=DATE:20271229
 DTEND;VALUE=DATE:20271230
-DTSTAMP:20261211T124447Z
+DTSTAMP:20261211T200955Z
 UID:kula-panchang-e051-janma-2027@kula.local
 CATEGORIES:janma_nakshatra
 DESCRIPTION:Janma Nakshatra: Arunima Harshant - Purva Ashadha\n\nPerson: A
