@@ -1266,10 +1266,12 @@ const f = (n) => Math.round(n * 10) / 10;
 
 function linksSVG(L) {
   const angular = CFG.layout.connector_style === "angular";
-  let d = "";
+  let paths = "";
   let extras = "";
+  const pathFor = (d, who) => `<path${who ? ` data-people="${esc(who)}"` : ""} d="${d}"></path>`;
   for (const l of L.links) {
     const who = (l.people || []).join(" ");
+    let d = "";
     if (l.horizontal) {
       // Horizontal links: one x per generation, one y per source/target card.
       const sx = l.sx;
@@ -1297,6 +1299,7 @@ function linksSVG(L) {
         extras += `<circle class="marriage" cx="${f(sx)}" cy="${my}" r="6"${who ? ` data-people="${esc(who)}"` : ""}/>`;
         if (l.label) extras += `<text x="${f(sx + 12)}" y="${f(my + 4)}"${who ? ` data-people="${esc(who)}"` : ""}>${esc(l.label)}</text>`;
       }
+      paths += pathFor(d, who);
       continue;
     }
     const sy = l.sy;
@@ -1322,12 +1325,9 @@ function linksSVG(L) {
       extras += `<circle class="marriage" cx="${mx}" cy="${f(sy)}" r="6"${who ? ` data-people="${esc(who)}"` : ""}/>`;
       if (l.label) extras += `<text x="${f(mx + 10)}" y="${f(sy + 4)}"${who ? ` data-people="${esc(who)}"` : ""}>${esc(l.label)}</text>`;
     }
+    paths += pathFor(d, who);
   }
-  // Tag every connector segment that joins identifiable people so focus can dim
-  // the rest. `extras` is split on ">" to add attributes to its top-level nodes.
-  if (!who) return `<path d="${d}"></path>${extras}`;
-  const marked = extras.replace(/<(circle|text)\b/g, (m) => `${m} data-people="${esc(who)}"`);
-  return `<path data-people="${esc(who)}" d="${d}"></path>${marked}`;
+  return `${paths}${extras}`;
 }
 
 function centerOn(L) {
