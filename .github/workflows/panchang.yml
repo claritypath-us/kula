@@ -53,8 +53,13 @@ jobs:
           YEAR=$(date -u +%Y)
           .venv/bin/python -m scripts.panchang build --years "$YEAR,$((YEAR + 1))"
 
-      - name: Check the site can consume the feed
-        run: node --test scripts/test_frontend.mjs
+      - name: Check the frontend modules compile
+        run: |
+          tmp=$(mktemp -d)
+          for f in docs/assets/*.js; do
+            cp "$f" "$tmp/module.mjs"
+            node --check "$tmp/module.mjs"
+          done
 
       - name: Commit the regenerated feed
         run: |

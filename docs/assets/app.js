@@ -1,7 +1,7 @@
-import { layoutTree } from "./layout.js?v=8";
-import { layoutOutline, outlineHTML } from "./list.js?v=8";
+import { layoutTree } from "./layout.js?v=9";
+import { layoutOutline, outlineHTML } from "./list.js?v=9";
 import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.js?v=13";
-import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=8";
+import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=9";
 import { pravaraFor } from "./vedic.js?v=8";
 import { renderJatagam } from "./chart.js?v=10";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
