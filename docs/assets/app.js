@@ -1,7 +1,7 @@
 import { layoutTree } from "./layout.js?v=8";
 import { layoutOutline, outlineHTML } from "./list.js?v=8";
 import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.js?v=13";
-import { relationship, sentenceFor } from "./relate.js?v=8";
+import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=8";
 import { pravaraFor } from "./vedic.js?v=8";
 import { renderJatagam } from "./chart.js?v=10";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
@@ -85,8 +85,11 @@ const state = {
   // untouched wheel (refit) from a zoomed one (just recentre).
   wheelFitK: null,
   spot: null,
+  // Tree/List focus: the person whose line is kept at full strength.
+  lineFocus: null,
 };
 let googleReady = false;
+let eventsBound = false;
 
 const el = {
   viewport: () => $("#viewport"),
@@ -720,20 +723,6 @@ function avatarHTML(person, className = "avatar") {
   return `<span class="${className}">${face}</span>`;
 }
 
-function clamp(v, lo, hi) {
-  return Math.min(hi, Math.max(lo, v));
-}
-
-function formatUpdated(iso) {
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "";
-    return `Updated ${d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}`;
-  } catch {
-    return "";
-  }
-}
-
 function defaultFocus() {
   const wanted = CFG.site.default_person;
   const id = wanted === "home" ? DATA.home : wanted;
@@ -1122,6 +1111,7 @@ function renderListStage(focusId, { preserveScroll = false } = {}) {
     stage.scrollLeft = 0;
   }
   markSelectedCards();
+  paintLineFocus(state.lineFocus);
   return L;
 }
 
@@ -1141,6 +1131,7 @@ function renderTree(focusId) {
     document.body.dataset.treeview = "list";
     refreshMeChip();
     renderGenerationsRail();
+    paintLineFocus(state.lineFocus);
     return;
   }
 
@@ -1203,6 +1194,7 @@ function renderTree(focusId) {
   centerOn(L);
   refreshMeChip();
   renderGenerationsRail();
+  paintLineFocus(state.lineFocus);
 }
 
 function updateViewSwitch() {
@@ -1263,6 +1255,7 @@ function linksSVG(L) {
   let d = "";
   let extras = "";
   for (const l of L.links) {
+    const who = (l.people || []).join(" ");
     if (l.horizontal) {
       // Horizontal links: one x per generation, one y per source/target card.
       const sx = l.sx;
@@ -1287,8 +1280,8 @@ function linksSVG(L) {
       }
       if (l.kind === "family" && sy.length) {
         const my = f(sy[0]);
-        extras += `<circle class="marriage" cx="${f(sx)}" cy="${my}" r="6"/>`;
-        if (l.label) extras += `<text x="${f(sx + 12)}" y="${f(my + 4)}">${esc(l.label)}</text>`;
+        extras += `<circle class="marriage" cx="${f(sx)}" cy="${my}" r="6"${who ? ` data-people="${esc(who)}"` : ""}/>`;
+        if (l.label) extras += `<text x="${f(sx + 12)}" y="${f(my + 4)}"${who ? ` data-people="${esc(who)}"` : ""}>${esc(l.label)}</text>`;
       }
       continue;
     }
@@ -1312,11 +1305,15 @@ function linksSVG(L) {
     }
     if (l.kind === "family" && l.sx.length) {
       const mx = f(l.sx[0]);
-      extras += `<circle class="marriage" cx="${mx}" cy="${f(sy)}" r="6"/>`;
-      if (l.label) extras += `<text x="${f(mx + 10)}" y="${f(sy + 4)}">${esc(l.label)}</text>`;
+      extras += `<circle class="marriage" cx="${mx}" cy="${f(sy)}" r="6"${who ? ` data-people="${esc(who)}"` : ""}/>`;
+      if (l.label) extras += `<text x="${f(mx + 10)}" y="${f(sy + 4)}"${who ? ` data-people="${esc(who)}"` : ""}>${esc(l.label)}</text>`;
     }
   }
-  return `<path d="${d}"></path>${extras}`;
+  // Tag every connector segment that joins identifiable people so focus can dim
+  // the rest. `extras` is split on ">" to add attributes to its top-level nodes.
+  if (!who) return `<path d="${d}"></path>${extras}`;
+  const marked = extras.replace(/<(circle|text)\b/g, (m) => `${m} data-people="${esc(who)}"`);
+  return `<path data-people="${esc(who)}" d="${d}"></path>${marked}`;
 }
 
 function centerOn(L) {
@@ -1391,6 +1388,178 @@ function markSelectedCards() {
   }
 }
 
+/**
+ * The line to keep bright for a focused person in the tree or list view.
+ *
+ * @param {string|null} id Focused person.
+ * @returns {Set<string>|null} Person ids to keep, or null when no focus applies.
+ */
+function focusKeep(id) {
+  if (!id || !IDX) return null;
+  if (state.view === "list") return familyLine(IDX, id);
+  return descendantBranch(IDX, id);
+}
+
+/**
+ * Fade cards, rows and connectors outside the focused person's line.
+ *
+ * @param {string|null} id Focused person, or null to clear the effect.
+ * @returns {void}
+ */
+function paintLineFocus(id) {
+  state.lineFocus = id || null;
+  const keep = focusKeep(id);
+  const active = Boolean(keep && keep.size);
+
+  for (const card of $$(".card[data-card]")) {
+    const pid = card.dataset.card;
+    const on = Boolean(keep?.has(pid));
+    card.classList.toggle("is-dim", active && !on);
+    card.classList.toggle("is-spot", pid === id);
+  }
+  for (const node of $$(".union-card")) {
+    const fam = IDX.families[node.dataset.union];
+    const on = Boolean(fam && [fam.father, fam.mother].some((p) => p && keep?.has(p)));
+    node.classList.toggle("is-dim", active && !on);
+  }
+  for (const path of $$("#links [data-people]")) {
+    const on = path.dataset.people.split(/\s+/).some((p) => keep?.has(p));
+    path.classList.toggle("is-dim", active && !on);
+  }
+  for (const row of $$(".outline-row")) {
+    const owner = row.dataset.owner || row.dataset.person || "";
+    const on = Boolean(keep?.has(owner));
+    row.classList.toggle("is-dim", active && !on);
+    row.classList.toggle("is-spot", owner === id);
+  }
+}
+
+/**
+ * A card's centre in canvas coordinates.
+ *
+ * @param {HTMLElement} card Card element.
+ * @returns {{x:number,y:number}|null} Centre point, or null when unavailable.
+ */
+function cardCenter(card) {
+  if (!card) return null;
+  const x = Number.parseFloat(card.style.left);
+  const y = Number.parseFloat(card.style.top);
+  const w = Number.parseFloat(card.style.width) || CFG.layout.card_width;
+  const h = Number.parseFloat(card.style.height) || CFG.layout.card_height;
+  if (![x, y, w, h].every(Number.isFinite)) return null;
+  return { x: x + w / 2, y: y + h / 2 };
+}
+
+/**
+ * Zoom and pan the tree so a person and their descendants are in view.
+ *
+ * This mirrors the wheel spotlight: the person's line stays bright and the
+ * viewport moves to that branch. Clicking empty space restores the default view.
+ *
+ * @param {string} id Person to spotlight.
+ * @param {{animate?: boolean}} [options] Set animate false to jump.
+ * @returns {void}
+ */
+function spotlightTree(id, { animate = true } = {}) {
+  if (state.view !== "tree" || !state.layout || !IDX.people[id]) return;
+  const canvas = $("#canvas");
+  const vp = $("#viewport");
+  const focusCard = $(`.card[data-card="${CSS.escape(id)}"]`, canvas);
+  const center = cardCenter(focusCard);
+  if (!center) {
+    paintLineFocus(id);
+    return;
+  }
+
+  const keep = descendantBranch(IDX, id);
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const card of $$(".card[data-card]", canvas)) {
+    if (!keep.has(card.dataset.card)) continue;
+    const x = Number.parseFloat(card.style.left);
+    const y = Number.parseFloat(card.style.top);
+    const w = Number.parseFloat(card.style.width) || CFG.layout.card_width;
+    const h = Number.parseFloat(card.style.height) || CFG.layout.card_height;
+    if (![x, y, w, h].every(Number.isFinite)) continue;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w);
+    maxY = Math.max(maxY, y + h);
+  }
+  if (!Number.isFinite(minX)) {
+    minX = center.x - 100;
+    maxX = center.x + 100;
+    minY = center.y - 60;
+    maxY = center.y + 60;
+  }
+
+  const vw = vp.clientWidth || window.innerWidth;
+  const vh = vp.clientHeight || window.innerHeight;
+  const narrow = vw < 640;
+  const panelOpen = !$("#panel").hidden && !narrow;
+  const usableW = Math.max(vw - (panelOpen ? 400 : 0), vw * 0.4);
+  const pad = 80;
+  const boxW = Math.max(maxX - minX, CFG.layout.card_width);
+  const boxH = Math.max(maxY - minY, CFG.layout.card_height);
+  const fitK = Math.min((usableW - pad * 2) / boxW, (vh - pad * 2) / boxH);
+  const k = clamp(fitK, 0.35, 1.35);
+
+  if (animate) {
+    canvas.classList.add("is-animating");
+    clearTimeout(spotlightTree.timer);
+    spotlightTree.timer = setTimeout(() => canvas.classList.remove("is-animating"), 450);
+  }
+
+  paintLineFocus(id);
+  state.k = k;
+  state.x = usableW / 2 - ((minX + maxX) / 2) * k;
+  state.y = vh / 2 - ((minY + maxY) / 2) * k;
+  applyTransform();
+}
+
+/**
+ * Centre the tree on a person and spotlight that person's family line.
+ *
+ * @param {string} id Person to focus.
+ * @returns {void}
+ */
+function focusTreePerson(id) {
+  if (!IDX.people[id]) return;
+  spotlightTree(id);
+}
+
+/**
+ * Scroll the list to a person and spotlight that person's family line.
+ *
+ * @param {string} id Person to focus.
+ * @returns {void}
+ */
+function focusListPerson(id) {
+  if (!IDX.people[id]) return;
+  const row = $(`.outline-row.is-person[data-person="${CSS.escape(id)}"]`, $("#list-stage"));
+  row?.scrollIntoView({ block: "center", behavior: "smooth" });
+  paintLineFocus(id);
+}
+
+/**
+ * Clear the tree/list spotlight and restore the default view.
+ *
+ * @returns {void}
+ */
+function clearLineFocus() {
+  if (!state.lineFocus) return;
+  paintLineFocus(null);
+  if (state.view === "tree" && state.layout) {
+    const canvas = $("#canvas");
+    canvas.classList.add("is-animating");
+    clearTimeout(spotlightTree.timer);
+    spotlightTree.timer = setTimeout(() => canvas.classList.remove("is-animating"), 450);
+    centerOn(state.layout);
+  }
+}
+
 // ---------- Panel ----------
 
 function selectPerson(id) {
@@ -1422,6 +1591,9 @@ function selectUnion(id) {
 }
 
 function unionPanelHTML(fam) {
+  // Guard against partial data: a union may have only one partner recorded,
+  // or its partner/child ids may not resolve to people in this tree.
+  fam = fam && typeof fam === "object" ? fam : { id: "?", children: [] };
   const partners = [fam.father, fam.mother].filter((id) => id && IDX.people[id]);
   const children = (fam.children || []).filter((id) => IDX.people[id]);
   const attrs = fam.attributes || {};
@@ -2114,6 +2286,8 @@ function bindTopbar() {
 }
 
 function bindEvents() {
+  if (eventsBound) return;
+  eventsBound = true;
   const vp = $("#viewport");
   const pointers = new Map();
   let lastPinch = null;
@@ -2349,6 +2523,7 @@ function bindEvents() {
       state.listGen = null;
       renderListStage(state.focus, { preserveScroll: true });
       renderGenerationsRail();
+      paintLineFocus(state.lineFocus);
       return;
     }
 
@@ -2360,15 +2535,26 @@ function bindEvents() {
       else state.collapsed.add(id);
       state.listGen = null;
       renderListStage(state.focus, { preserveScroll: true });
+      paintLineFocus(state.lineFocus);
       document.querySelector(`#list-stage [data-toggle-person="${CSS.escape(String(id))}"]`)?.focus({ preventScroll: true });
       renderGenerationsRail();
       return;
     }
 
     const pill = e.target.closest(".outline-pill[data-person]");
-    if (!pill) return;
-    const id = pill.dataset.person;
-    if (id && IDX.people[id]) selectPerson(id);
+    if (pill) {
+      const id = pill.dataset.person;
+      if (id && IDX.people[id]) {
+        selectPerson(id);
+        focusListPerson(id);
+      }
+      return;
+    }
+
+    // Empty list space clears the spotlight (keeps the panel selection).
+    if (!e.target.closest(".outline-pill, .outline-toggle, .list-toolbar, button, a")) {
+      clearLineFocus();
+    }
   });
 
   $("#cards").addEventListener("click", (e) => {
@@ -2376,7 +2562,17 @@ function bindEvents() {
     const union = e.target.closest("[data-union]");
     if (union) return selectUnion(union.dataset.union);
     const card = e.target.closest("[data-card]");
-    if (card) selectPerson(card.dataset.card);
+    if (card) {
+      selectPerson(card.dataset.card);
+      focusTreePerson(card.dataset.card);
+      return;
+    }
+  });
+
+  $("#viewport").addEventListener("click", (e) => {
+    if (dragMoved) return;
+    if (e.target.closest("#canvas .card, #canvas .union-card, #panel, .zoom, #gen-rail, button, a, input, select")) return;
+    clearLineFocus();
   });
 
   $("#gen-rail").addEventListener("click", (e) => {

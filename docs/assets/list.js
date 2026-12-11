@@ -21,10 +21,22 @@ function displayName(p) {
   return p?.name?.display || "Unnamed";
 }
 
+// Year of a birth, death or marriage record. The importer stores `year` when it
+// can, so fall back to the year written in the display date ("8 MAR 1971,
+// 21:00"). A marriage may also arrive as a plain date string.
+function eventYear(event) {
+  if (!event) return null;
+  const direct = Number(event.year);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const text = typeof event === "string" ? event : (event.date ?? "");
+  const match = String(text).match(/\b(1[5-9]\d{2}|20\d{2})\b/);
+  return match ? Number(match[1]) : null;
+}
+
 function yearsText(p) {
   if (!p || p.hidden) return "";
-  const b = p.birth?.year;
-  const d = p.death?.year;
+  const b = eventYear(p.birth);
+  const d = eventYear(p.death);
   if (b && d) return `${b} – ${d}`;
   if (b) return `b. ${b}`;
   if (d) return `d. ${d}`;
@@ -86,7 +98,7 @@ function partnerOf(fam, id) {
 }
 
 function marriageYear(fam) {
-  return fam?.marriage?.year ?? 9999;
+  return eventYear(fam?.marriage) ?? 9999;
 }
 
 function comparePeople(index, a, b) {
@@ -98,6 +110,14 @@ function comparePeople(index, a, b) {
 function compareGeneration(index, a, b) {
   return String(index.people[a]?.generation || "").localeCompare(String(index.people[b]?.generation || ""))
     || String(a).localeCompare(String(b));
+}
+
+// Children recorded for a union. A union that lists one of its own partners as
+// a child is a data-entry slip: the partner is already shown in the union row,
+// so they are never laid out as their own child.
+function childrenOf(index, fam, id) {
+  return (fam.children || []).filter(
+    (cid) => index.people[cid] && cid !== fam.father && cid !== fam.mother && cid !== id);
 }
 
 // Every union this person is a partner in that has a spouse or at least one
@@ -113,7 +133,7 @@ function unionsFor(index, id) {
     if (!fam || (fam.father !== id && fam.mother !== id)) continue;
     const spouseId = partnerOf(fam, id);
     const spouse = spouseId && index.people[spouseId] ? index.people[spouseId] : null;
-    const kids = (fam.children || []).filter((cid) => index.people[cid]);
+    const kids = childrenOf(index, fam, id);
     if (!spouse && !kids.length) continue;
     out.push({ fam, spouseId: spouse?.id || null });
   }
@@ -216,7 +236,7 @@ function buildRows(index, rootId, groups, rows, placed, collapsed) {
     const childAncestors = [...ancestors, id];
     for (const { fam, spouseId } of unions) {
       const spouse = spouseId ? index.people[spouseId] : null;
-      const kids = (fam.children || []).filter((cid) => index.people[cid]).sort((a, b) => comparePeople(index, a, b));
+      const kids = childrenOf(index, fam, id).sort((a, b) => comparePeople(index, a, b));
       rows.push({
         kind: "union",
         id: fam.id,
@@ -231,7 +251,7 @@ function buildRows(index, rootId, groups, rows, placed, collapsed) {
         generation: String(index.people[id]?.generation || spouse?.generation || "").trim(),
         ancestors: childAncestors,
         unknown: !spouse,
-        marriage: fam.marriage?.year ?? null,
+        marriage: eventYear(fam.marriage),
       });
 
       for (const cid of kids) {
@@ -356,7 +376,7 @@ function unionPill(row) {
     ? [displayName(p), `spouse of ${owner}`, ...labels].filter(Boolean).join(", ")
     : "Partner not recorded";
   return `<div class="${cls.join(" ")}" style="--depth:${row.depth}"${p ? ` data-person="${esc(p.id)}"` : ""} data-family="${esc(row.familyId)}"
-    data-row-key="${esc(row.key)}" data-generation="${esc(row.generation)}"
+    data-owner="${esc(row.ownerId || "")}" data-row-key="${esc(row.key)}" data-generation="${esc(row.generation)}"
     data-ancestors="${esc(row.ancestors.join(" "))}">
   <span class="outline-guides" aria-hidden="true"></span>
   <span class="outline-toggle-spacer" aria-hidden="true"></span>

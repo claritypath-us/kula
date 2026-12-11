@@ -120,6 +120,110 @@ export function relationship(idx, meId, otherId) {
   return { label: `${ordinal(degree)} cousin${removedText}`, kind: "cousin" };
 }
 
+/**
+ * List the people a person shares a union with.
+ *
+ * A union that lists one of its own partners as a child (a data-entry slip)
+ * is still only a partnership, so the answer never depends on child lists.
+ *
+ * @param {object} index Tree index with `people` and `families`.
+ * @param {string} id Person to look up.
+ * @returns {string[]} Ids of partners that exist in the index.
+ */
+function partnersOf(index, id) {
+  const out = [];
+  for (const fid of index.people[id]?.families || []) {
+    const fam = index.families[fid];
+    if (!fam) continue;
+    for (const other of [fam.father, fam.mother]) {
+      if (other && other !== id && index.people[other] && !out.includes(other)) out.push(other);
+    }
+  }
+  return out;
+}
+
+/**
+ * A person's descendant branch: the person, their partners, everyone who
+ * descends from them and those descendants' partners.
+ *
+ * The walk visits each person once and never follows a union that lists its
+ * own partner as a child, so contradictory or looping data cannot trap it.
+ *
+ * @param {object} index Tree index with `people` and `families`.
+ * @param {string} personId Person the branch starts from.
+ * @returns {Set<string>} Ids in the branch; empty for an unknown person.
+ */
+export function descendantBranch(index, personId) {
+  const people = index?.people || {};
+  const families = index?.families || {};
+  const branch = new Set();
+  if (!people[personId]) return branch;
+
+  const add = (id) => {
+    branch.add(id);
+    for (const partner of partnersOf(index, id)) branch.add(partner);
+  };
+  add(personId);
+
+  // `expanded` marks people whose unions have been walked. A partner joins the
+  // branch without being expanded from this branch.
+  const expanded = new Set([personId]);
+  let frontier = [personId];
+  while (frontier.length) {
+    const next = [];
+    for (const id of frontier) {
+      for (const fid of people[id]?.families || []) {
+        const fam = families[fid];
+        if (!fam) continue;
+        for (const child of fam.children || []) {
+          if (!people[child] || expanded.has(child)) continue;
+          if (child === fam.father || child === fam.mother) continue;
+          expanded.add(child);
+          add(child);
+          next.push(child);
+        }
+      }
+    }
+    frontier = next;
+  }
+  return branch;
+}
+
+/**
+ * Everyone in a person's direct line: their descendant branch plus every
+ * ancestor, with those ancestors' partners. This is the set a view keeps at
+ * full strength while the person is in focus.
+ *
+ * @param {object} index Tree index with `people` and `families`.
+ * @param {string} personId Person the line runs through.
+ * @returns {Set<string>} Ids in the line; empty for an unknown person.
+ */
+export function familyLine(index, personId) {
+  const people = index?.people || {};
+  const families = index?.families || {};
+  const keep = descendantBranch(index, personId);
+  if (!keep.size) return keep;
+
+  const seen = new Set([personId]);
+  let frontier = [personId];
+  while (frontier.length) {
+    const next = [];
+    for (const id of frontier) {
+      const fam = families[people[id]?.parent_family];
+      if (!fam) continue;
+      for (const parent of [fam.father, fam.mother]) {
+        if (!parent || !people[parent] || seen.has(parent)) continue;
+        seen.add(parent);
+        keep.add(parent);
+        for (const partner of partnersOf(index, parent)) keep.add(partner);
+        next.push(parent);
+      }
+    }
+    frontier = next;
+  }
+  return keep;
+}
+
 export function sentenceFor(relation, otherName, meName) {
   if (!relation) return null;
   if (relation.kind === "self") return null;

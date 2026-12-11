@@ -122,7 +122,10 @@ def get_daily_panchang(
 ) -> DailyPanchang:
     location = location or LocationConfig()
     settings = settings or CalendarSettings()
-    astro.configure()
+    # Respect an explicit configure_astronomy() call (e.g. non-Lahiri config);
+    # only fall back to defaults when nothing has been configured yet.
+    if not astro._CONFIGURED:
+        astro.configure()
     tz = astro.timezone_for(location)
 
     rise = astro.sunrise(day, location)

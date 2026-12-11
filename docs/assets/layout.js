@@ -64,12 +64,20 @@ function uniqueValues(arr) {
 }
 
 // ---- Ancestors: parents above, union between parents and child ------------
+//
+// `ctx.seenAncestors` is shared by the whole upward walk, so each ancestor is
+// drawn once however many lines reach them. A looping parent link (A parent of
+// B and B parent of A), a person listed as their own parent, or a grandparent
+// shared by two lines therefore never puts one person on the canvas twice.
 
 function ancestorBlock(pid, depth, ctx) {
   const { cw, ch, gx, gy, uSize, idx } = ctx;
   const person = idx.people[pid];
   const fam = person && person.parent_family ? idx.families[person.parent_family] : null;
-  const parentIds = fam ? [fam.father, fam.mother].filter((id) => id && idx.people[id]) : [];
+  ctx.seenAncestors.add(pid);
+  const parentIds = fam
+    ? [fam.father, fam.mother].filter((id) => id && idx.people[id] && !ctx.seenAncestors.has(id))
+    : [];
   if (!parentIds.length) return leaf(pid, cw, ch);
   if (depth <= 0) return leaf(pid, cw, ch, parentIds.length);
 
@@ -105,6 +113,8 @@ function ancestorBlock(pid, depth, ctx) {
   out.cards.push({ id: pid, kind: "person", x: rootCx - cw / 2, y: hp + gy });
   out.links.push({
     kind: "partner",
+    // The parents this connector joins, so a view can fade it with them.
+    people: parentIds,
     sx: uniqueValues(parentCx),
     sy: hp,
     tx: [rootCx],
@@ -112,6 +122,7 @@ function ancestorBlock(pid, depth, ctx) {
   });
   out.links.push({
     kind: "offspring",
+    people: [pid],
     sx: [rootCx],
     sy: unionY + uSize,
     tx: [rootCx],
@@ -127,7 +138,7 @@ function ancestorBlock(pid, depth, ctx) {
 function familySlots(personId, ctx, slots) {
   const { idx } = ctx;
   const person = idx.people[personId];
-  for (const fid of person.families || []) {
+  for (const fid of person?.families || []) {
     const fam = idx.families[fid];
     if (!fam || ctx.seenFam.has(fid)) continue;
     ctx.seenFam.add(fid);
@@ -146,17 +157,19 @@ function descendantBlock(pid, depth, ctx) {
 
   const slots = [{ id: pid, owner: null, fam: null }];
   if (depth > 0) familySlots(pid, ctx, slots);
-  const more = depth > 0 ? 0 : (person.families || []).reduce((n, fid) => n + (idx.families[fid]?.children.length || 0), 0);
+  const more = depth > 0 ? 0 : (person?.families || []).reduce(
+    (n, fid) => n + ((idx.families[fid]?.children || []).length), 0);
 
   const regions = new Map();
   let cursor = 0;
   slots.forEach((s, i) => {
     if (!s.fam) return;
-    const kidIds = s.fam.children.filter((c) => idx.people[c] && !ctx.seenPeople.has(c));
+    const kidIds = (s.fam.children || []).filter(
+      (c) => idx.people[c] && !ctx.seenPeople.has(c) && c !== s.fam.father && c !== s.fam.mother);
     const blocks = kidIds.map((c) => descendantBlock(c, depth - 1, ctx));
     const childrenW = blocks.reduce((a, b) => a + b.w, 0) + gx * Math.max(0, blocks.length - 1);
     const w = Math.max(childrenW, cw, uSize);
-    regions.set(i, { left: cursor, w, center: cursor + w / 2, blocks, childrenW });
+    regions.set(i, { left: cursor, w, center: cursor + w / 2, blocks, childrenW, kidIds });
     cursor += w + gx;
   });
 
@@ -222,8 +235,22 @@ function descendantBlock(pid, depth, ctx) {
     }
 
     const spouseCx = uniqueValues([ownerCx, partnerCx].filter((v) => v != null));
-    out.links.push({ kind: "partner", sx: spouseCx, sy: ch, tx: [sx], ty: unionY + uSize / 2 });
-    out.links.push({ kind: "offspring", sx: [sx], sy: unionY + uSize, tx, ty: ch + gy });
+    out.links.push({
+      kind: "partner",
+      people: [s.owner, s.id].filter(Boolean),
+      sx: spouseCx,
+      sy: ch,
+      tx: [sx],
+      ty: unionY + uSize / 2,
+    });
+    out.links.push({
+      kind: "offspring",
+      people: r.kidIds,
+      sx: [sx],
+      sy: unionY + uSize,
+      tx,
+      ty: ch + gy,
+    });
   }
 
   const h = ch + (hasKids ? gy + maxChildH : 0);
@@ -250,7 +277,8 @@ export function layoutTree(index, focusId, options = {}) {
   const down = options.down ?? 4;
 
   const ctx = (extra) => ({
-    cw, ch, gx, gy, uSize, idx: index, seenFam: new Set(), seenPeople: new Set(), ...extra,
+    cw, ch, gx, gy, uSize, idx: index, seenFam: new Set(), seenPeople: new Set(), seenAncestors: new Set(),
+    ...extra,
   });
   const done = (layout) => (horizontal ? transposeLayout(layout) : layout);
 
