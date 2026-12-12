@@ -1005,8 +1005,9 @@ def keep_readings(tree: dict[str, Any], out_path: Path) -> None:
     def chart_of(person: dict[str, Any]) -> dict[str, Any]:
         return (person.get("vedic") or {}).get("chart") or {}
 
-    def computed(chart: dict[str, Any]) -> str:
-        return json.dumps({k: v for k, v in chart.items() if k not in extra}, sort_keys=True)
+    def computed(chart: dict[str, Any]) -> dict[str, Any]:
+        # Compared by value: a file rewritten by JavaScript turns 10.0 into 10.
+        return {k: v for k, v in chart.items() if k not in extra}
 
     old = {p["id"]: chart_of(p) for p in json.loads(out_path.read_text(encoding="utf-8"))["people"]}
     for person in tree["people"]:
