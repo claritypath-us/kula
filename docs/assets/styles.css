@@ -2489,3 +2489,15 @@ body[data-route="open"] .me-chip { display: none; }
 }
 .open-item:hover { background: var(--surface-strong); }
 .open-item span { color: var(--muted); font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.open-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+}
+.open-row input[type="password"] { letter-spacing: 0.08em; }

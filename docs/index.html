@@ -8,7 +8,7 @@
   <meta name="google-site-verification" content="q_b6EvsWu9LBUngjFVbYS6XsWPTHM2pj7Fffp090B6A" />
   <link rel="icon" href="assets/brand/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/styles.css?v=19">
+  <link rel="stylesheet" href="assets/styles.css?v=20">
 </head>
 <body>
   <div id="app" class="app" data-view="loading">
@@ -52,7 +52,20 @@
         <div class="open-wrap">
           <img class="open-emblem" src="assets/brand/kula-emblem.png" width="96" height="96" alt="">
           <h1>Open a family tree</h1>
-          <p class="open-lead">Nothing is loaded until you choose. Trees you open from a file stay in this browser tab; trees opened from a link are fetched from that link only.</p>
+          <p class="open-lead">Nothing is loaded until you choose. Trees you open from a file stay in this browser tab.</p>
+
+          <form class="open-card" id="bank-form" autocomplete="off" hidden>
+            <h2>Family bank</h2>
+            <p class="open-hint">Protected family trees. Pick one and enter the access code you were given.</p>
+            <div class="open-row">
+              <select id="bank-select" aria-label="Family tree"></select>
+            </div>
+            <div class="open-row">
+              <input id="bank-code" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Access code" aria-label="Access code" required>
+              <button class="btn primary" type="submit">Unlock</button>
+            </div>
+            <p class="open-error" id="bank-error" role="alert" hidden></p>
+          </form>
 
           <form class="open-card" id="open-url-form" autocomplete="off">
             <h2>From a link</h2>
@@ -69,9 +82,9 @@
 
           <div class="open-card">
             <h2>From a file on this device</h2>
-            <p class="open-hint">Load a GEDCOM (<code>.ged</code>) file. You can save any open tree back to GEDCOM from the tree toolbar.</p>
-            <label class="btn primary file-btn">Choose .ged file
-              <input id="open-file" type="file" accept=".ged,.gedcom,text/plain" hidden>
+            <p class="open-hint">Open a KULA file (<code>.kula</code>) you saved earlier, or import a GEDCOM (<code>.ged</code>) from another genealogy tool. Your data stays in this browser.</p>
+            <label class="btn primary file-btn">Choose file
+              <input id="open-file" type="file" accept=".kula,.json,.ged,.gedcom,text/plain,application/json" hidden>
             </label>
           </div>
 
@@ -107,7 +120,8 @@
             </div>
           </div>
           <div class="toolbar-group file-group">
-            <button class="btn" type="button" id="save-gedcom" title="Download this tree as a GEDCOM (.ged) file">Save .ged</button>
+            <button class="btn" type="button" id="save-kula" title="Save this tree as a KULA file (keeps everything)">Save</button>
+            <button class="btn" type="button" id="save-gedcom" title="Export names, dates and relationships as GEDCOM for other genealogy tools">Export GEDCOM</button>
             <button class="btn" type="button" id="open-other" title="Choose a different tree">Open…</button>
           </div>
           <div class="zoom" id="tree-zoom">
@@ -209,6 +223,6 @@
   <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
 
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=20"></script>
+  <script type="module" src="assets/app.js?v=21"></script>
 </body>
 </html>

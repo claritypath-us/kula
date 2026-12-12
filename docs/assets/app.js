@@ -4,7 +4,8 @@ import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.j
 import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=9";
 import { pravaraFor } from "./vedic.js?v=8";
 import { renderJatagam } from "./chart.js?v=11";
-import { parseGedcom, toGedcom } from "./gedcom.js?v=1";
+import { parseGedcom, toGedcom } from "./gedcom.js?v=2";
+import { makeBundle, readBundle, decryptVault, VAULT_SCHEMA } from "./bundle.js?v=1";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
 
 const DEFAULTS = {
@@ -110,6 +111,8 @@ const state = {
   // Tree/List focus: the person whose line is kept at full strength.
   lineFocus: null,
 };
+/** Vedic catalogue and panchang files of the open tree, so Save keeps them. */
+let PARTS = { vedic: null, panchangIndex: null, panchangFiles: {} };
 let googleReady = false;
 let eventsBound = false;
 
@@ -401,11 +404,19 @@ async function loadTree(id) {
 
   const bundle = await fetchTreeBundle(tree);
   VEDIC = bundle.vedic && typeof bundle.vedic === "object" ? bundle.vedic : { gotras: {} };
+  // Kept so "Save" writes back exactly what this tree came with.
+  PARTS = { vedic: bundle.vedic || null, panchangIndex: bundle.panchangIndex || null, panchangFiles: bundle.panchangFiles || {} };
   DATA = bundle.data;
   IDX = buildIndex(DATA);
 
   PANCHANG = createPanchang({
-    fetchJson: (url) => treeFetch(tree, url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${url}: ${r.status}`)))),
+    fetchJson: tree.kind === "local"
+      // A bundle carries its panchang files; there is nothing to fetch.
+      ? (url) => {
+        const file = PARTS.panchangFiles[url.split("/").pop()];
+        return file ? Promise.resolve(file) : Promise.reject(new Error(`${url}: not in this file`));
+      }
+      : (url) => treeFetch(tree, url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${url}: ${r.status}`)))),
     basePath: bundle.panchangBase,
     personFor: (pid) => IDX.people[pid],
     displayName,
@@ -427,7 +438,13 @@ async function loadTree(id) {
  */
 async function fetchTreeBundle(tree) {
   if (tree.kind === "local") {
-    return { data: tree.data, vedic: null, panchangIndex: null, panchangBase: "" };
+    return {
+      data: tree.data,
+      vedic: tree.vedic || null,
+      panchangIndex: tree.panchangIndex || null,
+      panchangBase: "",
+      panchangFiles: tree.panchangFiles || {},
+    };
   }
   const base = tree.base || tree.folder;
   const url = tree.href || `${base}/tree.json`;
@@ -680,6 +697,14 @@ function showPicker(message = "", opts = {}) {
   $("#open-recent").innerHTML = recents
     .map((r) => `<li><button type="button" class="open-item" data-open-link="${esc(r.href)}"><strong>${esc(r.label)}</strong><span>${esc(r.href)}</span></button></li>`)
     .join("");
+  const bank = CFG.bank || [];
+  $("#bank-form").hidden = !bank.length;
+  const want = new URLSearchParams(location.search).get("bank") || parseHash().params.bank || "";
+  $("#bank-select").innerHTML = bank
+    .map((b) => `<option value="${esc(b.id)}" ${b.id === want ? "selected" : ""}>${esc(b.label)}${b.subtitle ? ` — ${esc(b.subtitle)}` : ""}</option>`)
+    .join("");
+  $("#bank-error").hidden = true;
+  $("#bank-code").value = "";
   const known = state.trees.filter((t) => t.listed);
   $("#open-known-card").hidden = !known.length;
   $("#open-known").innerHTML = known
@@ -720,46 +745,133 @@ function bindPicker() {
       if (tree) openTree(tree);
     }
   });
+  $("#bank-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("#bank-error");
+    err.hidden = true;
+    const btn = $("button[type=submit]", e.currentTarget);
+    btn.disabled = true;
+    btn.textContent = "Unlocking…";
+    try {
+      await openBank($("#bank-select").value, $("#bank-code").value);
+    } catch (ex) {
+      err.textContent = ex?.message || "Could not open that tree.";
+      err.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Unlock";
+    }
+  });
+  $("#save-kula").addEventListener("click", saveKula);
   $("#save-gedcom").addEventListener("click", saveGedcom);
   $("#open-other").addEventListener("click", () => { location.hash = "#/open"; });
 }
 
 /**
- * Open a GEDCOM file chosen on this device. Its contents never leave the browser.
+ * Register an in-memory tree (a file or an unlocked bank entry) and open it.
  *
- * @param {File} file The .ged file.
+ * @param {Object} parts `data`, plus optional `vedic`, `panchangIndex`, `panchangFiles`.
+ * @param {string} id Id prefix.
+ * @param {string} subtitle Subtitle fallback.
  * @returns {Promise<void>}
  */
-async function openLocalFile(file) {
-  let data;
-  try {
-    const name = file.name.replace(/\.(ged|gedcom)$/i, "");
-    data = parseGedcom(await file.text(), { title: name, source: `GEDCOM: ${file.name}` });
-  } catch (err) {
-    showPicker(err?.message || "That file could not be read.");
-    return;
-  }
-  const tree = { id: `local:${Date.now()}`, kind: "local", label: data.title, title: data.title, subtitle: "Opened from a file", listed: false, auth: null, data };
+async function openInMemory(parts, id, subtitle) {
+  const tree = {
+    id: `${id}:${Date.now()}`, kind: "local", label: parts.data.title, title: parts.data.title,
+    subtitle, listed: false, auth: null, ...parts,
+  };
   state.trees.push(tree);
   await openTree(tree);
 }
 
 /**
- * Download the open tree as a GEDCOM 5.5.1 file.
+ * Open a file chosen on this device: a KULA file (`.kula`/`.json`) or a GEDCOM.
+ * Nothing is uploaded; the file is read in the browser.
+ *
+ * @param {File} file The chosen file.
+ * @returns {Promise<void>}
+ */
+async function openLocalFile(file) {
+  let parts;
+  try {
+    const text = await file.text();
+    const name = file.name.replace(/\.(ged|gedcom|kula|json)$/i, "");
+    if (/^\s*\{/.test(text)) {
+      const obj = JSON.parse(text);
+      if (obj?.schema === VAULT_SCHEMA) throw new Error("That is a protected vault. Open it from the Family bank with its access code.");
+      parts = readBundle(obj);
+    } else {
+      parts = { data: parseGedcom(text, { title: name, source: `GEDCOM: ${file.name}` }), vedic: null, panchangIndex: null, panchangFiles: {} };
+    }
+  } catch (err) {
+    showPicker(err instanceof SyntaxError ? "That file could not be read." : (err?.message || "That file could not be read."));
+    return;
+  }
+  await openInMemory(parts, "local", "Opened from a file");
+}
+
+/**
+ * Unlock a bank tree with its access code and open it.
+ *
+ * @param {string} id Bank entry id from `config.yml`.
+ * @param {string} code Access code typed by the visitor (never stored).
+ * @returns {Promise<void>}
+ * @throws {Error} With a message fit to show the visitor.
+ */
+async function openBank(id, code) {
+  const entry = (CFG.bank || []).find((b) => b.id === id);
+  if (!entry) throw new Error("Choose a tree from the list.");
+  let vault;
+  try {
+    const res = await fetch(entry.file, { cache: "no-cache" });
+    if (!res.ok) throw new Error(String(res.status));
+    vault = await res.json();
+  } catch {
+    throw new Error("That tree is not available right now. Try again later.");
+  }
+  const bundle = await decryptVault(vault, code);
+  await openInMemory(readBundle(bundle), `bank-${id}`, entry.subtitle || "");
+}
+
+/**
+ * Save the open tree as a KULA file (tree, Vedic data and panchang together).
+ *
+ * @returns {void}
+ */
+function saveKula() {
+  if (!DATA) return;
+  const bundle = makeBundle({ tree: DATA, vedic: PARTS.vedic, panchangIndex: PARTS.panchangIndex, panchangFiles: PARTS.panchangFiles });
+  download(JSON.stringify(bundle), "kula", "application/json");
+}
+
+/**
+ * Trigger a browser download named after the open tree.
+ *
+ * @param {string} text File contents.
+ * @param {string} ext File extension without the dot.
+ * @param {string} type MIME type.
+ * @returns {void}
+ */
+function download(text, ext, type) {
+  const blob = new Blob([text], { type: `${type};charset=utf-8` });
+  const slug = String(DATA.title || "family-tree").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "family-tree";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${slug}-${new Date().toISOString().slice(0, 10)}.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/**
+ * Export the open tree as a plain GEDCOM 5.5.1 file for other genealogy tools.
  *
  * @returns {void}
  */
 function saveGedcom() {
   if (!DATA) return;
-  const blob = new Blob([toGedcom(DATA)], { type: "text/plain;charset=utf-8" });
-  const slug = String(DATA.title || "family-tree").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "family-tree";
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `${slug}-${new Date().toISOString().slice(0, 10)}.ged`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  download(toGedcom(DATA), "ged", "text/plain");
 }
 
 // ---------- Helpers ----------

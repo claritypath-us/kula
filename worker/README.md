@@ -13,6 +13,6 @@ access, so the tree itself is not a public file in this repo.
 - **Layout in the bucket:** `<tree>/tree.json`, `<tree>/vedic.json`,
   `<tree>/panchang/index.json` (+ year files), mirroring `docs/data/trees/<tree>/`.
 
-The worker is not deployed yet. Deploying, creating the bucket and removing
+Optional: the Family bank (encrypted vaults, `scripts/bank.mjs`) needs no server. Use this worker only if you prefer server-side access control. It is not deployed. Deploying, creating the bucket and removing
 `docs/data/trees/peru/` from the public repo are manual steps (see the top of
 `wrangler.toml`).

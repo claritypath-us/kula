@@ -589,8 +589,12 @@ Then open http://localhost:8000.
 
 ## Opening a tree
 
-KULA loads nothing by default. Open a tree from the picker (a link, or a GEDCOM
-file on your device), or share a direct link:
-`https://claritypath.us/family/?tree=https://host/path/tree.json` (add `&k=KEY`
-for a private host, see `worker/README.md`). **Save .ged** in the tree toolbar
-exports the open tree as GEDCOM 5.5.1.
+KULA loads nothing by default. On the start screen you can:
+
+- unlock a tree from the **Family bank** with the access code its owner gave you;
+- open a **KULA file** (`.kula`) you saved earlier, or import a **GEDCOM** (`.ged`);
+- open a link: `https://claritypath.us/family/?tree=https://host/path/tree.json`.
+
+**Save** in the tree toolbar writes a `.kula` file (everything, including Vedic
+data); **Export GEDCOM** writes plain GEDCOM for other genealogy tools. See
+`.agents/project.md` for how bank vaults are built.

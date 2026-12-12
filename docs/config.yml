@@ -34,29 +34,20 @@ source:
     config: "$Config"
     kg: "KG"
 
+# Protected trees ("family bank"). Each entry is an encrypted vault built with
+# `node scripts/bank.mjs build` (see .agents/project.md). The file is useless
+# without an access code, so it can live anywhere: this repo, R2, a CDN.
+bank:
+  - id: peru
+    label: "Peru Iyers"
+    subtitle: "Perumbavoor Iyers"
+    file: "data/bank/peru.vault.json"
+
 # Multiple independent trees can live in the same site. Each tree has its own
 # data folder with tree.json, vedic.json and an optional panchang/ subfolder.
 # The selector appears in the top bar. If no `trees` list is provided, the app
 # falls back to the single-tree layout in `data/`.
 trees:
-  - id: peru
-    label: "Peru Iyers"
-    title: "Peru Iyers"
-    subtitle: "Perumbavoor Iyers"
-    folder: "data/trees/peru"
-    # Not offered on the picker. Nothing is preloaded: visitors who know this
-    # tree open it from its link (see worker/README.md for the private R2 host).
-    listed: false
-    # Per-tree auth (optional). If omitted, the top-level auth.google rules
-    # below are used. Set allowed_domains or allowed_emails to restrict access.
-    # The client_id is always read from the top-level auth.google block.
-    # Note: on a static GitHub Pages site this gates the UI; the JSON files
-    # themselves are still public URLs unless protected by a separate backend.
-    # auth:
-    #   google:
-    #     allowed_domains: ["gmail.com"]
-    #     allowed_emails: ["you@example.com"]
-
   - id: celestial
     label: "Celestial"
     title: "Celestial"

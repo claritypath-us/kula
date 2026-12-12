@@ -1288,3 +1288,38 @@ test("the reading section appears only when a narrative exists and labels AI tex
   assert.ok(!hand.includes("AI-assisted"), "hand-written readings are not labelled as AI");
   assert.ok(renderJatagam({ ...SAMPLE_CHART, commentary: "Shown in the window." }).includes("Shown in the window."));
 });
+
+// ---------- Bundle and vault ----------
+
+const bundleLib = await loadModule("assets/bundle.js");
+
+test("a bundle round-trips a tree, gives everyone a uid and drops the public feed", () => {
+  const tree = JSON.parse(read("data/trees/celestial/tree.json"));
+  const b = bundleLib.makeBundle({ tree, panchangIndex: { feed: "panchang.ics", years: [2026] }, panchangFiles: { "panchang-2026.json": { events: [] } } });
+  assert.ok(b.tree.people.every((p) => /^[0-9a-f-]{36}$/.test(p.uid)), "every person has a uid");
+  assert.equal(new Set(b.tree.people.map((p) => p.uid)).size, b.tree.people.length, "uids are unique");
+  assert.ok(!("uid" in tree.people[0]), "the source tree is not modified");
+  assert.equal(b.panchang.index.feed, null);
+  const back = bundleLib.readBundle(JSON.parse(JSON.stringify(b)));
+  assert.equal(back.data.people.length, tree.people.length);
+  assert.equal(back.data.people[0].id, tree.people[0].id, "the old id stays as the key");
+  assert.deepEqual(Object.keys(back.panchangFiles), ["panchang-2026.json"]);
+  assert.equal(bundleLib.readBundle(tree).data.people.length, tree.people.length, "a bare tree.json still opens");
+  assert.throws(() => bundleLib.readBundle({ hello: 1 }), /not a KULA tree/);
+});
+
+test("a vault opens with any of its codes, ignores case and dashes, and rejects others", async () => {
+  const tree = JSON.parse(read("data/trees/celestial/tree.json"));
+  const bundle = bundleLib.makeBundle({ tree });
+  const [c1, c2] = [bundleLib.generateCode(), bundleLib.generateCode()];
+  assert.match(c1, /^[A-Z2-9]{4}(-[A-Z2-9]{4}){4}$/);
+  const vault = await bundleLib.encryptBundle(bundle, [c1, c2], { id: "t", label: "T", iterations: 1000 });
+  assert.ok(!JSON.stringify(vault).includes(tree.people[0].name.display), "no plaintext names in the vault");
+  for (const code of [c1, c2.toLowerCase().replace(/-/g, " ")]) {
+    const out = await bundleLib.decryptVault(vault, code);
+    assert.equal(out.tree.people.length, tree.people.length);
+  }
+  await assert.rejects(bundleLib.decryptVault(vault, "AAAA-BBBB-CCCC-DDDD-EEEE"), /Wrong access code/);
+  const tampered = { ...vault, ct: vault.ct.slice(0, -8) + "AAAAAAAA" };
+  await assert.rejects(bundleLib.decryptVault(tampered, c1));
+});

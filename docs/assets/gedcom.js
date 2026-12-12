@@ -188,6 +188,7 @@ export function parseGedcom(text, opts = {}) {
     const notes = [];
     const famc = [];
     const fams = [];
+    let uid = "";
     for (const c of r.children) {
       if (c.tag === "NAME" && !name.display) {
         name = parseName(c.value);
@@ -204,6 +205,7 @@ export function parseGedcom(text, opts = {}) {
         if (t) notes.push(t);
       } else if (c.tag === "FAMC") famc.push(c.value.replace(/@/g, ""));
       else if (c.tag === "FAMS") fams.push(c.value.replace(/@/g, ""));
+      else if (c.tag === "_UID") uid = c.value.trim();
       else if (c.tag.startsWith("_") && c.tag !== "_PID") attrs[c.tag] = nodeText(c, notesByXref);
       else if (PASSTHROUGH_TAGS.includes(c.tag)) attrs[c.tag] = nodeText(c, notesByXref);
     }
@@ -237,6 +239,7 @@ export function parseGedcom(text, opts = {}) {
 
     const person = {
       id: pid,
+      ...(uid ? { uid } : {}),
       gender,
       living,
       hidden: false,
@@ -363,8 +366,11 @@ function emit(out, level, tag, value) {
 /**
  * Serialise a tree back to GEDCOM 5.5.1.
  *
- * Person ids travel in `_PID` and custom `_` attributes are written back, so
- * parseGedcom(toGedcom(tree)) reproduces the same people and relationships.
+ * Only plain genealogy data is written (names, sex, birth, death, notes,
+ * families, e-mail/occupation-type fields). Person ids travel in `_PID` and
+ * UUIDs in `_UID`, so parseGedcom(toGedcom(tree)) reproduces the same people
+ * and relationships. Gotra, nakshatra and the other KULA-specific fields are
+ * not exported; the .kula file is the lossless format.
  *
  * @param {{people: Object[], families: Object[], title?: string, subtitle?: string}} data Tree data.
  * @returns {string} GEDCOM text with CRLF line endings.
@@ -394,8 +400,10 @@ export function toGedcom(data) {
     };
     if (p.birth) event("BIRT", p.birth, p.attributes?.BIRT_TIME);
     if (p.death) event("DEAT", p.death);
+    if (p.uid) emit(out, 1, "_UID", p.uid);
+    // Plain genealogy fields only; KULA's own Vedic fields live in the .kula file.
     for (const [tag, value] of Object.entries(p.attributes || {})) {
-      if (value && ((tag.startsWith("_") && tag !== "_PID" && tag !== "_EMAIL") || PASSTHROUGH_TAGS.includes(tag))) emit(out, 1, tag, value);
+      if (value && PASSTHROUGH_TAGS.includes(tag)) emit(out, 1, tag, value);
     }
     const note = p.attributes?.NOTES || (p.notes || []).join("\n\n");
     if (note) emit(out, 1, "NOTE", note);
