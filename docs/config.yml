@@ -47,18 +47,6 @@ vaults:
     url: "https://kula-vault.info-claritypath.workers.dev"
 # vaults:end
 
-# Multiple independent trees can live in the same site. Each tree has its own
-# data folder with tree.json, vedic.json and an optional panchang/ subfolder.
-# The selector appears in the top bar. If no `trees` list is provided, the app
-# falls back to the single-tree layout in `data/`.
-trees:
-  - id: celestial
-    label: "Celestial"
-    title: "Celestial"
-    subtitle: "Sample family tree"
-    folder: "data/trees/celestial"
-    listed: true
-
 theme:
   # Pick a palette from the `presets:` section below (or add your own there)
   preset: sage
@@ -189,12 +177,11 @@ panchang:
     private_members: false
   sources:
     kind: tree
-    # Family trees are private: run with KULA_TREE_DIR=~/.kula/trees/<id>.
-    tree_path: docs/data/trees/celestial/tree.json
+    # Family trees are private and not part of the site: run with
+    # KULA_TREE_DIR=~/.kula/trees/<id>.
     # Optional hand-entered times, explicit tithi/masa, and per-person
     # ritual locations. See docs/data/panchang-overrides.json.
     overrides: docs/data/panchang-overrides.json
-    output_dir: docs/data/trees/celestial/panchang
     feed_name: panchang.ics
   server:
     host: 127.0.0.1
@@ -236,7 +223,6 @@ text:
 #  Google sign-in (optional)
 #  Client-side only: it identifies a visitor and can set "This is me".
 #  It does not make the site private. Keep privacy rules in the build.
-#  Per-tree auth overrides can be set under each `trees:` entry above.
 # ---------------------------------------------------------------------
 auth:
   google:

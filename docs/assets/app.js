@@ -116,7 +116,6 @@ async function boot() {
   const userCfg = cfgText && window.jsyaml ? window.jsyaml.load(cfgText) : {};
   CFG = merge(DEFAULTS, userCfg || {});
 
-  initTrees();
   window.removeEventListener("hashchange", route);
   window.addEventListener("hashchange", route);
   applyTheme();
@@ -135,35 +134,9 @@ async function boot() {
   await openTree(wanted, { fromLink: true });
 }
 
-// ---------- Multi-tree support ----------
-
-function initTrees() {
-  const configured = CFG.trees || [];
-  if (!configured.length) {
-    // Backwards compatibility: a single-tree site uses the legacy data/ folder.
-    state.trees = [{
-      id: "default",
-      label: CFG.site?.title || "Family Tree",
-      title: CFG.site?.title || "Family Tree",
-      subtitle: CFG.site?.subtitle || "",
-      folder: "data",
-      default: true,
-    }];
-  } else {
-    state.trees = configured.map((t) => ({
-      id: String(t.id),
-      label: t.label || t.id,
-      title: t.title || CFG.site?.title || "Family Tree",
-      subtitle: t.subtitle || CFG.site?.subtitle || "",
-      folder: (t.folder || `data/trees/${t.id}`).replace(/\/$/, ""),
-      default: !!t.default,
-      // Unlisted trees are reachable by id or link but never offered on the picker.
-      listed: t.listed !== false,
-      auth: t.auth || null,
-    }));
-  }
-  for (const t of state.trees) t.kind = "json";
-}
+// ---------- Open trees ----------
+// No tree ships with the app: state.trees holds only what the visitor opened
+// from a link, a file or a vault.
 
 function treeById(id) {
   return state.trees.find((t) => t.id === id) || null;
@@ -173,7 +146,7 @@ function treeById(id) {
  * Work out which tree the visitor asked for, from `?tree=` or the hash.
  *
  * @returns {Object|null} A registered tree entry, or null when none was named
- *   (or the value is neither a known tree id nor an http(s) link).
+ *   (or the value is not an http(s) link).
  */
 function requestedTree() {
   const hashParams = parseHash().params;
@@ -214,7 +187,7 @@ function registerRemoteTree(link) {
   let tree = treeById(id);
   if (!tree) {
     const host = new URL(link.href).hostname;
-    tree = { id, kind: "json", href: link.href, base: link.base, label: host, title: host, subtitle: "Opened from a link", default: false, listed: false, remote: true, auth: null };
+    tree = { id, kind: "json", href: link.href, base: link.base, label: host, title: host, subtitle: "Opened from a link", remote: true };
     state.trees.push(tree);
   }
   return tree;
@@ -224,18 +197,12 @@ function registerRemoteTree(link) {
  * The `tree` URL parameter that reopens the current tree, or "" when it
  * cannot be reopened from a link (a file on this device).
  *
- * @returns {string} Tree id (configured trees), link (remote trees) or "".
+ * @returns {string} The link of a remote tree, or "".
  */
 function treeParam() {
   const tree = treeById(state.tree);
   if (!tree || tree.kind === "local") return "";
-  return tree.remote ? tree.href : tree.id;
-}
-
-function treeFolder(path = "") {
-  const tree = treeById(state.tree);
-  const base = tree?.folder || tree?.base || "data";
-  return path ? `${base}/${path}` : base;
+  return tree.remote ? tree.href : "";
 }
 
 /**
@@ -258,59 +225,10 @@ function renderTreeSelector() {
   chip.title = generated ? `Choose a different family tree · data from ${formatUpdated(generated)}` : "Choose a different family tree";
 }
 
+/** @returns {Object|null} Google sign-in settings, or null when sign-in is off. */
 function treeAuth() {
-  const tree = treeById(state.tree);
-  const base = CFG.auth?.google || {};
-  const override = tree?.auth?.google || {};
-  if (!base.client_id && !override.client_id) return null;
-  return {
-    ...base,
-    ...override,
-    // client_id always comes from the top-level auth config; per-tree blocks
-    // can only tighten allowed_domains / allowed_emails / people / auto_me.
-    client_id: base.client_id || override.client_id,
-  };
-}
-
-function isAuthorizedForTree(tree) {
-  const auth = tree?.auth?.google;
-  if (!auth) return true;
-  if (!state.auth?.email) return false;
-  const domains = (auth.allowed_domains || []).map((d) => String(d).toLowerCase()).filter(Boolean);
-  const emails = (auth.allowed_emails || []).map((e) => String(e).toLowerCase()).filter(Boolean);
-  const email = String(state.auth.email).toLowerCase();
-  if (emails.length && emails.includes(email)) return true;
-  if (domains.length) {
-    const domain = email.split("@")[1] || "";
-    if (domains.includes(domain)) return true;
-  }
-  return !domains.length && !emails.length;
-}
-
-function renderTreeAccessRequired() {
-  const app = document.querySelector(".app");
-  if (app) app.dataset.view = "error";
-  const loading = $("#loading");
-  if (loading) {
-    loading.innerHTML = `<p>This tree is restricted. Please sign in with Google to continue.</p><div id="tree-signin"></div>`;
-    loading.hidden = false;
-  }
-  bindTopbar();
-  applyTheme();
-  renderTreeSelector();
-  renderTreeSignIn();
-}
-
-function renderTreeSignIn() {
-  const slot = $("#tree-signin");
-  if (!slot || !googleReady || !window.google?.accounts?.id) return;
-  const google = treeAuth();
-  if (!google?.client_id) return;
-  window.google.accounts.id.renderButton(slot, {
-    type: "standard",
-    size: "large",
-    text: "signin_with",
-  });
+  const google = CFG.auth?.google;
+  return google?.client_id ? google : null;
 }
 
 /**
@@ -344,15 +262,6 @@ async function loadTree(id) {
   const tree = treeById(id);
   if (!tree) throw new Error(`Unknown tree ${id}`);
   state.tree = id;
-
-  // Re-check auth for the newly selected tree.
-  if (tree.auth?.google && !isAuthorizedForTree(tree)) {
-    $("#loading").hidden = true;
-    renderTreeAccessRequired();
-    // Load the Google sign-in library so the restricted page can offer a button.
-    initAuth();
-    return;
-  }
 
   const bundle = await fetchTreeBundle(tree);
   // A tree without its own gotra catalogue uses the one published with the app.
@@ -400,8 +309,7 @@ async function fetchTreeBundle(tree) {
       panchangFiles: tree.panchangFiles || {},
     };
   }
-  const base = tree.base || tree.folder;
-  const url = tree.href || `${base}/tree.json`;
+  const { base, href: url } = tree;
   const getJson = (u) => fetch(u, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   let res;
   try {
@@ -693,11 +601,6 @@ function showPicker(message = "", opts = {}) {
   $("#open-recent").innerHTML = readRecents()
     .map((r) => `<option value="${esc(r.href)}">${esc(r.label)}</option>`)
     .join("");
-  const samples = state.trees.filter((t) => t.listed);
-  $("#sample-form").hidden = !samples.length;
-  $("#sample-select").innerHTML = samples
-    .map((t) => `<option value="${esc(t.id)}">${esc(t.label)}${t.subtitle ? ` — ${esc(t.subtitle)}` : ""}</option>`)
-    .join("");
   renderVaultCard();
 }
 
@@ -741,11 +644,6 @@ function onFile(selector, handle) {
  * @returns {void}
  */
 function bindPicker() {
-  $("#sample-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const tree = treeById($("#sample-select").value);
-    if (tree) openTree(tree);
-  });
   $("#open-url-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const link = parseTreeLink($("#open-url").value);
@@ -818,7 +716,7 @@ function bindPicker() {
 async function openInMemory(parts, id, subtitle, vaultFile = "") {
   const tree = {
     id: `${id}:${Date.now()}`, kind: "local", label: parts.data.title, title: parts.data.title,
-    subtitle, listed: false, auth: null, vaultFile, ...parts,
+    subtitle, vaultFile, ...parts,
   };
   state.trees.push(tree);
   await openTree(tree);
@@ -2376,10 +2274,7 @@ function setupGoogle() {
 }
 
 function renderAuth() {
-  // While a tree is blocked for this visitor, render the sign-in button inside
-  // the access-required message instead of the normal auth slot.
-  const pending = $("#tree-signin");
-  const box = pending || $("#auth");
+  const box = $("#auth");
   if (!box) return;
   const google = treeAuth();
   if (!google?.client_id) {
@@ -2416,11 +2311,11 @@ function renderAuth() {
       window.google.accounts.id.renderButton(slot, {
         type: "standard",
         theme: document.documentElement.dataset.mode === "dark" ? "filled_black" : "outline",
-        size: pending ? "large" : "large",
+        size: "large",
         shape: "pill",
         text: "signin_with",
         logo_alignment: "left",
-        width: pending ? 250 : 190,
+        width: 190,
       });
     }
   }
@@ -2472,20 +2367,6 @@ function handleGoogleCredential(response) {
   if (linked && google.auto_me !== false) {
     setMe(linked);
     state.authMe = true;
-  }
-
-  // If the current tree was blocked for this visitor, a successful sign-in may
-  // now grant access; reload the tree data so the UI can unlock.
-  const tree = treeById(state.tree);
-  if (tree?.auth?.google) {
-    if (!isAuthorizedForTree(tree)) {
-      renderTreeAccessRequired();
-      return;
-    }
-    if (!DATA) {
-      loadTree(state.tree);
-      return;
-    }
   }
 
   renderAuth();

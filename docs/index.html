@@ -52,15 +52,7 @@
         <div class="open-wrap">
           <img class="open-emblem" src="assets/brand/kula-emblem.png" width="96" height="96" alt="">
           <h1>Open a family tree</h1>
-          <p class="open-lead">Choose a sample, unlock your family vault, or open your own file.</p>
-
-          <form class="open-card" id="sample-form" hidden>
-            <h2>Sample tree</h2>
-            <div class="open-row">
-              <select id="sample-select" aria-label="Sample tree"></select>
-              <button class="btn primary" type="submit">Open</button>
-            </div>
-          </form>
+          <p class="open-lead">Unlock your family vault, or open your own file.</p>
 
           <div class="open-card" id="vault-card">
             <h2>Family vault</h2>
@@ -164,7 +156,7 @@
             <div class="wheel-legend" id="wheel-legend"></div>
           </div>
           <div class="empty" id="tree-empty" hidden>
-            <p>No one to show yet. Check <code>docs/data/tree.json</code>.</p>
+            <p>No one to show yet. Open a different tree.</p>
           </div>
           <aside class="panel" id="panel" aria-live="polite" hidden></aside>
         </div>
@@ -234,6 +226,6 @@
   <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
 
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=23"></script>
+  <script type="module" src="assets/app.js?v=24"></script>
 </body>
 </html>

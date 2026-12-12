@@ -8,9 +8,8 @@ family data.
 
 ## Opening a tree
 
-KULA loads nothing by default. On the start screen you can:
+KULA ships with no family tree. On the start screen you can:
 
-- pick the **sample tree** (Celestial);
 - unlock your **family vault** with its password and pick a tree;
 - open a **KULA file** (`.kula`) from a link or from your device (a file is read
   in the browser and never uploaded).

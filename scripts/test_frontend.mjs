@@ -50,7 +50,9 @@ const people = Object.fromEntries(tree.people.map((p) => [p.id, p]));
 const families = Object.fromEntries(tree.families.map((f) => [f.id, f]));
 const index = { people, families };
 
-const celestialTree = JSON.parse(read("data/trees/celestial/tree.json"));
+const bundleLib = await loadModule("assets/bundle.js");
+// The fictional tree of the published format template stands in as public test data.
+const sample = bundleLib.readBundle(JSON.parse(read("format/template.kula"))).data;
 
 const views = ["hourglass", "ancestors", "descendants"];
 const orientations = ["vertical", "horizontal"];
@@ -63,8 +65,6 @@ familyTest("each tree declares its own title, subtitle and generation timestamp"
   assert.ok(tree.title, "family tree should have a title");
   assert.ok(tree.subtitle, "family tree should have a subtitle");
   assert.ok(tree.generated_at, "family tree should have a generated_at timestamp");
-  assert.notEqual(tree.title, celestialTree.title, "family and celestial titles should differ");
-  assert.ok(celestialTree.title, "celestial tree should have a title");
 });
 
 const layoutFor = (view, orientation) =>
@@ -1238,9 +1238,9 @@ function familyShape(tree) {
     .sort();
 }
 
-for (const treeId of hasFamily ? ["celestial", "family"] : ["celestial"]) {
+for (const treeId of hasFamily ? ["template", "family"] : ["template"]) {
   test(`GEDCOM round trip keeps ${treeId} people and relationships`, () => {
-    const original = treeId === "family" ? tree : JSON.parse(read(`data/trees/${treeId}/tree.json`));
+    const original = treeId === "family" ? tree : sample;
     const back = parseGedcom(toGedcom(original));
     assert.equal(back.people.length, original.people.length);
     assert.deepEqual(back.people.map((p) => p.id).sort(), original.people.map((p) => p.id).sort());
@@ -1302,10 +1302,8 @@ test("the reading section appears only when a narrative exists and labels AI tex
 
 // ---------- Bundle ----------
 
-const bundleLib = await loadModule("assets/bundle.js");
-
 test("a bundle round-trips a tree, gives everyone a uid and drops the public feed", () => {
-  const tree = JSON.parse(read("data/trees/celestial/tree.json"));
+  const tree = JSON.parse(read("format/template.kula")).tree;
   const b = bundleLib.makeBundle({ tree, panchangIndex: { feed: "panchang.ics", years: [2026] }, panchangFiles: { "panchang-2026.json": { events: [] } } });
   assert.ok(b.tree.people.every((p) => /^[0-9a-f-]{36}$/.test(p.uid)), "every person has a uid");
   assert.equal(new Set(b.tree.people.map((p) => p.uid)).size, b.tree.people.length, "uids are unique");
@@ -1358,7 +1356,7 @@ async function testVault(extraEnv = {}) {
 
 test("the vault stores readable trees, keeps history, and enforces both passwords", async () => {
   const { bucket, fetcher, profile } = await testVault();
-  const tree = JSON.parse(read("data/trees/celestial/tree.json"));
+  const tree = JSON.parse(read("format/template.kula")).tree;
   const bundle = bundleLib.makeBundle({ tree });
 
   await assert.rejects(vaultClient.listVault(profile, "nope", fetcher), /Wrong password/);

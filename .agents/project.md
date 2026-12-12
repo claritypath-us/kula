@@ -11,18 +11,11 @@
   records; the importer
   rebuilds the union/children model from them. `KG` is the only relationship
   store: the old `Unions`/`Offsprings` tabs are gone and are not read.
-- Multiple independent trees can coexist in one site. Configure them in
-  `docs/config.yml` under `trees:`; each tree has its own data folder
-  (`<folder>/tree.json`, `vedic.json`, optional `panchang/`). Use
-  `scripts/import_gedcom.py --gedcom <path> --tree <id>` to write to
-  `~/.kula/trees/<id>/` (ids listed in `config.yml` go to `docs/`). Per-tree `auth.google.allowed_domains` /
-  `allowed_emails` can gate the UI on a static site, but the underlying JSON
-  files remain public URLs.
-- Each tree can declare `title` and `subtitle` in `config.yml` (or in
-  `tree.json`); the UI header, page title and last-updated timestamp are
-  tree-specific and update when you switch trees.
+- **No tree ships with the site.** Trees are opened from a vault, a link or a
+  file. `scripts/import_gedcom.py --gedcom <path> --tree <id>` writes to
+  `~/.kula/trees/<id>/`. Each tree carries its own `title` and `subtitle`.
 - Config: `docs/config.yml` (site, theme, auth, `panchang:` block,
-  `source.tabs`, and `trees:`).
+  `source.tabs`, and the script-written `vaults:`).
 - Python work always uses the uv-managed venv: `uv venv && uv sync`, then
   `.venv/bin/python`. Dependency declarations live in `pyproject.toml`;
   `uv.lock` is committed.
@@ -85,7 +78,7 @@
 - Every person/family gets a `uid` (UUID) when bundled. `id` (e.g. `A001`) stays
   the internal key and is not shown; new editor-created people should use UUIDs
   as `id`. `scripts/vault.mjs` derives uids with UUID v5 so repacks are stable.
-- The app opens on a picker (`#/open`): sample dropdown, **family vault**
+- The app opens on a picker (`#/open`): **family vault**
   (`?vault=<id>` preselects), or a `.kula` link / local file. Vault passwords
   live in memory only.
 - **Family vault** = R2 folder behind `worker/src/index.js`. Trees are plaintext

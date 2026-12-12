@@ -16,7 +16,7 @@ gitignored).
   (`~/.kula/`) never go in the repo. Upload again after every data change.
   Details: `.agents/project.md`.
 - **No family data in this repo.** Private trees live in `~/.kula/trees/<id>/`
-  and in the vault; only the Celestial sample is in `docs/`. Git history before
+  and in the vault; no tree ships in `docs/`. Git history before
   December 2026 still holds old Peru files. Do not put relatives' names or dates
   in code, tests or docs. Pipeline: README "How family data reaches a vault".
 - Google sign-in needs the serving origins on the OAuth client **and** in
