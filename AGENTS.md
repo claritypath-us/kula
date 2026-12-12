@@ -9,6 +9,18 @@ Static, browser-only family tree ("Kula") published with GitHub Pages from
 CSV dump predates the panchang work and stays untracked; `private/` is
 gitignored).
 
+## Protected trees and file formats
+
+- KULA's schema is canonical; `.kula` (bundle) is the save format, GEDCOM is
+  plain interchange only. Peru Iyers is a **Family bank** vault
+  (`docs/data/bank/peru.vault.json`, built by `node scripts/bank.mjs build`);
+  access codes live in `~/.kula-codes/` and never in the repo. Rebuild the
+  vault after every data change. Details: `.agents/project.md`.
+- The plaintext `docs/data/trees/peru/` is still public until moved to a private
+  repo; do not describe Peru as private yet.
+- Google sign-in needs the serving origins on the OAuth client **and** in
+  `config.yml` (see `.agents/gotchas-learned-hard.md`).
+
 ## Verified reference dates (regression anchors)
 
 - C008 Lakshmi Ganapathy: died 11 Aug 1994 → sunrise Chaturthi but aparahna
@@ -26,7 +38,11 @@ gitignored).
 .venv/bin/python -m scripts.panchang validate
 .venv/bin/python -m unittest scripts.test_panchang scripts.test_horoscope scripts.test_import_gedcom
 node --test scripts/test_frontend.mjs
+node scripts/bank.mjs check --vault docs/data/bank/peru.vault.json --codes-file ~/.kula-codes/peru.txt
 ```
+
+Known pre-existing failures: 4 panchang/graph tests in `test_frontend.mjs`
+(see gotchas).
 
 `scripts/test_frontend.mjs` covers the wheel layout and HTML renderer as well.
 

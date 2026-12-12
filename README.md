@@ -1,15 +1,86 @@
-# Kula family tree
+# KULA by ClarityPath
 
-A static, browser-only family tree. The public site is published with GitHub
-Pages from the `docs/` folder.
+A static, browser-only family tree, built around South Indian families (gotra,
+pravara, nakshatra, jatagam, the tithi calendar) but tolerant of trees that have
+none of that data. Published with GitHub Pages from `docs/`; in production it is
+served at `claritypath.us/family`. There is no backend and the app stores no
+family data.
 
-The **Google Sheet is the mass-input source of truth** for people and
-relationships. The Kula add-on exports it to a **GEDCOM 5.5.1** file, and
-`docs/data/trees/<tree>/tree.json` is regenerated from that GEDCOM. GEDCOM is
-the single interchange format: it feeds the site, Gramps desktop, and any other
-genealogy tool.
+## What changed in December 2026 (summary)
 
-## Updating the tree
+| Area | Now |
+| --- | --- |
+| Branding | Header reads **KULA** / *BY CLARITYPATH* with a larger emblem; the ClarityPath logo on the right links to `claritypath.us`. Logos live in `docs/assets/brand/`. |
+| Start screen | Nothing is preloaded. KULA opens on a picker: **Family bank**, open a file, open a link, or a sample tree. |
+| File formats | KULA's own schema is canonical. **`.kula`** (one JSON file: tree + Vedic data + panchang) is the save format. **GEDCOM** import/export carries plain genealogy data only. |
+| Protected trees | The **Family bank** holds encrypted vaults unlocked with an access code. Peru Iyers is the first entry. |
+| Person IDs | Every person and family gets a UUID (`uid`). The sheet ID (`A001`) stays as the internal key and is not shown. |
+| Jatagam | One window: chart, summary cards, optional *Jothishi's reading* (narrative, labelled when AI-assisted), positions table. |
+| Google sign-in | Works again. It broke when the site moved hosts, because the new origins were not on the OAuth client (see [Google sign-in](#google-sign-in)). |
+
+## Opening a tree
+
+KULA loads nothing by default. On the start screen you can:
+
+- unlock a tree from the **Family bank** with the access code its owner gave
+  you (`?bank=peru` on the link preselects an entry);
+- open a **KULA file** (`.kula`) you saved earlier, or import a **GEDCOM**
+  (`.ged`) from another genealogy tool. Files are read in the browser and never
+  uploaded;
+- open a link: `https://claritypath.us/family/?tree=https://host/path/tree.json`
+  (a folder link means `<folder>/tree.json`; a `.ged` link is parsed in the
+  browser; add `&k=KEY` for a host that wants an access key);
+- open the **Celestial** sample tree.
+
+In the tree toolbar, **Save** writes a `.kula` file (everything, including
+Vedic data and panchang) and **Export GEDCOM** writes plain GEDCOM (names,
+dates, places, notes, families, ids) for other tools. Gotra, nakshatra and the
+other South Indian fields exist only in the `.kula` file. Click the tree name
+in the header, or the KULA logo, to go back to the picker.
+
+Anyone can make their own tree: import a GEDCOM, or start from a `.kula` file,
+and keep it on their own device. (Creating and editing people in the browser is
+the next planned feature.)
+
+## The Family bank (protected trees)
+
+A bank entry is an **encrypted vault**: the tree, Vedic catalogue and panchang
+files, gzip-compressed and sealed with AES-256-GCM. The data key is wrapped once
+per access code with PBKDF2-SHA256 (600,000 iterations), so each person you
+share with can have their own code, and a code is revoked by rebuilding without
+it. The vault is useless without a code, so it can live anywhere (this repo,
+Cloudflare R2, Drive) and the browser decrypts it locally.
+
+```bash
+node scripts/bank.mjs code                       # make a new access code
+# put codes, one per line, in a file OUTSIDE the repo, e.g. ~/.kula-codes/peru.txt
+node scripts/bank.mjs build --tree docs/data/trees/peru --id peru \
+     --codes-file ~/.kula-codes/peru.txt          # writes docs/data/bank/peru.vault.json
+node scripts/bank.mjs check --vault docs/data/bank/peru.vault.json \
+     --codes-file ~/.kula-codes/peru.txt          # every code must open it
+```
+
+Register the entry in `docs/config.yml` under `bank:` (`id`, `label`,
+`subtitle`, `file`), then commit the vault. Rebuild after every data change.
+
+Limits to know about:
+
+- An old vault stays readable with an old code. If a code leaks, rotate it and
+  treat anything in older copies (including git history) as exposed.
+- A weak code can be guessed offline. Use generated codes, not words.
+- **The plaintext tree in `docs/data/trees/peru/` (and its public `.ics`
+  feed) is still published until it is moved to a private repo.** The vault is
+  only as private as the least private copy of the data.
+
+`worker/` contains an optional Cloudflare Worker + R2 host with server-side
+access control (key or invited Google account). It is not deployed and the bank
+does not need it.
+
+## Updating a tree from the Google Sheet (owner workflow)
+
+The Sheet remains the bulk-input door for the Peru tree. After regenerating
+`tree.json` (steps below), run `node scripts/bank.mjs build …` to refresh the
+protected vault.
 
 1. In the Google Sheet, open **Extensions → Kula Genealogy → Export GEDCOM
    5.5.1 File**. The add-on writes `<workbook>_FamilyTree_<timestamp>.ged` to
@@ -317,8 +388,30 @@ gotras show no invented pravara. The help text and source links also live in
 ## Birth charts (jatagam)
 
 When a person's birth details are complete, their profile also shows a
-**Jatagam** button. It opens a South Indian square chart plus a positions
-report, with a **Print** button for a clean paper copy.
+**Jatagam** button. It opens one window with the South Indian square chart,
+summary cards (lagna, moon rashi, janma nakshatra), an optional **Jothishi's
+reading**, and a positions table, with a **Print** button for a clean paper
+copy.
+
+### Narrative commentary (optional, offline AI)
+
+The reading section appears only when the chart has `commentary` (and optional
+`traits`); otherwise the window is just the chart and table. Generate readings
+selectively, offline, with a local OpenAI-compatible model (default
+`http://127.0.0.1:8080`):
+
+```bash
+.venv/bin/python scripts/generate_jyotish_commentary.py --pid B002 --pid C008
+.venv/bin/python scripts/generate_jyotish_commentary.py --only-missing --limit 5
+.venv/bin/python scripts/generate_jyotish_commentary.py --pid B002 --dry-run   # preview prompt + reply
+```
+
+Each AI reading is stamped `commentary_meta` (source, model, date) and the
+window labels it *AI-assisted*, "for reflection in the South Indian (Parashari)
+tradition, not as a prediction". A reading you write by hand into
+`commentary` is shown without that label. Commentary is written into
+`tree.json`; rebuild the vault afterwards. Basic markdown (`**bold**`,
+paragraphs, `- ` bullets) is rendered; anything else is escaped.
 
 A chart is computed only when **all three** are present:
 
@@ -537,10 +630,25 @@ auth:
    there and sign-in links them automatically, no config edit needed
 
 Create an OAuth 2.0 Web client in Google Cloud Console, configure the OAuth
-consent screen, and add the site origin (for example
-`https://evolvedhow.github.io`) to **Authorized JavaScript origins**. While the
-consent screen is in Testing mode, only listed test users can sign in. Leave
-`client_id` empty to hide the button.
+consent screen, and add **every address the site is served from** under
+**Authorized JavaScript origins** (not "redirect URIs"), with no trailing slash
+or path:
+
+- `https://claritypath.us` and `https://www.claritypath.us` (production proxy)
+- `https://claritypath-us.github.io` (GitHub Pages)
+- `http://localhost:8765` if you test sign-in locally
+
+Mirror the same list in `auth.google.authorized_origins` in `config.yml`; the
+page hides the button on any origin not listed, rather than showing Google's
+blocking page. While the consent screen is in Testing mode, only listed test
+users can sign in. Leave `client_id` empty to hide the button.
+
+**If sign-in stops working**, the cause is almost always the origin list:
+`Error 400: origin_mismatch … origin=https://example.com` means Google does not
+have that exact origin on *this* client ID (wrong client edited, wrong field,
+not saved, or still propagating, which can take minutes to hours). When the site
+moved from `evolvedhow.github.io` to `claritypath.us` the new origins were
+missing from both the config and the client, which is what broke it.
 
 The avatar, email and Google account ID are shown only in the signed-in
 visitor's browser on their linked person's profile. They are never written
@@ -586,15 +694,3 @@ cd docs && python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
-
-## Opening a tree
-
-KULA loads nothing by default. On the start screen you can:
-
-- unlock a tree from the **Family bank** with the access code its owner gave you;
-- open a **KULA file** (`.kula`) you saved earlier, or import a **GEDCOM** (`.ged`);
-- open a link: `https://claritypath.us/family/?tree=https://host/path/tree.json`.
-
-**Save** in the tree toolbar writes a `.kula` file (everything, including Vedic
-data); **Export GEDCOM** writes plain GEDCOM for other genealogy tools. See
-`.agents/project.md` for how bank vaults are built.

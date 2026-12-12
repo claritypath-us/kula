@@ -21,3 +21,15 @@
   after engine changes.
 - Committer identity is the auto-configured `root <root@gunnytop.localdomain>`
   (matches all existing history); user has authorized commit+push on `main`.
+- **Google sign-in breaks when the site's host changes.** The OAuth client's
+  "Authorized JavaScript origins" (Cloud console) and `auth.google.authorized_origins`
+  (`config.yml`) must both list every origin: `https://claritypath.us`,
+  `https://www.claritypath.us`, `https://claritypath-us.github.io`. Symptom:
+  `Error 400: origin_mismatch`. It is the origins field, not redirect URIs, and
+  can take minutes to hours to propagate.
+- **Bank vaults hide data, not history.** `docs/data/trees/peru/` is still
+  plaintext in the public repo and git history. Do not call a tree private until
+  the plaintext is gone from both (private repo or history rewrite).
+- Four `test_frontend.mjs` tests (panchang feed vs. the C008 anchor dates, sheet
+  graph) were failing before the December 2026 changes: the CI-built feed gives
+  Lakshmi Ganapathy's 2026 shraddha as 08-16, the anchor says 08-17.
