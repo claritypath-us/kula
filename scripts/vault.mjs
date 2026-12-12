@@ -40,6 +40,9 @@ const USAGE = `KULA family vaults
       Downloads folder is used.
   node scripts/vault.mjs build <file.kula> [out.kula]
       Calculate lineage, birth charts and calendar for a tree made elsewhere.
+  node scripts/vault.mjs readings <file.kula | tree name> [--pid ID]
+      Add AI chart readings with your local model (llama.cpp). A .kula file is
+      built and updated in place (original kept as .bak); upload it afterwards.
   node scripts/vault.mjs upload <vault-id> <file.kula | tree folder | tree name>
       Put a tree in a vault (a .kula file is built first). A tree name such as "peru" means ~/.kula/trees/peru;
       its calendar is rebuilt for this year and next, then it is packed.
@@ -55,6 +58,8 @@ Options
   --unlisted       do not list the vault on the website; share the .kulavault file instead
   --ask            type your own passwords instead of generating them
   --title TEXT     name the tree (sync; needed only the first time)
+  --model NAME     local model to use (readings; default: the first one listed)
+  --redo           replace readings that already exist
   --yes            do not ask for confirmation`;
 
 /** @param {string[]} argv @returns {{_: string[], [key: string]: any}} Parsed arguments. */
@@ -62,7 +67,7 @@ function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (["--unlisted", "--ask", "--yes"].includes(a)) out[a.slice(2)] = true;
+    if (["--unlisted", "--ask", "--yes", "--redo"].includes(a)) out[a.slice(2)] = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
   }
@@ -385,8 +390,63 @@ function storeTree(profile, id, name, bundle) {
   console.log(`Uploaded ${name} to "${profile.vaults[id].label}" (${bundle.tree.people.length} people).`);
 }
 
+/** @returns {Promise<{url: string, model: string}>} The local chat endpoint and model. */
+async function localModel() {
+  const host = (process.env.LLAMA_HOST || "http://127.0.0.1:8080").replace(/\/+$/, "");
+  const base = /^https?:/.test(host) ? host : `http://${host}`;
+  let listed;
+  try {
+    listed = await (await fetch(`${base}/v1/models`)).json();
+  } catch {
+    throw new Error(`No model server at ${base}. Start llama.cpp, or set LLAMA_HOST.`);
+  }
+  const model = args.model || listed.data?.[0]?.id;
+  if (!model) throw new Error("The model server lists no models.");
+  return { url: `${base}/v1/chat/completions`, model };
+}
+
+/**
+ * Run the reading generator on a tree.json.
+ *
+ * @param {string} treeFile Tree to annotate in place.
+ * @returns {Promise<void>}
+ */
+async function writeReadings(treeFile) {
+  const { url, model } = await localModel();
+  console.log(`Model: ${model}`);
+  const argv = [path.join(repo, "scripts", "generate_jyotish_commentary.py"), "--tree", treeFile, "--url", url, "--model", model];
+  if (args.pid) argv.push("--pid", args.pid);
+  if (!args.redo) argv.push("--only-missing");
+  const res = spawnSync(venvPython(), argv, { cwd: repo, stdio: "inherit" });
+  if (res.status !== 0) console.warn("Some readings were not written (see above). Run the same command again to retry.");
+}
+
 const commands = {
   setup,
+  async readings() {
+    const source = args._[1] || "";
+    const named = path.join(home, "trees", source);
+    if (source && !fs.existsSync(source) && fs.existsSync(path.join(named, "tree.json"))) {
+      await writeReadings(path.join(named, "tree.json"));
+      console.log(`Now publish them: node scripts/vault.mjs upload <vault-id> ${source}`);
+      return;
+    }
+    const file = path.resolve(source);
+    if (!source || !fs.existsSync(file)) throw new Error("Give a .kula file or a private tree name.");
+    const { bundle } = buildKula(file);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kula-read-"));
+    try {
+      const treeFile = path.join(dir, "tree.json");
+      fs.writeFileSync(treeFile, JSON.stringify(bundle.tree));
+      await writeReadings(treeFile);
+      bundle.tree = JSON.parse(fs.readFileSync(treeFile, "utf8"));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    if (!fs.existsSync(`${file}.bak`)) fs.copyFileSync(file, `${file}.bak`);
+    fs.writeFileSync(file, JSON.stringify(bundle, null, 2), { mode: 0o600 });
+    console.log(`Saved ${file}. Publish it: node scripts/vault.mjs upload <vault-id> ${file}`);
+  },
   async sync() {
     const id = checkId(args._[1]);
     const profile = requireProfile();

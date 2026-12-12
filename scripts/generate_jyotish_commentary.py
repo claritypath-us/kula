@@ -257,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
     out_path = args.output or args.tree
     if out_path == args.tree:
         backup = args.tree + ".bak"
-        save_tree(backup, tree)
+        save_tree(backup, load_tree(args.tree))
         print(f"Wrote backup to {backup}")
 
     save_tree(out_path, tree)

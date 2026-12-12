@@ -42,6 +42,9 @@ vaults:
   - id: peru
     label: "Peru Iyers"
     url: "https://kula-vault.info-claritypath.workers.dev"
+  - id: sample
+    label: "Sample trees"
+    url: "https://kula-vault.info-claritypath.workers.dev"
 # vaults:end
 
 # Multiple independent trees can live in the same site. Each tree has its own
