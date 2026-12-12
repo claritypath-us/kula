@@ -5,8 +5,7 @@ Notes for agents working in this repo.
 ## Project
 
 Static, browser-only family tree ("Kula") published with GitHub Pages from
-`docs/`. **Public repo** — never commit private data (the untracked `rawdata/`
-CSV dump predates the panchang work and stays untracked; `private/` is
+`docs/`. **Public repo** — never commit private data (`private/`, `*.kula`, `*.ged` are
 gitignored).
 
 ## Protected trees and file formats
@@ -16,16 +15,19 @@ gitignored).
   (`scripts/vault.mjs`, `worker/`); passwords and the owner profile
   (`~/.kula/`) never go in the repo. Upload again after every data change.
   Details: `.agents/project.md`.
-- The plaintext `docs/data/trees/peru/` is still public until moved to a private
-  repo; do not describe Peru as private yet.
+- **No family data in this repo.** Private trees live in `~/.kula/trees/<id>/`
+  and in the vault; only the Celestial sample is in `docs/`. Git history before
+  December 2026 still holds old Peru files. Do not put relatives' names or dates
+  in code, tests or docs. Pipeline: README "How family data reaches a vault".
 - Google sign-in needs the serving origins on the OAuth client **and** in
   `config.yml` (see `.agents/gotchas-learned-hard.md`).
 
 ## Verified reference dates (regression anchors)
 
-- C008 Lakshmi Ganapathy: died 11 Aug 1994 → sunrise Chaturthi but aparahna
-  **Sukla Panchami**, Karka/Shravana → 2026 shraddha **2026-08-17** = Garuda
-  Panchami (not 07-18, which is Ashadha); 2027 shraddha 2027-08-06.
+- Family anchor (found in tests by its recorded death date): the record says
+  10 Aug 1994 20:00, older notes assumed 11 Aug (sunrise Chaturthi, aparahna
+  Sukla Panchami, Karka/Shravana). That gap is why the feed gives 2026-08-16 and
+  not 2026-08-17. Unresolved: ask the owner which date is right.
 - 2026: 12 Amavasya days, aparahna rule; 2026-11-08 is the Aippasi one.
   Festivals: Pongal 01-14, Puthandu 04-14, Vinayaka Chaturthi 09-15,
   Mahalaya 10-10, Deepavali 12-08.

@@ -8,6 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -35,9 +36,16 @@ const {
   eventDetail, filterEvents, groupByMonth, eventRowHTML, listHTML,
 } = await loadModule("assets/panchang.js");
 
-const vedic = JSON.parse(read("data/trees/peru/vedic.json"));
+// Family data is private and lives outside the repository. Tests that need it
+// are skipped where it is missing.
+const familyDir = process.env.KULA_TEST_TREE || path.join(os.homedir(), ".kula", "trees", "peru");
+const hasFamily = fs.existsSync(path.join(familyDir, "tree.json"));
+const familyTest = hasFamily ? test : test.skip;
+const readFamily = (p, fallback) => (hasFamily ? JSON.parse(fs.readFileSync(path.join(familyDir, p), "utf8")) : fallback);
 
-const tree = JSON.parse(read("data/trees/peru/tree.json"));
+const vedic = readFamily("vedic.json", { gotras: {}, concepts: {} });
+
+const tree = readFamily("tree.json", { people: [], families: [], notes: [] });
 const people = Object.fromEntries(tree.people.map((p) => [p.id, p]));
 const families = Object.fromEntries(tree.families.map((f) => [f.id, f]));
 const index = { people, families };
@@ -46,13 +54,16 @@ const celestialTree = JSON.parse(read("data/trees/celestial/tree.json"));
 
 const views = ["hourglass", "ancestors", "descendants"];
 const orientations = ["vertical", "horizontal"];
-const focus = tree.home || tree.people[0].id;
+const focus = tree.home || tree.people[0]?.id;
+// Calendar regression anchor, found by its recorded date of death.
+const anchor = tree.people.find((p) => p.death?.date?.startsWith("10 AUG 1994"));
+const anchorId = anchor?.id;
 
-test("each tree declares its own title, subtitle and generation timestamp", () => {
-  assert.ok(tree.title, "peru tree should have a title");
-  assert.ok(tree.subtitle, "peru tree should have a subtitle");
-  assert.ok(tree.generated_at, "peru tree should have a generated_at timestamp");
-  assert.notEqual(tree.title, celestialTree.title, "peru and celestial titles should differ");
+familyTest("each tree declares its own title, subtitle and generation timestamp", () => {
+  assert.ok(tree.title, "family tree should have a title");
+  assert.ok(tree.subtitle, "family tree should have a subtitle");
+  assert.ok(tree.generated_at, "family tree should have a generated_at timestamp");
+  assert.notEqual(tree.title, celestialTree.title, "family and celestial titles should differ");
   assert.ok(celestialTree.title, "celestial tree should have a title");
 });
 
@@ -68,7 +79,7 @@ const layoutFor = (view, orientation) =>
     gapY: 92,
   });
 
-test("layout produces finite, unique cards in every view and orientation", () => {
+familyTest("layout produces finite, unique cards in every view and orientation", () => {
   for (const view of views) {
     for (const orientation of orientations) {
       const layout = layoutFor(view, orientation);
@@ -87,7 +98,7 @@ test("layout produces finite, unique cards in every view and orientation", () =>
   }
 });
 
-test("layout covers the same relatives in both orientations", () => {
+familyTest("layout covers the same relatives in both orientations", () => {
   for (const view of views) {
     const vertical = layoutFor(view, "vertical").cards.map((c) => c.id).sort();
     const horizontal = layoutFor(view, "horizontal").cards.map((c) => c.id).sort();
@@ -95,7 +106,7 @@ test("layout covers the same relatives in both orientations", () => {
   }
 });
 
-test("links match the requested orientation and are all finite", () => {
+familyTest("links match the requested orientation and are all finite", () => {
   for (const view of views) {
     for (const orientation of orientations) {
       const layout = layoutFor(view, orientation);
@@ -116,7 +127,7 @@ test("links match the requested orientation and are all finite", () => {
   }
 });
 
-test("tree layouts include a union circle between every spouse pair", () => {
+familyTest("tree layouts include a union circle between every spouse pair", () => {
   for (const orientation of orientations) {
     const layout = layoutTree(index, focus, {
       view: "hourglass",
@@ -211,7 +222,7 @@ test("a cousin's child is a niece or nephew, not a removed cousin", () => {
     "Child is Me's niece");
 });
 
-test("the sheet graph only references people and unions that exist", () => {
+familyTest("the sheet graph only references people and unions that exist", () => {
   assert.ok(tree.graph, "tree.json should include a graph");
   const nodes = Object.fromEntries(tree.graph.nodes.map((n) => [n.id, n]));
   assert.equal(tree.graph.nodes.length, tree.people.length + tree.families.length);
@@ -281,7 +292,7 @@ test("partial birth and death records stay safe to render", () => {
   }
 });
 
-test("the Vedic sheet is attached to a person without storing a derived pravara", () => {
+familyTest("the Vedic sheet is attached to a person without storing a derived pravara", () => {
   const vedicPeople = tree.people.filter((p) => p.vedic?.gotra);
   assert.ok(vedicPeople.length >= 1, "at least one person should have Vedic sheet data");
   for (const p of tree.people.filter((p) => p.vedic)) {
@@ -295,7 +306,7 @@ test("the Vedic sheet is attached to a person without storing a derived pravara"
   }
 });
 
-test("the EMAIL attribute is imported and Iyengar fields are supported", () => {
+familyTest("the EMAIL attribute is imported and Iyengar fields are supported", () => {
   // EMAIL field (Persons tab) - at least one person may have it, but the
   // field should be preserved in attributes when present
   const withEmail = tree.people.filter((p) => p.attributes?.EMAIL);
@@ -321,7 +332,7 @@ test("the EMAIL attribute is imported and Iyengar fields are supported", () => {
   assert.ok(vedic.concepts.acharya_thirumaligai?.title, "acharya_thirumaligai needs a concept title");
 });
 
-test("graph layout keeps cards finite, unique and on whole edges", () => {
+familyTest("graph layout keeps cards finite, unique and on whole edges", () => {
   for (const orientation of orientations) {
     const L = layoutGraph(tree.graph, focus, {
       orientation,
@@ -349,7 +360,7 @@ test("graph layout keeps cards finite, unique and on whole edges", () => {
   }
 });
 
-test("graph layout focuses the connected family branch", () => {
+familyTest("graph layout focuses the connected family branch", () => {
   const full = layoutGraph(tree.graph, focus, { all: true, orientation: "vertical" });
   const branch = layoutGraph(tree.graph, focus, { orientation: "vertical" });
   assert.equal(full.cards.length, tree.graph.nodes.length);
@@ -401,7 +412,7 @@ function descendantDepth(startId) {
   return depth;
 }
 
-test("the list starts at the oldest known ancestor of the focused person", () => {
+familyTest("the list starts at the oldest known ancestor of the focused person", () => {
   const L = layoutOutline(index, focus);
   assert.ok(L, "list layout should be produced");
   assert.equal(L.rows[0].kind, "person");
@@ -419,7 +430,7 @@ test("the list starts at the oldest known ancestor of the focused person", () =>
   assert.deepEqual(fromDeep.roots[0].people.map((p) => p.id), ["A001", "A002"]);
 });
 
-test("unions share the person's indent and offspring move one level deeper", () => {
+familyTest("unions share the person's indent and offspring move one level deeper", () => {
   const L = layoutOutline(index, focus);
   const firstPerson = L.rows[0];
   const firstUnion = L.rows[1];
@@ -433,7 +444,7 @@ test("unions share the person's indent and offspring move one level deeper", () 
   assert.ok(L.generations >= descendantDepth(focus) + 1, "list must cover every generation");
 });
 
-test("every descendant appears exactly once, including cousins who marry", () => {
+familyTest("every descendant appears exactly once, including cousins who marry", () => {
   const L = layoutOutline(index, focus);
   const ids = L.rows.filter((r) => r.kind === "person").map((r) => r.personId);
   assert.equal(new Set(ids).size, ids.length, "a person may not have two rows");
@@ -444,7 +455,7 @@ test("every descendant appears exactly once, including cousins who marry", () =>
   }
 });
 
-test("list rows order siblings by birth year and carry the union's children beneath it", () => {
+familyTest("list rows order siblings by birth year and carry the union's children beneath it", () => {
   const L = layoutOutline(index, focus);
   const rootKids = L.rows.filter((r) => r.kind === "person" && r.depth === 1);
   const years = rootKids.map((r) => r.person.birth?.year ?? 9999);
@@ -459,18 +470,18 @@ test("list rows order siblings by birth year and carry the union's children bene
   );
 });
 
-test("the list renders full-name pill rows with gender icons and both colours", () => {
+familyTest("the list renders full-name pill rows with gender icons and both colours", () => {
   const L = layoutOutline(index, focus);
   const html = outlineHTML(L);
   assert.ok(html.includes("outline-pill"), "each person should be a pill");
-  assert.ok(html.includes("Venkiteswara Iyer"), "the full root name should be rendered");
+  assert.ok(html.includes(people.A001.name.display), "the full root name should be rendered");
   assert.ok(html.includes("♂") && html.includes("♀"), "male and female icons should be rendered");
   assert.ok(html.includes("outline-row outline-union"), "union rows should have their own styling hook");
   assert.ok(html.includes("is-root"), "the oldest ancestor should be marked as the root");
   assert.ok(!html.includes("…"), "names must not be truncated with an ellipsis");
 });
 
-test("a person with no parents or children is a single root row", () => {
+familyTest("a person with no parents or children is a single root row", () => {
   const leaf = tree.people.find((p) => !p.parent_family
     && !(p.families || []).some((f) => families[f]?.children?.length));
   assert.ok(leaf, "fixture should include a childless person with no parents");
@@ -483,7 +494,7 @@ test("layoutOutline rejects an unknown focus", () => {
   assert.equal(layoutOutline(index, "NOPE"), null);
 });
 
-test("collapsing a person keeps their row and hides their unions and descendants", () => {
+familyTest("collapsing a person keeps their row and hides their unions and descendants", () => {
   const full = layoutOutline(index, focus);
   const branch = full.rows.find((r) => r.kind === "person" && r.hasDetails && r.depth === 1);
   assert.ok(branch, "fixture should include a branch with children below the root");
@@ -506,7 +517,7 @@ test("collapsing a person keeps their row and hides their unions and descendants
   }
 });
 
-test("the whole-family totals survive collapsing while visible people shrink", () => {
+familyTest("the whole-family totals survive collapsing while visible people shrink", () => {
   const full = layoutOutline(index, focus);
   const branch = full.rows.find((r) => r.kind === "person" && r.hasDetails && r.depth === 1);
   const L = layoutOutline(index, focus, { collapsed: [branch.personId] });
@@ -517,7 +528,7 @@ test("the whole-family totals survive collapsing while visible people shrink", (
   assert.deepEqual(L.collapsed, [branch.personId]);
 });
 
-test("collapsing the root leaves a single expandable row", () => {
+familyTest("collapsing the root leaves a single expandable row", () => {
   const full = layoutOutline(index, focus);
   const root = full.rows[0];
   const L = layoutOutline(index, focus, { collapsed: [root.personId] });
@@ -527,7 +538,7 @@ test("collapsing the root leaves a single expandable row", () => {
   assert.equal(L.people, full.people);
 });
 
-test("list rows carry generation and ancestor metadata for navigation", () => {
+familyTest("list rows carry generation and ancestor metadata for navigation", () => {
   const L = layoutOutline(index, focus);
   for (const row of L.rows) {
     assert.equal(typeof row.generation, "string");
@@ -542,7 +553,7 @@ test("list rows carry generation and ancestor metadata for navigation", () => {
   assert.ok(deep.generation === "" || /^[A-Z]$/.test(deep.generation), "generation is a single letter");
 });
 
-test("the list renders disclosure toggles, expand/collapse actions and a legend", () => {
+familyTest("the list renders disclosure toggles, expand/collapse actions and a legend", () => {
   const html = outlineHTML(layoutOutline(index, focus));
   assert.ok(html.includes("data-toggle-person="), "each branch needs a disclosure toggle");
   assert.ok(html.includes('aria-expanded="true"'), "expanded branches announce their state");
@@ -555,7 +566,7 @@ test("the list renders disclosure toggles, expand/collapse actions and a legend"
   assert.ok(collapsedHtml.includes('aria-expanded="false"'), "collapsed branches announce their state");
 });
 
-test("people with Vedic roots and Jatakam charts get marker icons", () => {
+familyTest("people with Vedic roots and Jatakam charts get marker icons", () => {
   const L = layoutOutline(index, focus);
   const vedicPerson = L.rows.find((r) => r.kind === "person" && r.person?.vedic?.gotra);
   const chartPerson = L.rows.find((r) => r.kind === "person" && r.person?.vedic?.chart);
@@ -573,7 +584,7 @@ test("people with Vedic roots and Jatakam charts get marker icons", () => {
 
 // ---------- Wheel view ----------
 
-test("wheel layout places the focus at the centre and descendants outward", () => {
+familyTest("wheel layout places the focus at the centre and descendants outward", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 4, ringWidth: 70, mode: "light" });
   assert.ok(L, "wheel layout should be produced");
   assert.equal(L.focusId, focus);
@@ -601,21 +612,21 @@ test("wheel layout places the focus at the centre and descendants outward", () =
   }
 });
 
-test("wheel layout keeps every visible person unique", () => {
+familyTest("wheel layout keeps every visible person unique", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
   const ids = L.nodes.map((n) => n.id);
   assert.equal(new Set(ids).size, ids.length, "wheel has duplicate person nodes");
 });
 
-test("wheel HTML renders sunburst arcs and names", () => {
+familyTest("wheel HTML renders sunburst arcs and names", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 4, ringWidth: 70, mode: "light" });
   const html = wheelHTML(L);
   assert.ok(html.includes("wheel-sunburst"), "wheel should render as an SVG sunburst");
   assert.ok(html.includes("wheel-arc"), "each person should render as an arc");
-  assert.ok(html.includes("Venkiteswara Iyer"), "the focus name should be rendered");
+  assert.ok(html.includes(people.A001.name.display), "the focus name should be rendered");
 });
 
-test("paternal and maternal lineage spines trace back from a descendant", () => {
+familyTest("paternal and maternal lineage spines trace back from a descendant", () => {
   // Pick a descendant with parents (not the founder focus).
   const descendant = tree.people.find((p) => p.parent_family && p.generation === "B")?.id || focus;
   for (const mode of ["paternal", "maternal"]) {
@@ -634,7 +645,7 @@ test("paternal and maternal lineage spines trace back from a descendant", () => 
   }
 });
 
-test("both lineages can be shown together without overlapping", () => {
+familyTest("both lineages can be shown together without overlapping", () => {
   const descendant = tree.people.find((p) => p.parent_family && p.generation === "B")?.id || focus;
   const L = layoutWheel(index, descendant, { maxGenerations: 4, ringStep: 160, mode: "light", lineage: "both" });
   assert.ok(L.lineageNodes.length > 1, "both lineages should produce nodes");
@@ -654,7 +665,7 @@ test("both lineages can be shown together without overlapping", () => {
   assert.ok(html.includes("is-lineage-maternal"), "maternal nodes are styled");
 });
 
-test("wheel layout reports the parent of the focus for back navigation", () => {
+familyTest("wheel layout reports the parent of the focus for back navigation", () => {
   // Pick a descendant with a known parent family.
   const descendant = tree.people.find((p) => p.parent_family && p.generation === "B")?.id || focus;
   const L = layoutWheel(index, descendant, { maxGenerations: 4, ringStep: 160, mode: "light" });
@@ -714,7 +725,7 @@ test("the generation legend closes the range only when everyone has a death date
   assert.equal(open.text, "GEN A · 1900–", "a generation with a living member stays open");
 });
 
-test("the generation legend lists one row per generation, never repeating one", () => {
+familyTest("the generation legend lists one row per generation, never repeating one", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
   const letters = L.genLabels.map((g) => g.letter);
   assert.equal(new Set(letters).size, letters.length, "a generation must appear once");
@@ -763,7 +774,7 @@ function labelBox(node, nameLines, markCount, fontSize, rotated) {
   return corners;
 }
 
-test("wheel labels show the full known name", () => {
+familyTest("wheel labels show the full known name", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
   const html = wheelHTML(L);
   const groups = html.match(/<g class="wheel-arc[^"]*" data-card="([^"]+)"[\s\S]*?<\/g>/g) || [];
@@ -785,7 +796,7 @@ test("wheel labels show the full known name", () => {
   assert.ok(checked > 10, `expected many labelled arcs, checked ${checked}`);
 });
 
-test("the wheel is anchored on its centre so it opens centred in the stage", () => {
+familyTest("the wheel is anchored on its centre so it opens centred in the stage", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 4, ringWidth: 70, mode: "light" });
   const svg = wheelHTML(L).match(/<svg[^>]*>/)[0];
   const offsetX = (-L.width / 2).toFixed(2);
@@ -859,7 +870,7 @@ test("gotra normalisation ignores case, spacing, punctuation and a trailing 'got
   assert.equal(normalizeGotra(null), "");
 });
 
-test("pravara is derived from gotra with the traditional rishis and type", () => {
+familyTest("pravara is derived from gotra with the traditional rishis and type", () => {
   const expected = {
     Bharadwaja: {
       rishis: ["Angirasa", "Barhaspatya", "Bharadwaja"],
@@ -887,7 +898,7 @@ test("pravara is derived from gotra with the traditional rishis and type", () =>
   }
 });
 
-test("gotra aliases resolve to the same pravara, including a trailing 'gotra'", () => {
+familyTest("gotra aliases resolve to the same pravara, including a trailing 'gotra'", () => {
   assert.equal(pravaraFor("Bharadwaja Gotra", vedic).key, "bharadwaja");
   assert.equal(pravaraFor("Bharadwaj", vedic).key, "bharadwaja");
   assert.equal(pravaraFor("kasyapa", vedic).key, "kashyapa");
@@ -903,7 +914,7 @@ test("unknown or empty gotras do not invent a pravara", () => {
   assert.equal(pravaraFor("Bharadwaja", { gotras: {} }), null);
 });
 
-test("every gotra in vedic.json has a well-formed pravara and concept help", () => {
+familyTest("every gotra in vedic.json has a well-formed pravara and concept help", () => {
   assert.ok(Object.keys(vedic.gotras).length >= 3);
   for (const [key, entry] of Object.entries(vedic.gotras)) {
     assert.ok(entry.display, `${key} needs a display name`);
@@ -1024,9 +1035,9 @@ test("chart payloads in tree.json are well formed when present", () => {
 
 // ---------- Panchangam (tithi calendar) ----------
 
-const panchangIndex = JSON.parse(read("data/trees/peru/panchang/index.json"));
+const panchangIndex = readFamily("panchang/index.json", { years: [] });
 const panchangYears = Object.fromEntries(
-  panchangIndex.years.map((y) => [y, JSON.parse(read(`data/trees/peru/panchang/panchang-${y}.json`))]),
+  panchangIndex.years.map((y) => [y, readFamily(`panchang/panchang-${y}.json`)]),
 );
 
 test("the panchang feed is tied to the tree: person events reference real people", () => {
@@ -1044,9 +1055,9 @@ test("the panchang feed is tied to the tree: person events reference real people
   }
 });
 
-test("the C008 shraddha lands on Garuda Panchami", () => {
-  const event = panchangYears[2026].events.find((e) => e.person_id === "C008" && e.kind === "shraddha");
-  assert.ok(event, "C008 should have a 2026 shraddha");
+familyTest("the anchor shraddha lands on Garuda Panchami", () => {
+  const event = panchangYears[2026].events.find((e) => e.person_id === anchorId && e.kind === "shraddha");
+  assert.ok(event, "the anchor should have a 2026 shraddha");
   // Date depends on the recorded death time (time present => tithi at death
   // time; absent => aparahna). Assert the identity, not a stale calendar date.
   assert.match(event.date, /^2026-08-1[67]$/);
@@ -1066,7 +1077,7 @@ test("festivals never repeat on consecutive days", () => {
   }
 });
 
-test("sankranti festivals land on the ingress day, once", () => {
+familyTest("sankranti festivals land on the ingress day, once", () => {
   // Solar ingress happens once a year; the sign check must not be confused
   // by the exact boundary instant (it was: Puthandu appeared on Apr 14 AND
   // May 15 on a different Swiss Ephemeris build).
@@ -1088,21 +1099,21 @@ test("panchang label helpers format kinds, months and weekdays", () => {
   assert.ok(KIND_ORDER.includes("shraddha"));
 });
 
-test("filterEvents narrows by person, kind and the tree's display name", () => {
+familyTest("filterEvents narrows by person, kind and the tree's display name", () => {
   const events = panchangYears[2026].events;
   const personNameFor = (pid) => people[pid]?.name?.display || "";
-  assert.ok(filterEvents(events, { person: "C008" }).every((e) => e.person_id === "C008"));
+  assert.ok(filterEvents(events, { person: anchorId }).every((e) => e.person_id === anchorId));
   assert.ok(filterEvents(events, { kind: "shraddha" }).every((e) => e.kind === "shraddha"));
   // Names are matched from tree.json, not from the event payload.
-  const byTreeName = filterEvents(events, { q: "lakshmi ganapathy", personNameFor });
-  assert.ok(byTreeName.some((e) => e.person_id === "C008"), "search should match the tree name");
+  const byTreeName = filterEvents(events, { q: anchor.name.display.toLowerCase(), personNameFor });
+  assert.ok(byTreeName.some((e) => e.person_id === anchorId), "search should match the tree name");
   const byFestival = filterEvents(events, { q: "garuda" });
   assert.ok(byFestival.some((e) => (e.festivals || []).some((f) => f.includes("Garuda"))));
   assert.equal(filterEvents(events, { kind: "amavasya", q: "lakshmi" }).length, 0);
 });
 
-test("eventDetail picks nakshatra for janma, tithi for shraddha, masa for the rest", () => {
-  const shraddha = panchangYears[2026].events.find((e) => e.person_id === "C008");
+familyTest("eventDetail picks nakshatra for janma, tithi for shraddha, masa for the rest", () => {
+  const shraddha = panchangYears[2026].events.find((e) => e.person_id === anchorId);
   assert.ok(eventDetail(shraddha).includes("Sukla Panchami"));
   const janma = panchangYears[2026].events.find((e) => e.kind === "janma_nakshatra");
   assert.ok(eventDetail(janma).includes(janma.nakshatra.name));
@@ -1110,16 +1121,16 @@ test("eventDetail picks nakshatra for janma, tithi for shraddha, masa for the re
   assert.equal(eventDetail(amavasya), amavasya.masa.label);
 });
 
-test("eventRowHTML links members to the tree and never leaks raw HTML", () => {
+familyTest("eventRowHTML links members to the tree and never leaks raw HTML", () => {
   const helpers = {
     personFor: (id) => people[id],
     displayName: (p) => p.name.display,
     yearsText: () => "1940 – 1994",
   };
-  const shraddha = panchangYears[2026].events.find((e) => e.person_id === "C008");
+  const shraddha = panchangYears[2026].events.find((e) => e.person_id === anchorId);
   const html = eventRowHTML(shraddha, helpers);
-  assert.ok(html.includes('data-focus="C008"'), "the name should navigate to the person");
-  assert.ok(html.includes("Lakshmi Ganapathy"));
+  assert.ok(html.includes(`data-focus="${anchorId}"`), "the name should navigate to the person");
+  assert.ok(html.includes(anchor.name.display));
   assert.ok(html.includes("Garuda Panchami"));
   assert.ok(html.includes('class="panchang-kind"'));
 
@@ -1131,7 +1142,7 @@ test("eventRowHTML links members to the tree and never leaks raw HTML", () => {
   assert.ok(!hostile.includes("<img"), "summary text must be escaped");
 });
 
-test("listHTML groups by month in date order", () => {
+familyTest("listHTML groups by month in date order", () => {
   const groups = groupByMonth(panchangYears[2026].events);
   assert.equal(groups[0].label, "January 2026");
   const flat = groups.flatMap((g) => g.events.map((e) => e.date));
@@ -1141,17 +1152,17 @@ test("listHTML groups by month in date order", () => {
   assert.ok(listHTML([], {}).includes("No tithis"));
 });
 
-test("createPanchang loads years lazily and person views span every year", async () => {
-  const files = { "data/trees/peru/panchang/index.json": panchangIndex };
+familyTest("createPanchang loads years lazily and person views span every year", async () => {
+  const files = { "data/trees/family/panchang/index.json": panchangIndex };
   for (const year of panchangIndex.years) {
-    files[`data/trees/peru/panchang/panchang-${year}.json`] = panchangYears[year];
+    files[`data/trees/family/panchang/panchang-${year}.json`] = panchangYears[year];
   }
   const panchang = createPanchang({
     fetchJson: async (url) => {
       if (url in files) return files[url];
       throw new Error(`unexpected fetch: ${url}`);
     },
-    basePath: "data/trees/peru/panchang",
+    basePath: "data/trees/family/panchang",
     personFor: (id) => people[id],
     displayName: (p) => p.name.display,
     yearsText: () => "",
@@ -1167,11 +1178,11 @@ test("createPanchang loads years lazily and person views span every year", async
   assert.equal(panchang.events().length, panchangYears[2026].events.length);
 
   await panchang.prefetchAll();
-  panchang.state.person = "C008";
+  panchang.state.person = anchorId;
   const mine = panchang.events();
   assert.deepEqual(mine.map((e) => e.date), ["2026-08-17", "2027-08-06"],
     "a person view lists that member's tithis across all years");
-  const rows = panchang.personRowsHTML("C008");
+  const rows = panchang.personRowsHTML(anchorId);
   assert.ok(rows.includes("Shraddha 2026") && rows.includes("2026-08-17"));
   assert.ok(panchang.feedUrl().endsWith("panchang.ics"));
 });
@@ -1189,14 +1200,14 @@ test("a lone full-circle arc is drawn as two half-turns, not an empty path", () 
   assert.ok((focus.match(/ A /g) || []).length >= 2, "a 360° disc needs two arcs");
 });
 
-test("wheel labels never leave their sector corner-to-corner", () => {
+familyTest("wheel labels never leave their sector corner-to-corner", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
   const html = wheelHTML(L);
   assert.ok(/<text[^>]*transform="rotate\(/.test(html), "narrow sectors should get radial labels");
   assert.ok(!/NaN|undefined/.test(html), "no NaN or undefined leaks into the SVG");
 });
 
-test("spotlight keeps a person's ancestors, partners and descendants", () => {
+familyTest("spotlight keeps a person's ancestors, partners and descendants", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 5, ringWidth: 70, mode: "light" });
   const { spotlightIds } = wheelModule;
   const child = L.nodes.find((n) => n.generation === 2 && !n.isPartner);
@@ -1208,7 +1219,7 @@ test("spotlight keeps a person's ancestors, partners and descendants", () => {
   assert.equal(spotlightIds(L, "no-such-person").size, 0);
 });
 
-test("the founder's centre disc is larger than an ordinary ring", () => {
+familyTest("the founder's centre disc is larger than an ordinary ring", () => {
   const L = layoutWheel(index, focus, { maxGenerations: 3, ringWidth: 70, mode: "light" });
   const focusNode = L.nodes.find((n) => n.id === focus);
   assert.ok(focusNode.outerRadius > 70, "centre disc should exceed one ring width");
@@ -1227,9 +1238,9 @@ function familyShape(tree) {
     .sort();
 }
 
-for (const treeId of ["celestial", "peru"]) {
+for (const treeId of hasFamily ? ["celestial", "family"] : ["celestial"]) {
   test(`GEDCOM round trip keeps ${treeId} people and relationships`, () => {
-    const original = JSON.parse(read(`data/trees/${treeId}/tree.json`));
+    const original = treeId === "family" ? tree : JSON.parse(read(`data/trees/${treeId}/tree.json`));
     const back = parseGedcom(toGedcom(original));
     assert.equal(back.people.length, original.people.length);
     assert.deepEqual(back.people.map((p) => p.id).sort(), original.people.map((p) => p.id).sort());
@@ -1369,8 +1380,8 @@ test("the vault stores readable trees, keeps history, and enforces both password
 
 test("a tree uploaded without metadata is titled from its file name", async () => {
   const { bucket, fetcher, profile } = await testVault();
-  await bucket.put("smith/trees/peru-iyers.kula", "{}");
-  assert.equal((await vaultClient.listVault(profile, "VIEW-PASS-1234", fetcher)).trees[0].title, "Peru Iyers");
+  await bucket.put("smith/trees/smith-family.kula", "{}");
+  assert.equal((await vaultClient.listVault(profile, "VIEW-PASS-1234", fetcher)).trees[0].title, "Smith Family");
 });
 
 test("the vault refuses bad files, hidden objects and too many tries", async () => {

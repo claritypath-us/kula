@@ -642,7 +642,7 @@ function normalizeReferences() {
 
 /**
  * Refreshes every stored relationship reference to the current REF_NAME
- * (e.g. "VenkiteswaraIyerA001") and installs the read-only name preview
+ * (e.g. "SampleNameA001") and installs the read-only name preview
  * columns.
  *
  * Humans enter relationships using REF_NAME so they can see who is who. The
@@ -739,9 +739,9 @@ function normalizeReferencesCore_(dryRun) {
 /**
  * Extracts the PID from a person reference in either layout.
  *
- * REF_NAME puts the PID last ("VenkiteswaraIyerA001", FULL_NAME without
+ * REF_NAME puts the PID last ("SampleNameA001", FULL_NAME without
  * spaces plus PID), the Vedic and Stories tabs still store PID-first
- * references ("A001-Venkiteswara Iyer", "P-101-Himavan"), and a bare PID
+ * references ("A001-Sample Name", "P-101-Himavan"), and a bare PID
  * ("P001") is also accepted.
  *
  * @param {*} value Cell value.
@@ -939,8 +939,8 @@ function refreshPreviewColumns_(ss) {
  * Builds the preview formula for one row.
  *
  * The PID is extracted with two patterns: the first covers PID-first
- * references ("A001-Venkiteswara Iyer"), the second covers REF_NAME, which
- * puts the PID last ("VenkiteswaraIyerA001").
+ * references ("A001-Sample Name"), the second covers REF_NAME, which
+ * puts the PID last ("SampleNameA001").
  *
  * @param {string} refLetter Column letter of the stored reference.
  * @param {number} row Sheet row the formula sits on.
@@ -1019,7 +1019,7 @@ function populateInstructionsSheet_(sheet) {
     [""],
     ["⚙️ QUICK START MENU COMMANDS"],
     ["• Setup / Reset Workspace Tabs", "Creates the five core tabs, REF_NAME formulas and dropdowns."],
-    ["• Normalize References (REF_NAME)", "Refreshes relationship cells to the current REF_NAME (e.g. 'VenkiteswaraIyerA001') and adds name-preview columns."],
+    ["• Normalize References (REF_NAME)", "Refreshes relationship cells to the current REF_NAME (e.g. 'SampleNameA001') and adds name-preview columns."],
     ["• Flatten Knowledge Graph", "Compiles graph edges into the 'KG_FLAT' tab."],
     ["• Person Numbering", "Previews or applies generational renumbering and rewrites every reference."],
     ["• Validate Reference Integrity", "Reports orphan references, duplicate PIDs and unknown predicates."]
@@ -1120,7 +1120,7 @@ function setupCoverage_(sheet) {
 /**
  * Makes REF_NAME a formula rather than a typed field, so it can never drift
  * out of sync with PID or FULL_NAME. REF_NAME is FULL_NAME with spaces
- * removed, followed by the PID ("VenkiteswaraIyerA001"), which sorts by name
+ * removed, followed by the PID ("SampleNameA001"), which sorts by name
  * and matches the dropdowns on the KG tab. This is what makes generational
  * renumbering safe: the reference text follows the PID automatically.
  *
@@ -1295,7 +1295,7 @@ function applyValidations_(ss) {
   const personsRows = setupCoverage_(persons) - 1;
   const pidRange = pidCol === -1 || personsRows <= 0 ? null : persons.getRange(2, pidCol, personsRows, 1);
   const refNameRange = refNameCol === -1 || personsRows <= 0 ? null : persons.getRange(2, refNameCol, personsRows, 1);
-  // Prefer REF_NAME for dropdowns so humans see "VenkiteswaraIyerA001"
+  // Prefer REF_NAME for dropdowns so humans see "SampleNameA001"
   // instead of a bare PID.
   const personRefRange = refNameRange || pidRange;
 
@@ -1737,7 +1737,7 @@ function renumberCore_(dryRun) {
 
   function extractPid(str) {
     // pidFromRef_ reads both layouts: PID first (legacy "A001-Name" and the
-    // Vedic/Stories references) and PID last (REF_NAME "VenkiteswaraIyerA001").
+    // Vedic/Stories references) and PID last (REF_NAME "SampleNameA001").
     // Anything else keeps its whole text as the node key, as before.
     return pidFromRef_(str) || String(str).trim().toUpperCase();
   }
@@ -1917,7 +1917,7 @@ function refColumnIndexes_(sheet, headerNames) {
 
 /**
  * Rewrites PID-prefixed references in place. Handles both bare PIDs
- * ("A001") and composite refs ("A001-Venkiteswara Iyer"), preserving the
+ * ("A001") and composite refs ("A001-Sample Name"), preserving the
  * suffix so display names survive the change.
  *
  * @param {SpreadsheetApp.Sheet|null} sheet Sheet to scan; null is skipped.
@@ -1969,9 +1969,9 @@ function rewritePidRefs_(sheet, colIdxs, lookup, apply, splitList, names) {
  * reference in either layout keeps its readable half so a renamed person
  * does not leave a stale name behind.
  *
- * PID-first references ("A001-Venkiteswara Iyer") keep their "-Name" suffix,
+ * PID-first references ("A001-Sample Name") keep their "-Name" suffix,
  * refreshed from the current roster when one is passed. REF_NAME references
- * ("VenkiteswaraIyerA001") keep their name prefix; run 'Normalize References'
+ * ("SampleNameA001") keep their name prefix; run 'Normalize References'
  * afterwards to refresh the prefix from the current roster.
  *
  * @param {*} value Cell value; anything non-string is returned untouched.

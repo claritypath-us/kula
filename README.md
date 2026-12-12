@@ -27,75 +27,56 @@ ordinary, readable `.kula` files. A small Worker checks the password: one
 password views, a second one also adds or replaces trees. Setup and day-to-day
 commands are in [`worker/README.md`](worker/README.md).
 
-**The plaintext tree in `docs/data/trees/peru/` (and its `.ics` feed) is still
-public in this repository and its history.** A vault password does not protect
-that copy.
+## How family data reaches a vault
 
-## Updating a tree from the Google Sheet (owner workflow)
+```
+Google Sheet ──(Kula add-on: Export GEDCOM)──▶ <name>_FamilyTree_<time>.ged
+      │                                              │  download
+      │                                              ▼
+      │                        node scripts/vault.mjs sync <vault> <tree>
+      │                          1. import  → ~/.kula/trees/<tree>/tree.json
+      │                          2. calendar → ~/.kula/trees/<tree>/panchang/
+      │                          3. pack     → one .kula file
+      │                          4. upload   → R2: <vault>/trees/<title>.kula
+      └── the Sheet is the master copy           (old copy → <vault>/history/)
+```
 
-The Sheet remains the bulk-input door for the Peru tree. After regenerating
-`tree.json` (steps below), run
-`node scripts/vault.mjs upload <vault-id> docs/data/trees/peru` to refresh the
-family vault.
+No family data is stored in this repository. It lives in the Sheet, in
+`~/.kula/trees/<tree>/` on the owner's machine, and in the vault.
 
-1. In the Google Sheet, open **Extensions → Kula Genealogy → Export GEDCOM
-   5.5.1 File**. The add-on writes `<workbook>_FamilyTree_<timestamp>.ged` to
-   your Google Drive and shows a download link.
+### Publishing changes made in the Sheet
 
-2. Download the `.ged` file and place it at
-   `docs/data/trees/<tree>/tree.ged` (for example `docs/data/trees/peru/tree.ged`).
+1. In the Sheet: **Extensions → Kula Genealogy → Export GEDCOM 5.5.1 File**,
+   then download the file.
+2. In the project folder:
 
-3. Set up the importer environment once (uv keeps the optional horoscope
-   dependencies isolated):
-
-   ```
-   uv venv
-   uv sync
-   ```
-
-4. Regenerate the public data:
-
-   ```
-   .venv/bin/python scripts/import_gedcom.py --gedcom docs/data/trees/peru/tree.ged --tree peru
+   ```bash
+   node scripts/vault.mjs sync peru peru          # newest export in Downloads
+   node scripts/vault.mjs sync peru peru path/to/export.ged
    ```
 
-   The importer reads the GEDCOM and writes `docs/data/trees/peru/tree.json`.
+The command reports the number of people before and after and asks before
+uploading fewer. The previous `tree.json` is kept as `tree.json.bak`. It needs
+`uv sync` once, and `wrangler login`. The first sync of a new tree can be named
+with `--title "Smith family"`.
 
-   Alternatively, download the `.ged` straight from Google Drive:
+### One-off changes
 
-   ```
-   .venv/bin/python scripts/import_gedcom.py --drive-id FILE_ID --tree peru
-   ```
+| To change | Do this |
+| --- | --- |
+| A name, date, place, relationship, note or gotra | Edit the Sheet, export, `sync` |
+| An exact birth or death time, or a recorded tithi (calendar only) | Edit `~/.kula/trees/<tree>/panchang-overrides.json`, then `node scripts/vault.mjs upload <vault> <tree>` |
+| A written chart reading | `.venv/bin/python scripts/generate_jyotish_commentary.py --tree ~/.kula/trees/<tree>/tree.json --pid <PID>`, then `upload` |
+| The calendar for a new year | `node scripts/vault.mjs upload <vault> <tree>` |
+| A tree that has no Sheet | `download`, edit the `.kula` file (it is JSON), then `upload` it |
+| Undo an upload | In the Cloudflare dashboard, download the copy from `history/` and `upload` it |
 
-   `--drive-id` accepts a bare file id or a shareable Drive URL. The first run
-   opens a browser to authorize Drive read access and caches the token in
-   `private/google-token.json`. You can also use a service-account JSON file:
+There is no editor for people inside the app yet. Do not change a Sheet-backed
+tree only in the vault: the next `sync` replaces it. Do not use **Import from
+GEDCOM** and **Save to vault** to update such a tree, because a plain GEDCOM
+import has no gotra, charts or calendar.
 
-   ```
-   .venv/bin/python scripts/import_gedcom.py \
-     --drive-id FILE_ID \
-     --credentials private/service-account.json \
-     --tree peru
-   ```
-
-   Install the optional Google client libraries first:
-
-   ```
-   uv pip install -r pyproject.toml --extra google
-   ```
-
-5. Run the front-end and importer tests, then commit and push the changed
-   data/config:
-
-   ```
-   node --test scripts/test_frontend.mjs
-   .venv/bin/python -m unittest scripts.test_horoscope
-   git add docs scripts README.md pyproject.toml uv.lock
-   git commit -m "Update family data"
-   git push
-   ```
-
-`private/` is git-ignored. Only `docs/` is published.
+Readings survive a later `sync` while that person's chart is unchanged.
 
 ## Reusing the app for another family
 
@@ -104,13 +85,12 @@ Everything specific to an instance lives in configuration or data:
 
 * `docs/config.yml` — title, sheet URL, default person, theme, Google account
   mapping, repo, tab names.
-* `docs/data/vedic.json` — gotra → pravara mappings, aliases and help text.
-* `docs/data/trees/<tree>/tree.json` — generated from the GEDCOM; do not edit by
-  hand.
+* `vedic.json` in a tree folder — gotra → pravara mappings, aliases and help text.
+* `tree.json` in a tree folder — generated from the GEDCOM; do not edit by hand.
 
-To start a new instance, copy the repo, point `source.sheet_url` at your
-workbook, change `site.default_person` and `auth.google.people`, export a GEDCOM
-from the sheet, and run `scripts/import_gedcom.py`. The sheet tabs and column
+To start a new instance, copy the repo, change `site.default_person` and
+`auth.google.people`, set up a vault (`worker/README.md`), export a GEDCOM from
+your sheet and `sync` it. The sheet tabs and column
 headers are documented below; the tab names can be overridden in `source.tabs`.
 
 ### Sheet layout
@@ -357,16 +337,17 @@ selectively, offline, with a local OpenAI-compatible model (default
 `http://127.0.0.1:8080`):
 
 ```bash
-.venv/bin/python scripts/generate_jyotish_commentary.py --pid B002 --pid C008
-.venv/bin/python scripts/generate_jyotish_commentary.py --only-missing --limit 5
-.venv/bin/python scripts/generate_jyotish_commentary.py --pid B002 --dry-run   # preview prompt + reply
+T=~/.kula/trees/peru/tree.json
+.venv/bin/python scripts/generate_jyotish_commentary.py --tree $T --pid B002
+.venv/bin/python scripts/generate_jyotish_commentary.py --tree $T --only-missing --limit 5
+.venv/bin/python scripts/generate_jyotish_commentary.py --tree $T --pid B002 --dry-run   # preview prompt + reply
 ```
 
 Each AI reading is stamped `commentary_meta` (source, model, date) and the
 window labels it *AI-assisted*, "for reflection in the South Indian (Parashari)
 tradition, not as a prediction". A reading you write by hand into
 `commentary` is shown without that label. Commentary is written into
-`tree.json`; rebuild the vault afterwards. Basic markdown (`**bold**`,
+`tree.json`; `upload` the tree afterwards. Basic markdown (`**bold**`,
 paragraphs, `- ` bullets) is rendered; anything else is escaped.
 
 A chart is computed only when **all three** are present:
@@ -419,8 +400,8 @@ The computed payload is stored at `person.vedic.chart`; `counts.charts` in
 ### Privacy note
 
 A birth chart needs a **birth time and place**, and for living people that
-information becomes part of the published `docs/data/tree.json`. If that is a
-concern, leave their DOB time blank and no chart is generated. Locations are
+information is in the tree that everyone with the vault password can read. If
+that is a concern, leave their DOB time blank and no chart is generated. Locations are
 already reduced to city level for living people.
 
 ### Troubleshooting
@@ -438,103 +419,32 @@ already reduced to city level for living people.
 
 ## Panchangam and family tithi calendar
 
-`scripts/panchang/` computes the family's ritual dates from the same
-`docs/data/tree.json` that powers the site. It uses Swiss Ephemeris with the
-**Lahiri ayanamsha** and produces:
+`scripts/panchang/` computes a family's ritual dates from its `tree.json`, using
+Swiss Ephemeris with the **Lahiri ayanamsha**:
 
 - **Shraddha / tarpanam** dates for deceased members, matched on the death
   tithi and masa (with the lunar month as a tie-breaker).
 - **Janma nakshatra** dates for living members.
 - **Amavasya tarpanam** days, which follow the aparahna rule.
-- Festival markers such as Garuda Panchami, Pongal and Deepavali, each on a
-  single day.
+- Festival markers such as Garuda Panchami, Pongal and Deepavali.
 
-The site shows these in a **Tithis tab** (next to Tree / Everyone / Stories),
-grouped by month and filterable by year, event kind and name. Every event name
-links back to that person's place in the tree, and each profile panel lists
-the member's own ritual dates with an "Open in Tithis" button. The tab and the
-panel section appear only when `docs/data/panchang/index.json` exists.
+The app shows these in a **Tithis** tab when the tree carries a calendar.
+`vault.mjs sync` and `upload` rebuild it for this year and next and store it
+inside the `.kula` file. There is no public `.ics` feed.
 
-Run the importer first so `docs/data/tree.json` is current. The panchangam
-engine never edits the tree.
+Settings live in the `panchang:` block of `docs/config.yml` (ritual location,
+masa system, aparahna window, event kinds). Per-person corrections go in
+`~/.kula/trees/<tree>/panchang-overrides.json`, keyed by PID.
 
-### Configuration
-
-Settings live in the `panchang:` block of `docs/config.yml`: ritual location
-(Chennai by default), masa system (`solar` for the Tamil/Kerala Iyer
-tradition, or `lunar_amanta` / `lunar_purnimanta`), aparahna window, included
-event kinds, and output paths.
-
-Per-person corrections — an exact birth or death time, an explicitly recorded
-tithi, or a different ritual location — go in
-`docs/data/panchang-overrides.json`, keyed by PID. The tree stays the source
-of truth for names and dates.
-
-### Commands
+To inspect a private tree from the command line, name its folder:
 
 ```bash
-# What is the panchangam today (or on a given day)?
-.venv/bin/python -m scripts.panchang day --date 2026-08-17
-
-# A month at a glance, and the year's events.
-.venv/bin/python -m scripts.panchang month --year 2026 --month 8
-.venv/bin/python -m scripts.panchang list --year 2026 --kind shraddha
-
-# Why does a person get this date?  Accepts a PID or a name fragment.
-.venv/bin/python -m scripts.panchang explain C008 --year 2026
-
-# Amavasya tarpanam days.
-.venv/bin/python -m scripts.panchang amavasya --year 2026
-
-# Build the feed published with the site.
-.venv/bin/python -m scripts.panchang build --years 2026,2027
-
-# Sanity checks, and the test suite.
+export KULA_TREE_DIR=~/.kula/trees/peru
+.venv/bin/python -m scripts.panchang list --year 2027 --kind shraddha
+.venv/bin/python -m scripts.panchang explain <PID or name> --year 2027
+.venv/bin/python -m scripts.panchang day --date 2027-01-14
 .venv/bin/python -m scripts.panchang validate
-.venv/bin/python -m unittest scripts.test_panchang -v
 ```
-
-`build` writes the combined `panchang.ics` / `panchang.json` plus per-year
-files under `docs/data/panchang/`. Add `--daily` or `--members` to also write
-the much larger full-day and per-person JSON dumps.
-
-The abbreviations `day`, `month`, `list`, `explain`, `amavasya`, `build`,
-`serve` and `sync-google` are subcommands; `--date` without a subcommand is
-treated as `day`.
-
-### Keeping the feed current
-
-The dates only change when the tree changes or a new year begins, so nothing
-is recomputed per visitor. A GitHub Action (`.github/workflows/panchang.yml`)
-rebuilds and commits the feed automatically when `docs/data/tree.json`, the
-engine or the panchang config changes on `main`, and every December it rolls
-the feed forward to the current and next year. Run it by hand any time from
-the Actions tab, or locally with `build --years`.
-
-### Subscribing in Google Calendar
-
-The static `.ics` feed is the primary integration and needs no credentials:
-
-1. Build the feed (or let GitHub Pages serve the committed files).
-2. In Google Calendar choose **Other calendars → From URL**.
-3. Paste the absolute feed URL, for example
-   `https://evolvedhow.github.io/kula/data/panchang/panchang.ics`.
-
-Apple Calendar and Outlook can subscribe to the same URL. All-day events are
-used by default so a ritual date lands on the correct civil day.
-
-For local testing:
-
-```bash
-.venv/bin/python -m scripts.panchang serve --build
-# http://127.0.0.1:8082/panchang.ics
-```
-
-`sync-google` is optional. It copies events into a Google calendar through the
-API instead of subscribing; install the optional Google dependency with
-`uv pip install -r pyproject.toml --extra google`, then create an OAuth client at
-`private/google-credentials.json` (or a service account) and run with
-`--dry-run` first.
 
 ### What the dates mean
 
@@ -544,13 +454,7 @@ nakshatras are evaluated at sunrise unless a birth time is recorded. Solar
 masa is taken at sunrise, matching the Tamil month (Karka = Aadi).
 
 When a tithi occurs twice in one solar month, the engine prefers the
-occurrence in the **same amanta lunar month** as the original event. This
-matters for Lakshmi Ganapathy (C008): she died on 11 Aug 1994, when the
-sunrise tithi was Sukla Chaturthi but the aparahna tithi was Sukla Panchami
-in Karka/Shravana. In 2026 Sukla Panchami falls in Karka on both 18 July
-(Ashadha) and 17 August (Shravana); the lunar-month rule selects
-**17 August 2026**, which is also **Garuda Panchami**. `explain C008 --year
-2026` prints the full derivation.
+occurrence in the **same amanta lunar month** as the original event.
 
 Dates derived from a date-only death or birth are marked `medium` confidence;
 add a time in the overrides file to make them exact.

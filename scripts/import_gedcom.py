@@ -15,6 +15,7 @@ _SAMPRADAYA, _PURVIKAM, _EMAIL). When _PID is present it is used as the
 person id, so round-tripping through GEDCOM keeps the same IDs.
 """
 
+import os
 import argparse
 import io
 import json
@@ -936,18 +937,82 @@ def repo_root() -> Path:
 def resolve_tree_folder(
     config: dict[str, Any], tree_id: str, repo: Path
 ) -> Path:
-    """Return the output folder for a tree id using docs/config.yml.
+    """Return the output folder for a tree id.
 
-    Looks up the tree in ``config['trees']`` and uses its ``folder`` value.
-    Falls back to ``docs/data/trees/<tree_id>`` when the id is not configured.
-    The returned path is relative to the repository root.
+    A tree listed under ``trees:`` in docs/config.yml is a public sample and is
+    written under ``docs/``. Any other tree is private family data and is
+    written to ``$KULA_HOME/trees/<tree_id>`` (default ``~/.kula``), outside the
+    repository.
+
+    Args:
+        config (dict[str, Any]): Parsed site config.
+        tree_id (str): Tree id.
+        repo (Path): Repository root.
+
+    Returns:
+        Path: Folder that receives ``tree.json``.
     """
-    trees = config.get("trees") or []
-    for tree_cfg in trees:
+    for tree_cfg in config.get("trees") or []:
         if tree_cfg.get("id") == tree_id:
-            folder = tree_cfg.get("folder", f"data/trees/{tree_id}")
-            return repo / "docs" / folder
-    return repo / "docs" / "data" / "trees" / tree_id
+            return repo / "docs" / tree_cfg.get("folder", f"data/trees/{tree_id}")
+    home = Path(os.environ.get("KULA_HOME") or Path.home() / ".kula")
+    return home / "trees" / tree_id
+
+
+def keep_names(
+    tree: dict[str, Any], out_path: Path, config: dict[str, Any], tree_id: str, title: str | None
+) -> None:
+    """Give a private tree its own title and subtitle.
+
+    A tree not listed in docs/config.yml has no title there, so a re-import
+    keeps the names of the previous ``tree.json``; ``title`` overrides them.
+
+    Args:
+        tree (dict[str, Any]): Freshly built tree, modified in place.
+        out_path (Path): Where the tree will be written.
+        config (dict[str, Any]): Parsed site config.
+        tree_id (str): Tree id.
+        title (str | None): Title given on the command line.
+
+    Returns:
+        None
+    """
+    if not any(t.get("id") == tree_id for t in config.get("trees") or []):
+        old = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
+        tree["title"] = old.get("title") or tree_id.replace("-", " ").title()
+        tree["subtitle"] = old.get("subtitle") or ""
+    if title:
+        tree["title"] = title
+
+
+def keep_readings(tree: dict[str, Any], out_path: Path) -> None:
+    """Carry written chart readings over a re-import.
+
+    Readings are added to ``tree.json`` after import, so the Sheet does not have
+    them. One is kept only while the person's computed chart is unchanged.
+
+    Args:
+        tree (dict[str, Any]): Freshly built tree, modified in place.
+        out_path (Path): Previous ``tree.json``, if any.
+
+    Returns:
+        None
+    """
+    if not out_path.exists():
+        return
+    extra = ("commentary", "commentary_meta", "traits")
+
+    def chart_of(person: dict[str, Any]) -> dict[str, Any]:
+        return (person.get("vedic") or {}).get("chart") or {}
+
+    def computed(chart: dict[str, Any]) -> str:
+        return json.dumps({k: v for k, v in chart.items() if k not in extra}, sort_keys=True)
+
+    old = {p["id"]: chart_of(p) for p in json.loads(out_path.read_text(encoding="utf-8"))["people"]}
+    for person in tree["people"]:
+        chart, before = chart_of(person), old.get(person["id"]) or {}
+        if chart and before and not chart.get("commentary") and computed(chart) == computed(before):
+            chart.update({k: before[k] for k in extra if k in before})
 
 
 def main(argv=None):
@@ -978,12 +1043,15 @@ def main(argv=None):
         help=f"Site config YAML (default: {default_config})."
     )
     parser.add_argument(
-        "--tree", default="celestial",
+        "--tree", required=True,
         help=(
-            "Tree id to write. The output folder is read from docs/config.yml "
-            "'trees:' list when present (default: celestial, the sheet add-on's "
-            "dummy tree)."
+            "Tree id to write, for example 'peru'. Trees listed in docs/config.yml "
+            "are public samples; any other id is written to ~/.kula/trees/<id>."
         )
+    )
+    parser.add_argument(
+        "--title",
+        help="Tree title. A re-import keeps the previous one when omitted."
     )
     parser.add_argument(
         "--out",
@@ -1016,6 +1084,8 @@ def main(argv=None):
     else:
         folder = resolve_tree_folder(config, args.tree, repo)
         out_path = folder / "tree.json"
+    keep_names(tree, out_path, config, args.tree, args.title)
+    keep_readings(tree, out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(tree, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Wrote {out_path}")

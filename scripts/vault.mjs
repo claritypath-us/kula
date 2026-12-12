@@ -34,8 +34,13 @@ const USAGE = `KULA family vaults
       Add another family's vault.
   node scripts/vault.mjs passwords <vault-id>
       Replace both passwords of a vault.
-  node scripts/vault.mjs upload <vault-id> <file.kula | tree folder>
-      Put a tree in a vault (a folder such as docs/data/trees/peru is packed first).
+  node scripts/vault.mjs sync <vault-id> <tree name> [export.ged]
+      Google Sheet to vault in one step: import the GEDCOM export, rebuild the
+      calendar, upload. Without a file, the newest *_FamilyTree_*.ged in your
+      Downloads folder is used.
+  node scripts/vault.mjs upload <vault-id> <file.kula | tree folder | tree name>
+      Put a tree in a vault. A tree name such as "peru" means ~/.kula/trees/peru;
+      its calendar is rebuilt for this year and next, then it is packed.
   node scripts/vault.mjs download <vault-id> <name.kula>
       Save a copy of a tree from the vault into the current folder.
   node scripts/vault.mjs pack <tree folder> [out.kula]
@@ -45,7 +50,8 @@ Options
   --profile NAME   owner profile to use (default: "default")
   --unlisted       do not list the vault on the website; share the .kulavault file instead
   --ask            type your own passwords instead of generating them
-  --yes            do not ask before using the signed-in Cloudflare account`;
+  --title TEXT     name the tree (sync; needed only the first time)
+  --yes            do not ask for confirmation`;
 
 /** @param {string[]} argv @returns {{_: string[], [key: string]: any}} Parsed arguments. */
 function parseArgs(argv) {
@@ -243,9 +249,29 @@ function uuid5(name, namespace = "6ba7b811-9dad-11d1-80b4-00c04fd430c8") {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
 
-/** @param {string} source `.kula` file or tree folder. @returns {{name: string, bundle: Object}} Bundle to upload. */
+/**
+ * Rebuild a tree folder's calendar for this year and next, so uploads are current.
+ *
+ * @param {string} dir Tree folder.
+ * @returns {void}
+ */
+function buildCalendar(dir) {
+  const python = path.join(repo, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+  if (!fs.existsSync(python)) {
+    console.warn('Calendar not rebuilt: run "uv sync" first. Uploading what is there.');
+    return;
+  }
+  const year = new Date().getFullYear();
+  const res = spawnSync(python, ["-m", "scripts.panchang", "build", "--years", `${year},${year + 1}`], {
+    cwd: repo, env: { ...process.env, KULA_TREE_DIR: dir }, encoding: "utf8",
+  });
+  if (res.status !== 0) throw new Error(`Calendar build failed:\n${res.stdout}${res.stderr}`);
+}
+
+/** @param {string} source `.kula` file, tree folder or private tree name. @returns {{name: string, bundle: Object}} Bundle to upload. */
 function readSource(source) {
-  const full = path.resolve(source || "");
+  const named = path.join(home, "trees", source || "");
+  const full = source && !fs.existsSync(source) && fs.existsSync(named) ? named : path.resolve(source || "");
   if (!source || !fs.existsSync(full)) throw new Error(`Not found: ${source || "(nothing given)"}`);
   const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
   if (!fs.statSync(full).isDirectory()) {
@@ -253,6 +279,7 @@ function readSource(source) {
     if (bundle.schema !== bundleLib.BUNDLE_SCHEMA) throw new Error("That is not a .kula file.");
     return { name: vaultLib.treeFileName(path.basename(full).replace(/\.kula$/i, "")), bundle };
   }
+  buildCalendar(full);
   const tree = readJson(path.join(full, "tree.json"));
   const key = path.basename(full);
   for (const p of tree.people) p.uid ||= uuid5(`${key}:person:${p.id}`);
@@ -269,8 +296,98 @@ function readSource(source) {
   return { name: vaultLib.treeFileName(tree.title || key), bundle };
 }
 
+/** @returns {string} The venv's Python; exits with advice when missing. */
+function venvPython() {
+  const python = path.join(repo, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+  if (!fs.existsSync(python)) throw new Error('Run "uv sync" in the project folder first.');
+  return python;
+}
+
+/**
+ * The most recent Sheet export in a Downloads folder.
+ *
+ * @returns {string} Path to the newest `*_FamilyTree_*.ged`.
+ */
+function newestExport() {
+  const dirs = [process.env.KULA_DOWNLOADS, path.join(os.homedir(), "Downloads")];
+  // On Windows Subsystem for Linux the browser saves on the Windows side.
+  if (fs.existsSync("/mnt/c/Users")) {
+    for (const user of fs.readdirSync("/mnt/c/Users")) dirs.push(path.join("/mnt/c/Users", user, "Downloads"));
+  }
+  const found = [];
+  for (const dir of dirs.filter(Boolean)) {
+    try {
+      for (const f of fs.readdirSync(dir)) {
+        if (/_FamilyTree_.*\.ged$/i.test(f)) found.push({ file: path.join(dir, f), time: fs.statSync(path.join(dir, f)).mtimeMs });
+      }
+    } catch { /* folder missing or not ours to read */ }
+  }
+  if (!found.length) throw new Error("No Sheet export found in Downloads. In the Sheet choose Kula Genealogy, Export GEDCOM, download it, then run this again (or give the file name).");
+  return found.sort((a, b) => b.time - a.time)[0].file;
+}
+
+/**
+ * Put a bundle in a vault, first copying the version it replaces to `history/`.
+ *
+ * @param {Object} profile Owner profile.
+ * @param {string} id Vault id.
+ * @param {string} name Tree file name.
+ * @param {Object} bundle KULA bundle.
+ * @returns {void}
+ */
+function storeTree(profile, id, name, bundle) {
+  const key = `${profile.bucket}/${id}/trees/${name}`;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kula-"));
+  try {
+    const old = path.join(dir, "old.kula");
+    const res = wrangler(["r2", "object", "get", key, "--file", old, "--remote"], { accountId: profile.accountId, capture: true });
+    if (res.ok) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      putObject(profile, `${id}/history/${name.replace(/\.kula$/, "")}.${stamp}.kula`, old);
+      console.log("The previous copy is kept in the vault's history folder.");
+    } else if (!/does not exist/i.test(res.out)) {
+      throw new Error(`Could not check the vault before uploading:\n${res.out}`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  withTempJson(bundle, (file) => putObject(profile, `${id}/trees/${name}`, file));
+  console.log(`Uploaded ${name} to "${profile.vaults[id].label}" (${bundle.tree.people.length} people).`);
+}
+
 const commands = {
   setup,
+  async sync() {
+    const id = checkId(args._[1]);
+    const profile = requireProfile();
+    if (!profile.vaults[id]) throw new Error(`No vault "${id}" in ${profilePath}.`);
+    const tree = checkId(args._[2]);
+    const gedcom = path.resolve(args._[3] || newestExport());
+    if (!fs.existsSync(gedcom)) throw new Error(`Not found: ${gedcom}`);
+    console.log(`Using ${gedcom} (saved ${fs.statSync(gedcom).mtime.toLocaleString()})`);
+
+    const folder = path.join(home, "trees", tree);
+    const current = path.join(folder, "tree.json");
+    const before = fs.existsSync(current) ? fs.readFileSync(current) : null;
+    const count = (text) => JSON.parse(text).people.length;
+    fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const res = spawnSync(venvPython(), [path.join(repo, "scripts", "import_gedcom.py"), "--gedcom", gedcom, "--out", current, "--tree", tree, ...(args.title ? ["--title", args.title] : [])], {
+      cwd: repo, env: { ...process.env, KULA_HOME: home }, stdio: "inherit",
+    });
+    if (res.status !== 0) throw new Error("The import failed. Nothing was uploaded.");
+    if (before) {
+      fs.writeFileSync(`${current}.bak`, before, { mode: 0o600 });
+      const was = count(before);
+      const now = count(fs.readFileSync(current));
+      console.log(`People: ${was} before, ${now} now.`);
+      if (now < was && !args.yes && !/^y/i.test(await ask(`${was - now} people would disappear. Upload anyway? [y/N] `))) {
+        fs.writeFileSync(current, before);
+        throw new Error("Stopped. Nothing was uploaded.");
+      }
+    }
+    const { name, bundle } = readSource(folder);
+    storeTree(profile, id, name, bundle);
+  },
   async add() {
     const id = checkId(args._[1]);
     const profile = requireProfile();
@@ -289,8 +406,7 @@ const commands = {
     const profile = requireProfile();
     if (!profile.vaults[id]) throw new Error(`No vault "${id}" in ${profilePath}.`);
     const { name, bundle } = readSource(args._[2]);
-    withTempJson(bundle, (file) => putObject(profile, `${id}/trees/${name}`, file));
-    console.log(`Uploaded ${name} to "${profile.vaults[id].label}" (${bundle.tree.people.length} people).`);
+    storeTree(profile, id, name, bundle);
   },
   async download() {
     const id = checkId(args._[1]);

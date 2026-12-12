@@ -23,7 +23,7 @@ site:
 # of truth; the Kula add-on exports it to a GEDCOM 5.5.1 file, and the importer
 # regenerates tree.json from that GEDCOM.
 source:
-  sheet_url: "https://docs.google.com/spreadsheets/d/1ay96j0dTHfk3qEyKid1wgBO0HJxIqd-B-ByMuYt3VTc/edit?usp=sharing"
+  sheet_url: ""
   # Optional local cache written by the importer (git-ignored).
   cache: "private/relatives-sheet.xlsx"
   # Tab names in the workbook. Change these if you reuse the app with a
@@ -148,9 +148,8 @@ vedic:
 #  The engine reads the generated tree.json, so run the importer first.
 #  Build the feed with:
 #      .venv/bin/python -m scripts.panchang build --years 2026,2027
-#  The static feed is published under docs/data/trees/peru/panchang/. For
-#  Google Calendar, subscribe to the absolute .ics URL (Other calendars ->
-#  From URL).
+#  `node scripts/vault.mjs upload` rebuilds the calendar of a private tree
+#  and stores it inside the .kula file in the vault.
 # ---------------------------------------------------------------------
 panchang:
   years: [2026, 2027]
@@ -187,16 +186,17 @@ panchang:
     private_members: false
   sources:
     kind: tree
-    tree_path: docs/data/trees/peru/tree.json
+    # Family trees are private: run with KULA_TREE_DIR=~/.kula/trees/<id>.
+    tree_path: docs/data/trees/celestial/tree.json
     # Optional hand-entered times, explicit tithi/masa, and per-person
     # ritual locations. See docs/data/panchang-overrides.json.
     overrides: docs/data/panchang-overrides.json
-    output_dir: docs/data/trees/peru/panchang
+    output_dir: docs/data/trees/celestial/panchang
     feed_name: panchang.ics
   server:
     host: 127.0.0.1
     port: 8082
-    public_url: https://evolvedhow.github.io/kula/data/trees/peru/panchang
+    public_url: ""
     cache_seconds: 300
   google:
     calendar_id: primary

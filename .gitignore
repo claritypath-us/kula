@@ -5,3 +5,8 @@ __pycache__/
 .venv/
 *.egg-info/
 .wrangler/
+
+# Family data and vault files must never be committed to this public repo.
+*.kula
+*.kulavault
+*.ged

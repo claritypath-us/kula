@@ -27,9 +27,7 @@
   `https://www.claritypath.us`, `https://claritypath-us.github.io`. Symptom:
   `Error 400: origin_mismatch`. It is the origins field, not redirect URIs, and
   can take minutes to hours to propagate.
-- **A vault password protects only the vault copy.** `docs/data/trees/peru/` is still
-  plaintext in the public repo and git history. Do not call a tree private until
-  the plaintext is gone from both (private repo or history rewrite).
-- Four `test_frontend.mjs` tests (panchang feed vs. the C008 anchor dates, sheet
-  graph) were failing before the December 2026 changes: the CI-built feed gives
-  Lakshmi Ganapathy's 2026 shraddha as 08-16, the anchor says 08-17.
+- **A vault password protects only the vault copy.** Peru's plaintext files were
+  removed from `docs/` but remain in git history.
+- Four `test_frontend.mjs` tests (panchang feed vs. the anchor date, sheet graph)
+  fail with the private tree present; without it the family tests are skipped.

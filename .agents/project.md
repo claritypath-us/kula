@@ -1,9 +1,9 @@
 # Project
 
 - Source of truth: a Google Sheet → Kula add-on GEDCOM 5.5.1 export →
-  `scripts/import_gedcom.py` → `docs/data/trees/<tree>/tree.json`. Never edit
-  `tree.json` by hand; regenerate it. The default tree lives at
-  `docs/data/trees/peru/`.
+  `scripts/vault.mjs sync` (import → calendar → pack → upload). Private trees
+  are generated in `~/.kula/trees/<id>/`, never in the repo. Never edit
+  `tree.json` by hand; regenerate it.
 - Relationships are entered in the sheet's `KG` tab as readable triples
   (`SUBJECT`, `PREDICATE`, `OBJECT`), e.g.
   `VenkiteswaraIyerA001 spouseOf RajammalA002` (REF_NAME = FULL_NAME without
@@ -15,7 +15,7 @@
   `docs/config.yml` under `trees:`; each tree has its own data folder
   (`<folder>/tree.json`, `vedic.json`, optional `panchang/`). Use
   `scripts/import_gedcom.py --gedcom <path> --tree <id>` to write to
-  `docs/data/trees/<id>/`. Per-tree `auth.google.allowed_domains` /
+  `~/.kula/trees/<id>/` (ids listed in `config.yml` go to `docs/`). Per-tree `auth.google.allowed_domains` /
   `allowed_emails` can gate the UI on a static site, but the underlying JSON
   files remain public URLs.
 - Each tree can declare `title` and `subtitle` in `config.yml` (or in
@@ -101,5 +101,5 @@
 One window (chart, summary cards, "Jothishi's reading", positions table). The
 reading shows only when `vedic.chart.commentary` exists; text stamped
 `commentary_meta.source == "ai"` is labelled AI-assisted. Generate selectively
-offline: `scripts/generate_jyotish_commentary.py --pid B002 --pid C008` or
+offline: `scripts/generate_jyotish_commentary.py --tree ~/.kula/trees/<id>/tree.json --pid <PID>` or
 `--only-missing --limit 5`.

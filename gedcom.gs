@@ -72,9 +72,9 @@ function exportGedcomFileCore_() {
    * Extracts the PID from a readable reference.
    *
    * References come in two layouts. REF_NAME puts the PID last
-   * ("VenkiteswaraIyerA001", FULL_NAME without spaces plus PID), while the
+   * ("SampleNameA001", FULL_NAME without spaces plus PID), while the
    * Vedic and Stories tabs still store PID-first references
-   * ("A001-Venkiteswara Iyer", "P-101-Himavan"); a bare PID ("P001") is also
+   * ("A001-Sample Name", "P-101-Himavan"); a bare PID ("P001") is also
    * accepted. The name half is only a label and may be stale.
    *
    * @param {*} value Cell value.
@@ -289,8 +289,8 @@ function exportGedcomFileCore_() {
    * Splits a sheet name into given, surname and nickname.
    *
    * A trailing parenthetical is treated as a nickname, e.g.
-   * "Rajalakshmi Krishnamurthy ( Rajam )" -> given "Rajalakshmi",
-   * surname "Krishnamurthy", nickname "Rajam".
+   * "Kamalakshi Example ( Kamu )" -> given "Kamalakshi",
+   * surname "Example", nickname "Kamu".
    *
    * @param {*} value Name cell.
    * @return {{given: string, surname: string, nickname: string}} Parsed parts.

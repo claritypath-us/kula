@@ -7,11 +7,11 @@ tree.json and while llama.cpp is running on the Windows host.
 
 Examples:
     .venv/bin/python scripts/generate_jyotish_commentary.py
-    .venv/bin/python scripts/generate_jyotish_commentary.py --tree docs/data/trees/peru/tree.json --dry-run --pid B002
+    .venv/bin/python scripts/generate_jyotish_commentary.py --tree ~/.kula/trees/peru/tree.json --dry-run --pid B002
     .venv/bin/python scripts/generate_jyotish_commentary.py --limit 3 --output /tmp/with_commentary.json
 
 Be selective (AI is opt-in per person, never run implicitly):
-    .venv/bin/python scripts/generate_jyotish_commentary.py --pid B002 --pid C008
+    .venv/bin/python scripts/generate_jyotish_commentary.py --tree ~/.kula/trees/peru/tree.json --pid B002
     .venv/bin/python scripts/generate_jyotish_commentary.py --only-missing --limit 5
 
 Each generated reading is stamped in ``chart["commentary_meta"]`` (source, model,
@@ -134,8 +134,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--tree",
-        default="docs/data/trees/peru/tree.json",
-        help="Path to tree.json (default: docs/data/trees/peru/tree.json).",
+        required=True,
+        help="Path to tree.json, for example ~/.kula/trees/peru/tree.json.",
     )
     parser.add_argument(
         "--output",

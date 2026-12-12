@@ -23,8 +23,12 @@ bucket, deploys the Worker and makes the vault. It prints two passwords once:
 Then put a tree in, and commit `docs/config.yml` so the website lists the vault:
 
 ```bash
-node scripts/vault.mjs upload smith docs/data/trees/peru   # or a .kula file
+node scripts/vault.mjs sync smith smith export.ged --title "Smith family"   # from a Sheet export
+node scripts/vault.mjs upload smith smith.kula                             # or a .kula file
 ```
+
+The full pipeline and how to make one-off changes are in the main
+[`README.md`](../README.md#how-family-data-reaches-a-vault).
 
 ## Everyday use (no terminal)
 
@@ -37,6 +41,7 @@ node scripts/vault.mjs upload smith docs/data/trees/peru   # or a .kula file
 
 | Task | Command |
 | --- | --- |
+| Publish Sheet changes | `node scripts/vault.mjs sync smith smith` |
 | Another family | `node scripts/vault.mjs add jones --label "Jones family"` |
 | New passwords (someone should lose access) | `node scripts/vault.mjs passwords smith` |
 | Back up a tree | `node scripts/vault.mjs download smith smith.kula` |

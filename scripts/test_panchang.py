@@ -8,11 +8,13 @@ Run with the project virtualenv so pyswisseph is available:
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 from icalendar import Calendar
 
@@ -36,7 +38,7 @@ class AstronomyTests(unittest.TestCase):
         cls.config = load_config()
 
     def test_1994_death_panchangam(self):
-        # Lakshmi Ganapathy (C008) died on 11 Aug 1994.  The sunrise tithi is
+        # Regression anchor, 11 Aug 1994: the sunrise tithi is
         # Chaturthi, but the ritual aparahna tithi is Panchami, in solar
         # Karka (Aadi) and lunar Shravana.
         day = get_daily_panchang(
@@ -72,27 +74,32 @@ class AstronomyTests(unittest.TestCase):
             )
 
 
+FAMILY_DIR = Path(os.environ.get("KULA_TEST_TREE") or Path.home() / ".kula" / "trees" / "peru")
+
+
+@unittest.skipUnless((FAMILY_DIR / "tree.json").exists(), "private family tree not on this machine")
 class FamilyMatchingTests(unittest.TestCase):
-    """End-to-end resolution of a person in docs/data/tree.json."""
+    """End-to-end resolution of people in the private family tree."""
 
     @classmethod
     def setUpClass(cls):
-        cls.config = load_config()
+        with mock.patch.dict(os.environ, {"KULA_TREE_DIR": str(FAMILY_DIR)}):
+            cls.config = load_config()
         cls.family = load_family(cls.config)
         cls.events, cls.warnings = build_events(cls.config, cls.family, [2026])
-        cls.c008 = next(m for m in cls.family.members if m.pid == "C008")
+        cls.anchor = next(m for m in cls.family.members if getattr(m.death_date, "isoformat", str)() == "1994-08-10")
 
     def test_tree_loads_people(self):
         self.assertGreater(len(self.family.members), 100)
         self.assertEqual(self.family.source, "tree")
 
-    def test_c008_shraddha_is_garuda_panchami(self):
-        # C008's record carries a death time (20:00). The engine uses the death
+    def test_anchor_shraddha(self):
+        # The anchor record carries a death time (20:00). The engine uses the death
         # time when present, so the tithi is evaluated at that moment (Sukla
         # Chaturthi in Karka/Aadi) rather than the aparahna Panchami. The
         # lunar-month disambiguation still applies (two Karka Chaturthi days
         # fall in 2026; the Shravana/Avani one is chosen).
-        result = explain_member(self.config, self.c008, 2026)
+        result = explain_member(self.config, self.anchor, 2026)
         shraddha = [e for e in result["events"] if e["kind"] == "shraddha"]
         self.assertEqual(len(shraddha), 1)
         self.assertEqual(shraddha[0]["date"], "2026-08-16")

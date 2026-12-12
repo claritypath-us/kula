@@ -11,6 +11,7 @@ or a different ritual location.
 
 from __future__ import annotations
 
+import os
 import json
 from dataclasses import dataclass, field
 from datetime import time
@@ -308,6 +309,14 @@ class AppConfig:
             repo_root=repo_root,
         )
         cfg.calendar.validate()
+        # A private tree lives outside the repository; KULA_TREE_DIR points at it.
+        folder = os.environ.get("KULA_TREE_DIR")
+        if folder:
+            base = Path(folder).expanduser().resolve()
+            cfg.sources.tree_path = str(base / "tree.json")
+            cfg.sources.output_dir = str(base / "panchang")
+            if (base / "panchang-overrides.json").exists():
+                cfg.sources.overrides = str(base / "panchang-overrides.json")
         return cfg
 
     # -- path helpers ------------------------------------------------------
