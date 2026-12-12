@@ -1,0 +1,320 @@
+{
+  "schema": "kula.bundle/1",
+  "saved_at": "2026-12-12T00:00:00Z",
+  "tree": {
+    "title": "Vanam Family",
+    "subtitle": "Fictional sample",
+    "home": "P1",
+    "people": [
+      {
+        "id": "P1",
+        "gender": "M",
+        "name": {
+          "display": "Arjun Vanam",
+          "given": "Arjun",
+          "surname": "Vanam"
+        },
+        "birth": {
+          "date": "14 Mar 1928",
+          "place": "Madurai, India"
+        },
+        "death": {
+          "date": "2 Feb 1999, 06:15",
+          "place": "Chennai, India"
+        },
+        "living": false,
+        "vedic": {
+          "gotra": "Bharadwaja",
+          "veda": "Yajur",
+          "shakha": "Taittiriya",
+          "sutra": "Apastamba",
+          "kula_devatha": "Venkateswara",
+          "nakshatra": "Rohini",
+          "purvikam": "Kallidaikurichi",
+          "parvata": "Meru"
+        },
+        "ritual": {
+          "death_time": "06:15",
+          "death_paksha": "Krishna",
+          "death_tithi": "Dvitiya",
+          "death_masa": "Magha"
+        }
+      },
+      {
+        "id": "P2",
+        "gender": "F",
+        "name": {
+          "display": "Meenal Vanam",
+          "given": "Meenal",
+          "surname": "Vanam",
+          "alternates": [
+            "Meena"
+          ]
+        },
+        "birth": {
+          "date": "1933",
+          "place": "Trichy, India"
+        },
+        "death": {
+          "date": "21 Jul 2011",
+          "place": "Chennai, India"
+        },
+        "living": false,
+        "vedic": {
+          "gotra": "Bharadwaja",
+          "veda": "Yajur",
+          "shakha": "Taittiriya",
+          "sutra": "Apastamba",
+          "kula_devatha": "Venkateswara",
+          "nakshatra": "Swati"
+        },
+        "ritual": {
+          "include": true
+        }
+      },
+      {
+        "id": "P3",
+        "gender": "M",
+        "name": {
+          "display": "Ravi Vanam",
+          "given": "Ravi",
+          "surname": "Vanam"
+        },
+        "birth": {
+          "date": "9 Sep 1955, 22:40",
+          "place": "Chennai, India"
+        },
+        "living": true,
+        "vedic": {
+          "gotra": "Bharadwaja",
+          "veda": "Yajur",
+          "shakha": "Taittiriya",
+          "sutra": "Apastamba",
+          "kula_devatha": "Venkateswara",
+          "nakshatra": "Pushya",
+          "sampradaya": "Vadakalai",
+          "acharya_thirumaligai": "Ahobila Matham",
+          "notes": "Recorded from a family elder.",
+          "chart_url": "https://example.com/chart.pdf"
+        },
+        "current_location": "Chennai",
+        "attributes": {
+          "EMAIL": "ravi.example@example.com"
+        },
+        "ritual": {
+          "birth_time": "22:40",
+          "birth_nakshatra": "Pushya",
+          "location": {
+            "name": "Chennai",
+            "latitude": 13.0827,
+            "longitude": 80.2707,
+            "elevation_m": 10,
+            "timezone": "Asia/Kolkata"
+          }
+        }
+      },
+      {
+        "id": "P4",
+        "gender": "F",
+        "name": {
+          "display": "Latha Vanam",
+          "given": "Latha",
+          "surname": "Vanam"
+        },
+        "birth": {
+          "date": "17 Jan 1960",
+          "place": "Coimbatore, India"
+        },
+        "living": true,
+        "vedic": {
+          "gotra": "Bharadwaja",
+          "veda": "Yajur",
+          "shakha": "Taittiriya",
+          "sutra": "Apastamba",
+          "kula_devatha": "Venkateswara",
+          "nakshatra": "Hasta"
+        },
+        "current_location": "Chennai"
+      },
+      {
+        "id": "P5",
+        "gender": "F",
+        "name": {
+          "display": "Uma Sundar",
+          "given": "Uma",
+          "surname": "Sundar"
+        },
+        "birth": {
+          "date": "30 Nov 1958",
+          "place": "Chennai, India"
+        },
+        "living": true,
+        "vedic": {
+          "gotra": "Kashyapa",
+          "veda": "Sama",
+          "nakshatra": "Revati"
+        },
+        "current_location": "Pune"
+      },
+      {
+        "id": "P6",
+        "gender": "M",
+        "name": {
+          "display": "Mohan Sundar",
+          "given": "Mohan",
+          "surname": "Sundar"
+        },
+        "birth": {
+          "date": "1954",
+          "place": "Thanjavur, India"
+        },
+        "death": {
+          "date": "5 May 2020",
+          "place": ""
+        },
+        "living": false,
+        "vedic": {
+          "gotra": "Kashyapa",
+          "veda": "Sama",
+          "nakshatra": "Magha"
+        }
+      },
+      {
+        "id": "P7",
+        "gender": "F",
+        "name": {
+          "display": "Nila Vanam",
+          "given": "Nila",
+          "surname": "Vanam"
+        },
+        "birth": {
+          "date": "4 Apr 1986",
+          "place": "Chennai"
+        },
+        "living": true,
+        "vedic": {
+          "gotra": "Bharadwaja",
+          "veda": "Yajur",
+          "shakha": "Taittiriya",
+          "sutra": "Apastamba",
+          "kula_devatha": "Venkateswara",
+          "nakshatra": "Anuradha"
+        },
+        "current_location": "Bengaluru"
+      },
+      {
+        "id": "P8",
+        "gender": "M",
+        "name": {
+          "display": "Kiran Vanam",
+          "given": "Kiran",
+          "surname": "Vanam"
+        },
+        "birth": {
+          "date": "12 Aug 1990",
+          "place": "Chennai"
+        },
+        "living": true,
+        "vedic": {
+          "gotra": "Bharadwaja",
+          "veda": "Yajur",
+          "shakha": "Taittiriya",
+          "sutra": "Apastamba",
+          "kula_devatha": "Venkateswara",
+          "nakshatra": "Shravana"
+        },
+        "current_location": "Atlanta"
+      },
+      {
+        "id": "P9",
+        "gender": "O",
+        "name": {
+          "display": "Sam Sundar",
+          "given": "Sam",
+          "surname": "Sundar"
+        },
+        "birth": {
+          "date": "1989",
+          "place": "Pune"
+        },
+        "living": true,
+        "current_location": "Pune"
+      }
+    ],
+    "families": [
+      {
+        "id": "F1",
+        "father": "P1",
+        "mother": "P2",
+        "children": [
+          "P3",
+          "P5"
+        ],
+        "marriage": "1951",
+        "notes": "Married in Madurai."
+      },
+      {
+        "id": "F2",
+        "father": "P3",
+        "mother": "P4",
+        "children": [
+          "P7",
+          "P8"
+        ],
+        "marriage": "10 Jun 1984"
+      },
+      {
+        "id": "F3",
+        "father": "P6",
+        "mother": "P5",
+        "children": [
+          "P9"
+        ],
+        "marriage": "1987"
+      }
+    ],
+    "notes": [
+      {
+        "id": "S1",
+        "is_story": true,
+        "title": "The move to Chennai",
+        "people": [
+          "P1",
+          "P2"
+        ],
+        "updated": "2026-12-12",
+        "paragraphs": [
+          "Arjun and Meenal moved from Madurai to Chennai soon after their wedding.",
+          "This family is invented to show the file format."
+        ],
+        "tags": [
+          "migration"
+        ]
+      },
+      {
+        "id": "N1",
+        "is_story": false,
+        "people": [
+          "P7"
+        ],
+        "paragraphs": [
+          "A short note shows on this person's card."
+        ]
+      }
+    ],
+    "places": {
+      "Chennai": {
+        "lat": 13.0827,
+        "lon": 80.2707,
+        "tz": "Asia/Kolkata"
+      },
+      "Chennai, India": {
+        "lat": 13.0827,
+        "lon": 80.2707,
+        "tz": "Asia/Kolkata"
+      }
+    }
+  },
+  "vedic": null,
+  "panchang": null
+}

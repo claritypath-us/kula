@@ -10,3 +10,4 @@ __pycache__/
 *.kula
 *.kulavault
 *.ged
+!docs/format/template.kula
