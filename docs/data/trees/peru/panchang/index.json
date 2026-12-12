@@ -1,6 +1,6 @@
 {
   "schema": "kula-panchang-index/v1",
-  "generated_at": "2026-12-11T20:09:55.786085+00:00",
+  "generated_at": "2026-12-12T01:33:04.321444+00:00",
   "calendar": "Kula Family Panchangam",
   "description": "Family shraddha, janma nakshatra and panchangam events",
   "location": {
@@ -71,10 +71,9 @@
     "S V Ramachandran (C017): 2 Karka (Aadi) days carried Sukla Dwadasi; the closest to the death anniversary in Shravana (Avani) is used.",
     "C.K.Lakshmanan (C018): Death time is unknown. The tithi is computed at aparahna, the ritual reference, not at sunrise. Set death_time in the sidecar to make this exact.",
     "C.K.Lakshmanan (C018): Birth time is unknown. Janma nakshatra is computed at sunrise; set birth_time in the sidecar for an exact result.",
-    "C.K.Lakshmanan (C018): 2 Vrishchika (Karthigai) days carried Sukla Chaturthi; the closest to the death anniversary in Margashirsha (Margazhi) is used.",
     "Parvati (C019): Death time is unknown. The tithi is computed at aparahna, the ritual reference, not at sunrise. Set death_time in the sidecar to make this exact.",
     "Parvati (C019): Birth time is unknown. Janma nakshatra is computed at sunrise; set birth_time in the sidecar for an exact result.",
-    "Parvati (C019): 2 Vrishchika (Karthigai) days carried Sukla Tritiya; the closest to the death anniversary in Margashirsha (Margazhi) is used.",
+    "Parvati (C019): 2 Vrishchika (Karthigai) days carried Sukla Chaturthi; the closest to the death anniversary in Margashirsha (Margazhi) is used.",
     "Annapurani Sundar (C020): 2 days in Kanya (Purattasi) carry Mula; the occurrence closest to the birthday in Ashwina (Aippasi) is used.",
     "Ramachandran/Ajoy Narayanan (D018): 2 days in Kumbha (Maasi) carry Mula; the occurrence closest to the birthday in Magha (Maasi) is used.",
     "Ashok Subramaniam (D031): Birth time is unknown. Janma nakshatra is computed at sunrise; set birth_time in the sidecar for an exact result.",
@@ -109,6 +108,7 @@
     "Sudha Venkatraman (C010): 2 days in Dhanu (Margazhi) carry Swati; the occurrence closest to the birthday in Margashirsha (Margazhi) is used.",
     "Sharada/Kunju Mani (C013): No Vrishchika (Karthigai) day in 2027 had Krishna Tritiya during aparahna. Check the death tithi/masa or the sidecar override.",
     "Krishnan Subramanian Mani (C014): 2 Mithuna (Aani) days carried Sukla Dwadasi; the closest to the death anniversary in Jyeshtha (Aani) is used.",
+    "C.K.Lakshmanan (C018): 2 Vrishchika (Karthigai) days carried Sukla Panchami; the closest to the death anniversary in Margashirsha (Margazhi) is used.",
     "Suresh Vish Narayan (D008): 2 days in Simha (Avani) carry Uttara Bhadrapada; the occurrence closest to the birthday in Shravana (Avani) is used.",
     "Jyothirmai Narayan (D009): 2 days in Makara (Thai) carry Bharani; the occurrence closest to the birthday in Pausha (Thai) is used.",
     "Bhaswati Parasuraman (D013): Birth masa could not be matched; the nakshatra occurrence closest to the birthday is used. Add birth_masa to the overrides to confirm.",

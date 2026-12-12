@@ -1,6 +1,6 @@
 {
   "schema": "kula-panchang/v1",
-  "generated_at": "2026-12-11T20:09:55.710807+00:00",
+  "generated_at": "2026-12-12T01:33:04.227789+00:00",
   "years": [
     2027
   ],
@@ -9320,10 +9320,10 @@
     },
     {
       "uid": "kula-panchang-c019-shraddha-2027@kula.local",
-      "date": "2027-11-30",
+      "date": "2027-12-01",
       "kind": "shraddha",
       "summary": "Shraddha / Tarpanam: Parvati",
-      "description": "Shraddha / Tarpanam: Parvati\n\nPerson: Parvati (C019)\nRecorded date: 1988-12-11\nTithi: Sukla Tritiya (Thrithiyai)\nMasa: Vrishchika (Karthigai) [solar]\nNakshatra: Purva Ashadha (Pooradam), pada 3\nSunrise: 06:14  Sunset: 17:40  (Asia/Kolkata)\nAparahna: 13:30-16:00  Location: Chennai\nDeath: 1988-12-11\nDeath tithi: Sukla Tritiya\nDeath masa: Vrishchika (Karthigai)\nLunar masa at death: Margashirsha (Margazhi)\nAge at death: 56\n\nConfidence: high\nSource: derived from death date at aparahna",
+      "description": "Shraddha / Tarpanam: Parvati\n\nPerson: Parvati (C019)\nRecorded date: 1988-12-12\nTithi: Sukla Chaturthi (Chathurthi)\nMasa: Vrishchika (Karthigai) [solar]\nNakshatra: Uttara Ashadha (Uthiradam), pada 4\nSunrise: 06:15  Sunset: 17:40  (Asia/Kolkata)\nAparahna: 13:30-16:00  Location: Chennai\nDeath: 1988-12-12\nDeath tithi: Sukla Chaturthi\nDeath masa: Vrishchika (Karthigai)\nLunar masa at death: Margashirsha (Margazhi)\nAge at death: 56\n\nConfidence: high\nSource: derived from death date at aparahna",
       "location": {
         "name": "Chennai",
         "latitude": 13.0827,
@@ -9332,19 +9332,19 @@
         "timezone": "Asia/Kolkata"
       },
       "all_day": true,
-      "start": "2027-11-30T13:30:00+05:30",
-      "end": "2027-11-30T16:00:00+05:30",
+      "start": "2027-12-01T13:30:00+05:30",
+      "end": "2027-12-01T16:00:00+05:30",
       "person_id": "C019",
       "person_name": "Parvati",
       "gotra": null,
       "tithi": {
-        "index": 3,
-        "name": "Tritiya",
-        "label": "Sukla Tritiya",
-        "tamil_name": "Thrithiyai",
+        "index": 4,
+        "name": "Chaturthi",
+        "label": "Sukla Chaturthi",
+        "tamil_name": "Chathurthi",
         "paksha": "Sukla",
-        "fraction": 0.25495,
-        "difference_deg": 27.0594
+        "fraction": 0.32519,
+        "difference_deg": 39.90222
       },
       "masa": {
         "name": "Vrishchika",
@@ -9358,83 +9358,17 @@
         "end": "1988-12-15T16:31:06.129971+05:30"
       },
       "nakshatra": {
-        "index": 20,
-        "name": "Purva Ashadha",
-        "tamil_name": "Pooradam",
-        "pada": 3,
-        "longitude_deg": 262.91551
+        "index": 21,
+        "name": "Uttara Ashadha",
+        "tamil_name": "Uthiradam",
+        "pada": 4,
+        "longitude_deg": 276.77533
       },
       "festivals": [],
       "details": {
         "year": 2027,
-        "death_date": "1988-12-11",
-        "death_reference": "1988-12-11T14:45:00+05:30",
-        "death_source": "derived from death date at aparahna",
-        "aparahna_start": "2027-11-30T13:30:00+05:30",
-        "aparahna_end": "2027-11-30T16:00:00+05:30",
-        "tithi_window": [
-          "2027-11-30T13:30:00+05:30",
-          "2027-11-30T16:00:00+05:30"
-        ],
-        "ritual": "Shraddha / Tarpanam"
-      },
-      "warnings": [
-        "Death time is unknown. The tithi is computed at aparahna, the ritual reference, not at sunrise. Set death_time in the sidecar to make this exact.",
-        "Birth time is unknown. Janma nakshatra is computed at sunrise; set birth_time in the sidecar for an exact result."
-      ],
-      "confidence": "high"
-    },
-    {
-      "uid": "kula-panchang-c018-shraddha-2027@kula.local",
-      "date": "2027-12-01",
-      "kind": "shraddha",
-      "summary": "Shraddha / Tarpanam: C.K.Lakshmanan",
-      "description": "Shraddha / Tarpanam: C.K.Lakshmanan\n\nPerson: C.K.Lakshmanan (C018)\nRecorded date: 1980-12-11\nTithi: Sukla Chaturthi (Chathurthi)\nMasa: Vrishchika (Karthigai) [solar]\nNakshatra: Shravana (Thiruvonam), pada 1\nSunrise: 06:15  Sunset: 17:40  (Asia/Kolkata)\nAparahna: 13:30-16:00  Location: Chennai\nDeath: 1980-12-11\nDeath tithi: Sukla Chaturthi\nDeath masa: Vrishchika (Karthigai)\nLunar masa at death: Margashirsha (Margazhi)\nAge at death: 51\n\nConfidence: high\nSource: derived from death date at aparahna",
-      "location": {
-        "name": "Chennai",
-        "latitude": 13.0827,
-        "longitude": 80.2707,
-        "elevation_m": 10.0,
-        "timezone": "Asia/Kolkata"
-      },
-      "all_day": true,
-      "start": "2027-12-01T13:30:00+05:30",
-      "end": "2027-12-01T16:00:00+05:30",
-      "person_id": "C018",
-      "person_name": "C.K.Lakshmanan",
-      "gotra": null,
-      "tithi": {
-        "index": 4,
-        "name": "Chaturthi",
-        "label": "Sukla Chaturthi",
-        "tamil_name": "Chathurthi",
-        "paksha": "Sukla",
-        "fraction": 0.67572,
-        "difference_deg": 44.10867
-      },
-      "masa": {
-        "name": "Vrishchika",
-        "tamil_name": "Karthigai",
-        "malayalam_name": "Vrischikam",
-        "index": 7,
-        "system": "solar",
-        "adhika": false,
-        "label": "Vrishchika (Karthigai)",
-        "start": "1980-11-16T00:37:01.686253+05:30",
-        "end": "1980-12-15T15:12:58.601101+05:30"
-      },
-      "nakshatra": {
-        "index": 22,
-        "name": "Shravana",
-        "tamil_name": "Thiruvonam",
-        "pada": 1,
-        "longitude_deg": 280.02038
-      },
-      "festivals": [],
-      "details": {
-        "year": 2027,
-        "death_date": "1980-12-11",
-        "death_reference": "1980-12-11T14:45:00+05:30",
+        "death_date": "1988-12-12",
+        "death_reference": "1988-12-12T14:45:00+05:30",
         "death_source": "derived from death date at aparahna",
         "aparahna_start": "2027-12-01T13:30:00+05:30",
         "aparahna_end": "2027-12-01T16:00:00+05:30",
@@ -9507,6 +9441,72 @@
         "ritual": "Janma Nakshatra"
       },
       "warnings": [],
+      "confidence": "high"
+    },
+    {
+      "uid": "kula-panchang-c018-shraddha-2027@kula.local",
+      "date": "2027-12-03",
+      "kind": "shraddha",
+      "summary": "Shraddha / Tarpanam: C.K.Lakshmanan",
+      "description": "Shraddha / Tarpanam: C.K.Lakshmanan\n\nPerson: C.K.Lakshmanan (C018)\nRecorded date: 1980-12-12\nTithi: Sukla Panchami (Panchami)\nMasa: Vrishchika (Karthigai) [solar]\nNakshatra: Shravana (Thiruvonam), pada 4\nSunrise: 06:16  Sunset: 17:40  (Asia/Kolkata)\nAparahna: 13:30-16:00  Location: Chennai\nDeath: 1980-12-12\nDeath tithi: Sukla Panchami\nDeath masa: Vrishchika (Karthigai)\nLunar masa at death: Margashirsha (Margazhi)\nAge at death: 51\n\nConfidence: high\nSource: derived from death date at aparahna",
+      "location": {
+        "name": "Chennai",
+        "latitude": 13.0827,
+        "longitude": 80.2707,
+        "elevation_m": 10.0,
+        "timezone": "Asia/Kolkata"
+      },
+      "all_day": true,
+      "start": "2027-12-03T13:30:00+05:30",
+      "end": "2027-12-03T16:00:00+05:30",
+      "person_id": "C018",
+      "person_name": "C.K.Lakshmanan",
+      "gotra": null,
+      "tithi": {
+        "index": 5,
+        "name": "Panchami",
+        "label": "Sukla Panchami",
+        "tamil_name": "Panchami",
+        "paksha": "Sukla",
+        "fraction": 0.68594,
+        "difference_deg": 56.23128
+      },
+      "masa": {
+        "name": "Vrishchika",
+        "tamil_name": "Karthigai",
+        "malayalam_name": "Vrischikam",
+        "index": 7,
+        "system": "solar",
+        "adhika": false,
+        "label": "Vrishchika (Karthigai)",
+        "start": "1980-11-16T00:37:01.686253+05:30",
+        "end": "1980-12-15T15:12:58.601101+05:30"
+      },
+      "nakshatra": {
+        "index": 22,
+        "name": "Shravana",
+        "tamil_name": "Thiruvonam",
+        "pada": 4,
+        "longitude_deg": 293.1599
+      },
+      "festivals": [],
+      "details": {
+        "year": 2027,
+        "death_date": "1980-12-12",
+        "death_reference": "1980-12-12T14:45:00+05:30",
+        "death_source": "derived from death date at aparahna",
+        "aparahna_start": "2027-12-03T13:30:00+05:30",
+        "aparahna_end": "2027-12-03T16:00:00+05:30",
+        "tithi_window": [
+          "2027-12-03T13:30:00+05:30",
+          "2027-12-03T16:00:00+05:30"
+        ],
+        "ritual": "Shraddha / Tarpanam"
+      },
+      "warnings": [
+        "Death time is unknown. The tithi is computed at aparahna, the ritual reference, not at sunrise. Set death_time in the sidecar to make this exact.",
+        "Birth time is unknown. Janma nakshatra is computed at sunrise; set birth_time in the sidecar for an exact result."
+      ],
       "confidence": "high"
     },
     {
