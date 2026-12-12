@@ -8,7 +8,7 @@
   <meta name="google-site-verification" content="q_b6EvsWu9LBUngjFVbYS6XsWPTHM2pj7Fffp090B6A" />
   <link rel="icon" href="assets/brand/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/styles.css?v=20">
+  <link rel="stylesheet" href="assets/styles.css?v=21">
 </head>
 <body>
   <div id="app" class="app" data-view="loading">
@@ -52,50 +52,60 @@
         <div class="open-wrap">
           <img class="open-emblem" src="assets/brand/kula-emblem.png" width="96" height="96" alt="">
           <h1>Open a family tree</h1>
-          <p class="open-lead">Nothing is loaded until you choose. Trees you open from a file stay in this browser tab.</p>
+          <p class="open-lead">Choose a sample, unlock your family vault, or open your own file.</p>
 
-          <form class="open-card" id="bank-form" autocomplete="off" hidden>
-            <h2>Family bank</h2>
-            <p class="open-hint">Protected family trees. Pick one and enter the access code you were given.</p>
+          <form class="open-card" id="sample-form" hidden>
+            <h2>Sample tree</h2>
             <div class="open-row">
-              <select id="bank-select" aria-label="Family tree"></select>
-            </div>
-            <div class="open-row">
-              <input id="bank-code" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Access code" aria-label="Access code" required>
-              <button class="btn primary" type="submit">Unlock</button>
-            </div>
-            <p class="open-error" id="bank-error" role="alert" hidden></p>
-          </form>
-
-          <form class="open-card" id="open-url-form" autocomplete="off">
-            <h2>From a link</h2>
-            <p class="open-hint">Paste the address of a shared tree (a <code>tree.json</code> or <code>.ged</code> link you were given).</p>
-            <div class="open-row">
-              <input id="open-url" type="url" inputmode="url" placeholder="https://…/tree.json" aria-label="Tree link" required>
+              <select id="sample-select" aria-label="Sample tree"></select>
               <button class="btn primary" type="submit">Open</button>
             </div>
-            <div class="open-row">
-              <input id="open-key" type="password" autocomplete="off" placeholder="Access key (only if you were given one)" aria-label="Access key">
-            </div>
-            <p class="open-error" id="open-error" role="alert" hidden></p>
           </form>
 
-          <div class="open-card">
-            <h2>From a file on this device</h2>
-            <p class="open-hint">Open a KULA file (<code>.kula</code>) you saved earlier, or import a GEDCOM (<code>.ged</code>) from another genealogy tool. Your data stays in this browser.</p>
-            <label class="btn primary file-btn">Choose file
-              <input id="open-file" type="file" accept=".kula,.json,.ged,.gedcom,text/plain,application/json" hidden>
+          <div class="open-card" id="vault-card">
+            <h2>Family vault</h2>
+            <form id="vault-form" autocomplete="off">
+              <div class="open-row" id="vault-select-row">
+                <select id="vault-select" aria-label="Family vault"></select>
+              </div>
+              <div class="open-row">
+                <input id="vault-password" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Vault password" aria-label="Vault password" required>
+                <button class="btn primary" type="submit">Unlock</button>
+              </div>
+            </form>
+            <form id="vault-trees-form" hidden>
+              <p class="open-hint" id="vault-status"></p>
+              <div class="open-row" id="vault-tree-row">
+                <select id="vault-tree" aria-label="Tree in this vault"></select>
+                <button class="btn primary" type="submit">Open</button>
+              </div>
+              <div class="open-row">
+                <label class="btn file-btn" id="vault-upload-btn">Add or replace a tree (.kula)
+                  <input id="vault-upload" type="file" accept=".kula" hidden>
+                </label>
+                <button class="btn" type="button" id="vault-lock">Lock</button>
+              </div>
+            </form>
+            <label class="open-link file-btn">Add a vault file (.kulavault)
+              <input id="vault-profile-file" type="file" accept=".kulavault,.json,application/json" hidden>
             </label>
+            <p class="open-error" id="vault-error" role="alert" hidden></p>
           </div>
 
-          <div class="open-card" id="open-recent-card" hidden>
-            <h2>Recent links</h2>
-            <ul class="open-list" id="open-recent"></ul>
-          </div>
-
-          <div class="open-card" id="open-known-card" hidden>
-            <h2>Sample trees</h2>
-            <ul class="open-list" id="open-known"></ul>
+          <div class="open-card">
+            <h2>From a link or file</h2>
+            <form class="open-row" id="open-url-form" autocomplete="off">
+              <input id="open-url" type="url" inputmode="url" list="open-recent" placeholder="https://…/family.kula" aria-label="Link to a KULA file" required>
+              <button class="btn primary" type="submit">Open</button>
+            </form>
+            <datalist id="open-recent"></datalist>
+            <label class="btn file-btn">Choose a file on this device
+              <input id="open-file" type="file" accept=".kula,.json,application/json" hidden>
+            </label>
+            <label class="open-link file-btn">Import from GEDCOM
+              <input id="import-gedcom" type="file" accept=".ged,.gedcom,text/plain" hidden>
+            </label>
+            <p class="open-error" id="open-error" role="alert" hidden></p>
           </div>
         </div>
       </section>
@@ -121,6 +131,7 @@
           </div>
           <div class="toolbar-group file-group">
             <button class="btn" type="button" id="save-kula" title="Save this tree as a KULA file (keeps everything)">Save</button>
+            <button class="btn" type="button" id="save-vault" title="Save this tree into the unlocked family vault" hidden>Save to vault</button>
             <button class="btn" type="button" id="save-gedcom" title="Export names, dates and relationships as GEDCOM for other genealogy tools">Export GEDCOM</button>
             <button class="btn" type="button" id="open-other" title="Choose a different tree">Open…</button>
           </div>
@@ -223,6 +234,6 @@
   <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
 
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=21"></script>
+  <script type="module" src="assets/app.js?v=22"></script>
 </body>
 </html>

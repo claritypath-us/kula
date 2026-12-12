@@ -5,7 +5,8 @@ import { relationship, sentenceFor, familyLine, descendantBranch } from "./relat
 import { pravaraFor } from "./vedic.js?v=8";
 import { renderJatagam } from "./chart.js?v=11";
 import { parseGedcom, toGedcom } from "./gedcom.js?v=2";
-import { makeBundle, readBundle, decryptVault, VAULT_SCHEMA } from "./bundle.js?v=1";
+import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=2";
+import { parseProfile, treeFileName, listVault, readVaultTree, writeVaultTree } from "./vault.js?v=1";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
 
 const DEFAULTS = {
@@ -34,8 +35,8 @@ const DEFAULTS = {
 
 const ME_KEY = "family-tree:me";
 const AUTH_KEY = "family-tree:google";
-const CRED_KEY = "kula:credential";
 const RECENT_KEY = "kula:recent-links";
+const VAULTS_KEY = "kula:vaults";
 /**
  * localStorage that never throws: private windows and blocked site data make
  * every access raise, which must not stop the app from starting.
@@ -52,21 +53,6 @@ const store = {
   /** @param {string} key @returns {void} */
   remove(key) {
     try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
-  },
-};
-/** sessionStorage that never throws; holds the Google credential for this tab only. */
-const sessionStore = {
-  /** @param {string} key @returns {string|null} Stored value or null. */
-  get(key) {
-    try { return sessionStorage.getItem(key); } catch { return null; }
-  },
-  /** @param {string} key @param {string} value @returns {void} */
-  set(key, value) {
-    try { sessionStorage.setItem(key, value); } catch { /* storage unavailable */ }
-  },
-  /** @param {string} key @returns {void} */
-  remove(key) {
-    try { sessionStorage.removeItem(key); } catch { /* storage unavailable */ }
   },
 };
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -95,11 +81,9 @@ let PANCHANG = null;
 const state = {
   focus: null, view: "tree", orientation: "vertical", selected: null, layout: null,
   k: 1, x: 0, y: 0, rotate: 0, meId: null, auth: null, authError: null, authMe: false,
-  // Google ID token for tree links that only invited accounts may read (tab-only).
-  credential: "",
-  // A link that answered 401/403; retried after the visitor signs in.
-  pendingTree: null,
   tree: null, trees: [],
+  // The unlocked family vault: {profile, password, role, label, trees}. Memory only.
+  vault: null,
   // List view: collapsed person ids and the generation last jumped to.
   collapsed: new Set(), listGen: null,
   // Wheel view: paternal / maternal / null Vedic lineage trace.
@@ -133,7 +117,6 @@ async function boot() {
   CFG = merge(DEFAULTS, userCfg || {});
 
   initTrees();
-  state.credential = sessionStore.get(CRED_KEY) || "";
   window.removeEventListener("hashchange", route);
   window.addEventListener("hashchange", route);
   applyTheme();
@@ -201,46 +184,39 @@ function requestedTree() {
   if (known) return known;
   const link = parseTreeLink(want);
   if (!link) return null;
-  return registerRemoteTree(link, hashParams.k || search.get("k") || "");
+  return registerRemoteTree(link);
 }
 
 /**
- * Normalise a tree link. A link to a folder means `<folder>/tree.json`.
+ * Normalise a tree link: a `.kula` file, a `tree.json`, or a folder holding one.
  *
  * @param {string} raw Text typed or passed by the visitor.
- * @returns {{kind: string, href: string, base: string}|null} Parsed link, or null when unusable.
+ * @returns {{href: string, base: string}|null} Parsed link, or null when unusable.
  */
 function parseTreeLink(raw) {
   let u;
   try { u = new URL(String(raw || "").trim(), location.href); } catch { return null; }
   if (u.protocol !== "https:" && !(u.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) return null;
   u.hash = "";
-  u.search = "";
-  const isGed = /\.(ged|gedcom)$/i.test(u.pathname);
-  if (!isGed && !/\.json$/i.test(u.pathname)) u.pathname = `${u.pathname.replace(/\/+$/, "")}/tree.json`;
-  return {
-    kind: isGed ? "ged" : "json",
-    href: u.href,
-    base: u.href.slice(0, u.href.lastIndexOf("/")),
-  };
+  if (!/\.(json|kula)$/i.test(u.pathname)) u.pathname = `${u.pathname.replace(/\/+$/, "")}/tree.json`;
+  const path = u.href.split("?")[0];
+  return { href: u.href, base: path.slice(0, path.lastIndexOf("/")) };
 }
 
 /**
  * Register (or reuse) a tree that lives at a link.
  *
- * @param {{kind: string, href: string, base: string}} link Parsed link.
- * @param {string} key Optional access key, kept in memory only.
+ * @param {{href: string, base: string}} link Parsed link.
  * @returns {Object} The tree entry.
  */
-function registerRemoteTree(link, key) {
+function registerRemoteTree(link) {
   const id = `link:${link.href}`;
   let tree = treeById(id);
   if (!tree) {
     const host = new URL(link.href).hostname;
-    tree = { id, kind: link.kind, href: link.href, base: link.base, label: host, title: host, subtitle: "Opened from a link", default: false, listed: false, remote: true, auth: null };
+    tree = { id, kind: "json", href: link.href, base: link.base, label: host, title: host, subtitle: "Opened from a link", default: false, listed: false, remote: true, auth: null };
     state.trees.push(tree);
   }
-  tree.key = key || tree.key || "";
   return tree;
 }
 
@@ -337,28 +313,6 @@ function renderTreeSignIn() {
   });
 }
 
-/** Thrown when a tree link answers 401/403. */
-class TreeAccessError extends Error {}
-
-/**
- * Fetch one file of a tree, sending the access key and, when the first try is
- * refused, the visitor's Google credential. Headers are only added when there
- * is something to send, so public links never trigger a CORS preflight.
- *
- * @param {Object} tree Tree entry.
- * @param {string} url File URL.
- * @returns {Promise<Response>} The response.
- */
-async function treeFetch(tree, url) {
-  const headers = {};
-  if (tree.key) headers["X-Kula-Key"] = tree.key;
-  let res = await fetch(url, { cache: "no-cache", headers });
-  if ((res.status === 401 || res.status === 403) && state.credential) {
-    res = await fetch(url, { cache: "no-cache", headers: { ...headers, Authorization: `Bearer ${state.credential}` } });
-  }
-  return res;
-}
-
 /**
  * Open a tree: reset the view state, load it, and show it. On failure the
  * picker is shown again with the reason, so a bad link never strands the visitor.
@@ -373,14 +327,12 @@ async function openTree(tree, opts = {}) {
   state.layout = null;
   state.collapsed.clear();
   state.listGen = null;
-  state.pendingTree = null;
   $("#loading").hidden = false;
   document.querySelector(".app").dataset.view = "loading";
   for (const id of ["open", "tree", "people", "stories", "story", "panchang"]) $(`#view-${id}`).hidden = true;
   try {
     await loadTree(tree.id);
   } catch (err) {
-    state.pendingTree = err instanceof TreeAccessError ? tree : null;
     initAuth();
     showPicker(err?.message || "Could not open that tree.", { keepUrl: opts.fromLink });
     return;
@@ -410,13 +362,13 @@ async function loadTree(id) {
   IDX = buildIndex(DATA);
 
   PANCHANG = createPanchang({
-    fetchJson: tree.kind === "local"
+    fetchJson: bundle.panchangBase === ""
       // A bundle carries its panchang files; there is nothing to fetch.
       ? (url) => {
         const file = PARTS.panchangFiles[url.split("/").pop()];
         return file ? Promise.resolve(file) : Promise.reject(new Error(`${url}: not in this file`));
       }
-      : (url) => treeFetch(tree, url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${url}: ${r.status}`)))),
+      : (url) => fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${url}: ${r.status}`)))),
     basePath: bundle.panchangBase,
     personFor: (pid) => IDX.people[pid],
     displayName,
@@ -431,9 +383,9 @@ async function loadTree(id) {
 /**
  * Read a tree's files from wherever it lives.
  *
- * @param {Object} tree Tree entry (`kind` is "json", "ged" or "local").
- * @returns {Promise<{data: Object, vedic: Object|null, panchangIndex: Object|null, panchangBase: string}>} Parsed data.
- * @throws {TreeAccessError} When the host refuses the request (401/403).
+ * @param {Object} tree Tree entry (`kind` is "json" or "local").
+ * @returns {Promise<{data: Object, vedic: Object|null, panchangIndex: Object|null, panchangBase: string}>}
+ *   Parsed data; `panchangBase` is "" when the panchang files travel with the tree.
  * @throws {Error} When the file is missing or is not a family tree.
  */
 async function fetchTreeBundle(tree) {
@@ -448,28 +400,20 @@ async function fetchTreeBundle(tree) {
   }
   const base = tree.base || tree.folder;
   const url = tree.href || `${base}/tree.json`;
-  const getJson = (u) => treeFetch(tree, u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const getJson = (u) => fetch(u, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   let res;
   try {
-    res = await treeFetch(tree, url);
+    res = await fetch(url, { cache: "no-cache" });
   } catch {
     throw new Error("Could not reach that link. Check the address, or ask the owner to allow this site (CORS).");
   }
-  if (res.status === 401 || res.status === 403) {
-    throw new TreeAccessError("This tree is private. Enter the access key you were given, or sign in with an invited Google account.");
-  }
   if (!res.ok) throw new Error(`Could not load the tree (${res.status}). Check the link.`);
-  if (tree.kind === "ged") {
-    const text = await res.text();
-    const name = decodeURIComponent(url.split("/").pop() || "").replace(/\.(ged|gedcom)$/i, "");
-    return { data: parseGedcom(text, { title: name, source: `GEDCOM: ${name}` }), vedic: null, panchangIndex: null, panchangBase: "" };
-  }
-  let data;
-  try { data = await res.json(); } catch { throw new Error("That link did not return a KULA tree (tree.json)."); }
-  if (!Array.isArray(data?.people) || !Array.isArray(data?.families)) throw new Error("That link did not return a KULA tree (tree.json).");
-  data.notes = Array.isArray(data.notes) ? data.notes : [];
+  let parsed;
+  try { parsed = await res.json(); } catch { throw new Error("That link did not return a KULA tree."); }
+  const parts = readBundle(parsed);
+  if (parsed.schema === BUNDLE_SCHEMA) return { ...parts, panchangBase: "" };
   const [vedic, panchangIndex] = await Promise.all([getJson(`${base}/vedic.json`), getJson(`${base}/panchang/index.json`)]);
-  return { data, vedic, panchangIndex, panchangBase: `${base}/panchang` };
+  return { data: parts.data, vedic, panchangIndex, panchangBase: `${base}/panchang` };
 }
 
 function finishBoot() {
@@ -492,6 +436,7 @@ function finishBoot() {
   state.orientation = CFG.layout.orientation === "horizontal" ? "horizontal" : "vertical";
 
   renderTreeSelector();
+  $("#save-vault").hidden = state.vault?.role !== "edit";
   applyTheme();
   applyText();
   bindEvents();
@@ -642,10 +587,10 @@ function applyText() {
   refreshMeChip();
 }
 
-// ---------- Tree picker, local files, GEDCOM export ----------
+// ---------- Tree picker, family vaults, local files, GEDCOM ----------
 
 /**
- * Recent links opened in this browser. Links only: access keys and tree
+ * Recent links opened in this browser. Links only: passwords and tree
  * contents are never written to storage.
  *
  * @returns {{href: string, label: string}[]} Most recent first.
@@ -670,6 +615,58 @@ function rememberRecent(tree) {
 }
 
 /**
+ * Vaults this visitor can unlock: those in `config.yml`, then those added from
+ * a `.kulavault` file (remembered in this browser; they hold no secrets).
+ *
+ * @returns {import("./vault.js").VaultProfile[]} Usable profiles, one per address and id.
+ */
+function vaultProfiles() {
+  let added = [];
+  try { added = JSON.parse(store.get(VAULTS_KEY) || "[]"); } catch { /* ignore bad storage */ }
+  const out = new Map();
+  for (const raw of [...(CFG.vaults || []), ...(Array.isArray(added) ? added : [])]) {
+    try {
+      const p = parseProfile(raw);
+      const key = `${p.url}|${p.id}`;
+      if (!out.has(key)) out.set(key, p);
+    } catch { /* skip a broken entry */ }
+  }
+  return [...out.values()];
+}
+
+/** @param {string} id Error element id. @param {string} [message] Text, or "" to hide. @returns {void} */
+function showError(id, message = "") {
+  const err = $(id);
+  err.textContent = message;
+  err.hidden = !message;
+}
+
+/**
+ * Draw the family vault card for its locked or unlocked state.
+ *
+ * @returns {void}
+ */
+function renderVaultCard() {
+  const profiles = vaultProfiles();
+  const open = state.vault;
+  $("#vault-form").hidden = Boolean(open) || !profiles.length;
+  $("#vault-trees-form").hidden = !open;
+  const want = new URLSearchParams(location.search).get("vault") || parseHash().params.vault || "";
+  $("#vault-select-row").hidden = profiles.length < 2;
+  $("#vault-select").innerHTML = profiles
+    .map((p, i) => `<option value="${i}" ${p.id === want ? "selected" : ""}>${esc(p.label)}</option>`)
+    .join("");
+  if (!open) return;
+  const n = open.trees.length;
+  $("#vault-status").textContent = `${open.label}: unlocked, ${n} tree${n === 1 ? "" : "s"}.`;
+  $("#vault-tree-row").hidden = !n;
+  $("#vault-tree").innerHTML = open.trees
+    .map((t) => `<option value="${esc(t.file)}">${esc(t.title)}</option>`)
+    .join("");
+  $("#vault-upload-btn").hidden = open.role !== "edit";
+}
+
+/**
  * Show the "open a family tree" screen. Nothing is loaded behind it.
  *
  * @param {string} [message] Why the previous attempt failed, if it did.
@@ -688,105 +685,145 @@ function showPicker(message = "", opts = {}) {
   renderTreeSelector();
   if (!opts.keepUrl && parseHash().route !== "open") history.replaceState(null, "", "#/open");
 
-  const err = $("#open-error");
-  err.textContent = message;
-  err.hidden = !message;
-
-  const recents = readRecents();
-  $("#open-recent-card").hidden = !recents.length;
-  $("#open-recent").innerHTML = recents
-    .map((r) => `<li><button type="button" class="open-item" data-open-link="${esc(r.href)}"><strong>${esc(r.label)}</strong><span>${esc(r.href)}</span></button></li>`)
+  showError("#open-error", message);
+  showError("#vault-error");
+  $("#vault-password").value = "";
+  $("#open-recent").innerHTML = readRecents()
+    .map((r) => `<option value="${esc(r.href)}">${esc(r.label)}</option>`)
     .join("");
-  const bank = CFG.bank || [];
-  $("#bank-form").hidden = !bank.length;
-  const want = new URLSearchParams(location.search).get("bank") || parseHash().params.bank || "";
-  $("#bank-select").innerHTML = bank
-    .map((b) => `<option value="${esc(b.id)}" ${b.id === want ? "selected" : ""}>${esc(b.label)}${b.subtitle ? ` — ${esc(b.subtitle)}` : ""}</option>`)
+  const samples = state.trees.filter((t) => t.listed);
+  $("#sample-form").hidden = !samples.length;
+  $("#sample-select").innerHTML = samples
+    .map((t) => `<option value="${esc(t.id)}">${esc(t.label)}${t.subtitle ? ` — ${esc(t.subtitle)}` : ""}</option>`)
     .join("");
-  $("#bank-error").hidden = true;
-  $("#bank-code").value = "";
-  const known = state.trees.filter((t) => t.listed);
-  $("#open-known-card").hidden = !known.length;
-  $("#open-known").innerHTML = known
-    .map((t) => `<li><button type="button" class="open-item" data-open-tree="${esc(t.id)}"><strong>${esc(t.label)}</strong><span>${esc(t.subtitle || "")}</span></button></li>`)
-    .join("");
+  renderVaultCard();
 }
 
 /**
- * Wire the picker's form, file chooser and lists, and the toolbar buttons.
+ * Run a vault action with the button disabled and errors shown on the card.
+ *
+ * @param {HTMLButtonElement|null} btn Button to disable.
+ * @param {() => Promise<void>} action Work to do.
+ * @returns {Promise<void>}
+ */
+async function vaultAction(btn, action) {
+  showError("#vault-error");
+  if (btn) btn.disabled = true;
+  try {
+    await action();
+  } catch (err) {
+    showError("#vault-error", err?.message || "That did not work.");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/**
+ * Read a file the visitor chose and reset the input so it can be chosen again.
+ *
+ * @param {string} selector File input.
+ * @param {(file: File) => Promise<void>} handle Consumer.
+ * @returns {void}
+ */
+function onFile(selector, handle) {
+  $(selector).addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) await handle(file);
+  });
+}
+
+/**
+ * Wire the picker's forms and file choosers, and the toolbar file buttons.
  *
  * @returns {void}
  */
 function bindPicker() {
+  $("#sample-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const tree = treeById($("#sample-select").value);
+    if (tree) openTree(tree);
+  });
   $("#open-url-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const link = parseTreeLink($("#open-url").value);
     if (!link) {
-      const err = $("#open-error");
-      err.textContent = "Enter a full https:// link to a tree.json or .ged file.";
-      err.hidden = false;
+      showError("#open-error", "Enter a full https:// link to a .kula file.");
       return;
     }
-    openTree(registerRemoteTree(link, $("#open-key").value.trim()));
+    openTree(registerRemoteTree(link));
   });
-  $("#open-file").addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) await openLocalFile(file);
-  });
-  $("#view-open").addEventListener("click", (e) => {
-    const link = e.target.closest("[data-open-link]");
-    const known = e.target.closest("[data-open-tree]");
-    if (link) {
-      const parsed = parseTreeLink(link.dataset.openLink);
-      if (parsed) openTree(registerRemoteTree(parsed, $("#open-key").value.trim()));
-    } else if (known) {
-      const tree = treeById(known.dataset.openTree);
-      if (tree) openTree(tree);
-    }
-  });
-  $("#bank-form").addEventListener("submit", async (e) => {
+  onFile("#open-file", openLocalFile);
+  onFile("#import-gedcom", importGedcom);
+
+  $("#vault-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const err = $("#bank-error");
-    err.hidden = true;
-    const btn = $("button[type=submit]", e.currentTarget);
-    btn.disabled = true;
-    btn.textContent = "Unlocking…";
-    try {
-      await openBank($("#bank-select").value, $("#bank-code").value);
-    } catch (ex) {
-      err.textContent = ex?.message || "Could not open that tree.";
-      err.hidden = false;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Unlock";
-    }
+    vaultAction($("button[type=submit]", e.currentTarget), async () => {
+      const profile = vaultProfiles()[Number($("#vault-select").value) || 0];
+      const password = $("#vault-password").value;
+      const listing = await listVault(profile, password);
+      state.vault = { profile, password, ...listing };
+      $("#vault-password").value = "";
+      renderVaultCard();
+    });
   });
+  $("#vault-trees-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    vaultAction($("button[type=submit]", e.currentTarget), openVaultTree);
+  });
+  $("#vault-lock").addEventListener("click", () => {
+    state.vault = null;
+    renderVaultCard();
+  });
+  onFile("#vault-upload", (file) => vaultAction(null, async () => {
+    let parts;
+    try {
+      parts = readBundle(JSON.parse(await file.text()));
+    } catch {
+      throw new Error("That is not a KULA file.");
+    }
+    const saved = await saveToVault(treeFileName(file.name.replace(/\.(kula|json)$/i, "")), parts);
+    if (saved) renderVaultCard();
+  }));
+  onFile("#vault-profile-file", (file) => vaultAction(null, async () => {
+    let profile;
+    try {
+      profile = parseProfile(JSON.parse(await file.text()));
+    } catch {
+      throw new Error("That is not a KULA vault file.");
+    }
+    store.set(VAULTS_KEY, JSON.stringify([profile, ...vaultProfiles().filter((p) => p.id !== profile.id || p.url !== profile.url)]));
+    state.vault = null;
+    renderVaultCard();
+    $("#vault-select").value = String(Math.max(0, vaultProfiles().findIndex((p) => p.id === profile.id && p.url === profile.url)));
+  }));
+
   $("#save-kula").addEventListener("click", saveKula);
+  $("#save-vault").addEventListener("click", saveOpenTreeToVault);
   $("#save-gedcom").addEventListener("click", saveGedcom);
   $("#open-other").addEventListener("click", () => { location.hash = "#/open"; });
 }
 
 /**
- * Register an in-memory tree (a file or an unlocked bank entry) and open it.
+ * Register an in-memory tree (from a file or a vault) and open it.
  *
  * @param {Object} parts `data`, plus optional `vedic`, `panchangIndex`, `panchangFiles`.
  * @param {string} id Id prefix.
  * @param {string} subtitle Subtitle fallback.
+ * @param {string} [vaultFile] File name in the vault, when it came from one.
  * @returns {Promise<void>}
  */
-async function openInMemory(parts, id, subtitle) {
+async function openInMemory(parts, id, subtitle, vaultFile = "") {
   const tree = {
     id: `${id}:${Date.now()}`, kind: "local", label: parts.data.title, title: parts.data.title,
-    subtitle, listed: false, auth: null, ...parts,
+    subtitle, listed: false, auth: null, vaultFile, ...parts,
   };
   state.trees.push(tree);
   await openTree(tree);
 }
 
 /**
- * Open a file chosen on this device: a KULA file (`.kula`/`.json`) or a GEDCOM.
- * Nothing is uploaded; the file is read in the browser.
+ * Open a KULA file from this device. Nothing is uploaded.
  *
  * @param {File} file The chosen file.
  * @returns {Promise<void>}
@@ -794,43 +831,77 @@ async function openInMemory(parts, id, subtitle) {
 async function openLocalFile(file) {
   let parts;
   try {
-    const text = await file.text();
-    const name = file.name.replace(/\.(ged|gedcom|kula|json)$/i, "");
-    if (/^\s*\{/.test(text)) {
-      const obj = JSON.parse(text);
-      if (obj?.schema === VAULT_SCHEMA) throw new Error("That is a protected vault. Open it from the Family bank with its access code.");
-      parts = readBundle(obj);
-    } else {
-      parts = { data: parseGedcom(text, { title: name, source: `GEDCOM: ${file.name}` }), vedic: null, panchangIndex: null, panchangFiles: {} };
-    }
-  } catch (err) {
-    showPicker(err instanceof SyntaxError ? "That file could not be read." : (err?.message || "That file could not be read."));
+    parts = readBundle(JSON.parse(await file.text()));
+  } catch {
+    showPicker("That is not a KULA file. To bring in a GEDCOM, use “Import from GEDCOM”.");
     return;
   }
   await openInMemory(parts, "local", "Opened from a file");
 }
 
 /**
- * Unlock a bank tree with its access code and open it.
+ * Convert a GEDCOM into a KULA tree and open it, ready to be saved.
  *
- * @param {string} id Bank entry id from `config.yml`.
- * @param {string} code Access code typed by the visitor (never stored).
+ * @param {File} file The chosen GEDCOM.
  * @returns {Promise<void>}
- * @throws {Error} With a message fit to show the visitor.
  */
-async function openBank(id, code) {
-  const entry = (CFG.bank || []).find((b) => b.id === id);
-  if (!entry) throw new Error("Choose a tree from the list.");
-  let vault;
+async function importGedcom(file) {
+  let data;
   try {
-    const res = await fetch(entry.file, { cache: "no-cache" });
-    if (!res.ok) throw new Error(String(res.status));
-    vault = await res.json();
-  } catch {
-    throw new Error("That tree is not available right now. Try again later.");
+    const name = file.name.replace(/\.(ged|gedcom)$/i, "");
+    data = parseGedcom(await file.text(), { title: name, source: `GEDCOM: ${file.name}` });
+  } catch (err) {
+    showPicker(err?.message || "That GEDCOM could not be read.");
+    return;
   }
-  const bundle = await decryptVault(vault, code);
-  await openInMemory(readBundle(bundle), `bank-${id}`, entry.subtitle || "");
+  await openInMemory({ data, vedic: null, panchangIndex: null, panchangFiles: {} }, "gedcom", "Imported from GEDCOM. Use Save to keep it.");
+}
+
+/**
+ * Open the tree chosen in the unlocked vault.
+ *
+ * @returns {Promise<void>}
+ */
+async function openVaultTree() {
+  const { profile, password, label } = state.vault;
+  const file = $("#vault-tree").value;
+  const bundle = await readVaultTree(profile, password, file);
+  await openInMemory(readBundle(bundle), "vault", label, file);
+}
+
+/**
+ * Add or replace a tree in the unlocked vault, asking before replacing.
+ *
+ * @param {string} file Tree file name.
+ * @param {Object} parts `data`, plus optional `vedic`, `panchangIndex`, `panchangFiles`.
+ * @returns {Promise<boolean>} False when the visitor cancelled.
+ */
+async function saveToVault(file, parts) {
+  const { profile, password } = state.vault;
+  if (state.vault.trees.some((t) => t.file === file) && !window.confirm(`Replace “${file}” in the vault? The old copy is kept in its history.`)) return false;
+  const bundle = makeBundle({ tree: parts.data, vedic: parts.vedic, panchangIndex: parts.panchangIndex, panchangFiles: parts.panchangFiles });
+  await writeVaultTree(profile, password, file, bundle);
+  Object.assign(state.vault, await listVault(profile, password));
+  return true;
+}
+
+/**
+ * Toolbar "Save to vault": store the tree on screen.
+ *
+ * @returns {Promise<void>}
+ */
+async function saveOpenTreeToVault() {
+  if (!DATA || state.vault?.role !== "edit") return;
+  const file = treeById(state.tree)?.vaultFile || treeFileName(DATA.title);
+  const btn = $("#save-vault");
+  btn.disabled = true;
+  try {
+    if (await saveToVault(file, { data: DATA, ...PARTS })) window.alert(`Saved to ${state.vault.label} as ${file}.`);
+  } catch (err) {
+    window.alert(err?.message || "Could not save to the vault.");
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 /**
@@ -2386,8 +2457,6 @@ function handleGoogleCredential(response) {
     return;
   }
 
-  state.credential = response.credential;
-  sessionStore.set(CRED_KEY, response.credential);
   const linked = mappedPersonId(google, email);
   state.auth = {
     email,
@@ -2401,14 +2470,6 @@ function handleGoogleCredential(response) {
   if (linked && google.auto_me !== false) {
     setMe(linked);
     state.authMe = true;
-  }
-
-  // A link that refused us earlier may accept this credential: try it again.
-  if (state.pendingTree) {
-    const pending = state.pendingTree;
-    state.pendingTree = null;
-    openTree(pending);
-    return;
   }
 
   // If the current tree was blocked for this visitor, a successful sign-in may
@@ -2436,8 +2497,6 @@ function signOutGoogle() {
   if (id?.disableAutoSelect) id.disableAutoSelect();
   const authPid = state.auth?.pid;
   store.remove(AUTH_KEY);
-  sessionStore.remove(CRED_KEY);
-  state.credential = "";
   state.auth = null;
   state.authError = null;
   if (state.authMe && authPid && state.meId === authPid) setMe(null);

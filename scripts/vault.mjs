@@ -1,0 +1,324 @@
+#!/usr/bin/env node
+// Set up and manage KULA family vaults on Cloudflare R2. Run without arguments
+// for the list of commands.
+//
+// Your owner profile is kept at ~/.kula/<profile>.json (override the folder with
+// KULA_HOME). It records which Cloudflare account, bucket and Worker to use.
+// It holds no passwords or API keys: account access comes from `wrangler login`
+// (or CLOUDFLARE_API_TOKEN in the environment).
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import readline from "node:readline/promises";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repo = path.resolve(here, "..");
+const workerDir = path.join(repo, "worker");
+const home = process.env.KULA_HOME || path.join(os.homedir(), ".kula");
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
+
+const load = async (file) => import(`data:text/javascript;base64,${Buffer.from(fs.readFileSync(path.join(repo, file), "utf8")).toString("base64")}`);
+const bundleLib = await load("docs/assets/bundle.js");
+const vaultLib = await load("docs/assets/vault.js");
+const worker = await load("worker/src/index.js");
+
+const USAGE = `KULA family vaults
+
+  node scripts/vault.mjs setup <vault-id> --label "Smith family"
+      First run: create the bucket, deploy the Worker, make the first vault.
+  node scripts/vault.mjs add <vault-id> --label "Smith family"
+      Add another family's vault.
+  node scripts/vault.mjs passwords <vault-id>
+      Replace both passwords of a vault.
+  node scripts/vault.mjs upload <vault-id> <file.kula | tree folder>
+      Put a tree in a vault (a folder such as docs/data/trees/peru is packed first).
+  node scripts/vault.mjs download <vault-id> <name.kula>
+      Save a copy of a tree from the vault into the current folder.
+  node scripts/vault.mjs pack <tree folder> [out.kula]
+      Make one .kula file from a tree folder, without uploading it.
+
+Options
+  --profile NAME   owner profile to use (default: "default")
+  --unlisted       do not list the vault on the website; share the .kulavault file instead
+  --ask            type your own passwords instead of generating them
+  --yes            do not ask before using the signed-in Cloudflare account`;
+
+/** @param {string[]} argv @returns {{_: string[], [key: string]: any}} Parsed arguments. */
+function parseArgs(argv) {
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (["--unlisted", "--ask", "--yes"].includes(a)) out[a.slice(2)] = true;
+    else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
+    else out._.push(a);
+  }
+  return out;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const profileName = args.profile || "default";
+const profilePath = path.join(home, `${profileName}.json`);
+
+/** @returns {Object|null} The saved owner profile. */
+function readProfile() {
+  return fs.existsSync(profilePath) ? JSON.parse(fs.readFileSync(profilePath, "utf8")) : null;
+}
+
+/** @param {Object} profile Owner profile to save. @returns {void} */
+function writeProfile(profile) {
+  fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(profilePath, `${JSON.stringify(profile, null, 2)}\n`, { mode: 0o600 });
+}
+
+/** @returns {Object} The owner profile; exits with advice when there is none. */
+function requireProfile() {
+  const p = readProfile();
+  if (!p) throw new Error(`No profile at ${profilePath}. Run "setup" first.`);
+  return p;
+}
+
+/**
+ * Run wrangler from the worker folder.
+ *
+ * @param {string[]} argv Wrangler arguments.
+ * @param {{capture?: boolean, accountId?: string}} [opts] `capture` returns output instead of showing it.
+ * @returns {{ok: boolean, out: string}} Result.
+ */
+function wrangler(argv, opts = {}) {
+  const direct = spawnSync("wrangler", ["--version"], { stdio: "ignore", shell: process.platform === "win32" }).status === 0;
+  const env = { ...process.env };
+  if (opts.accountId) env.CLOUDFLARE_ACCOUNT_ID = opts.accountId;
+  const res = spawnSync(direct ? "wrangler" : "npx", direct ? argv : ["--yes", "wrangler", ...argv], {
+    cwd: workerDir, env, encoding: "utf8", shell: process.platform === "win32",
+    stdio: opts.capture ? ["inherit", "pipe", "pipe"] : "inherit",
+  });
+  return { ok: res.status === 0, out: `${res.stdout || ""}${res.stderr || ""}` };
+}
+
+/** @param {string} question @returns {Promise<string>} The typed answer. */
+async function ask(question) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await rl.question(question);
+  rl.close();
+  return answer.trim();
+}
+
+/** @returns {string} A readable password such as `K7QM-2XWD-9RTB`. */
+function generatePassword() {
+  const chars = [...crypto.randomBytes(12)].map((b) => ALPHABET[b % ALPHABET.length]).join("");
+  return chars.match(/.{4}/g).join("-");
+}
+
+/** @param {string} kind "viewing" or "editing". @returns {Promise<string>} Password, typed or generated. */
+async function choosePassword(kind) {
+  if (!args.ask) return generatePassword();
+  const text = await ask(`Choose the ${kind} password (10 characters or more): `);
+  if (worker.normalisePassword(text).length < 10) throw new Error("That password is too short.");
+  return text;
+}
+
+/**
+ * Upload one file to the bucket.
+ *
+ * @param {Object} profile Owner profile.
+ * @param {string} key Object key.
+ * @param {string} file Local path.
+ * @returns {void}
+ */
+function putObject(profile, key, file) {
+  const res = wrangler(["r2", "object", "put", `${profile.bucket}/${key}`, "--file", file, "--content-type", "application/json", "--remote"], { accountId: profile.accountId, capture: true });
+  if (!res.ok) throw new Error(`Upload failed:\n${res.out}`);
+}
+
+/**
+ * Write a temporary JSON file, hand it to `use`, then delete it.
+ *
+ * @param {Object} value Contents.
+ * @param {(file: string) => void} use Consumer.
+ * @returns {void}
+ */
+function withTempJson(value, use) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kula-"));
+  try {
+    const file = path.join(dir, "data.json");
+    fs.writeFileSync(file, JSON.stringify(value), { mode: 0o600 });
+    use(file);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Rewrite the `vaults:` block of docs/config.yml from the owner profile. */
+function publishVaultList(profile) {
+  const file = path.join(repo, "docs/config.yml");
+  const listed = Object.entries(profile.vaults).filter(([, v]) => v.listed);
+  const body = listed.length
+    ? `vaults:\n${listed.map(([id, v]) => `  - id: ${id}\n    label: ${JSON.stringify(v.label)}\n    url: ${JSON.stringify(profile.url)}`).join("\n")}`
+    : "vaults: []";
+  const text = fs.readFileSync(file, "utf8");
+  const next = text.replace(/# vaults:begin[\s\S]*?# vaults:end/, () => `# vaults:begin\n${body}\n# vaults:end`);
+  if (next === text) return;
+  fs.writeFileSync(file, next);
+  console.log("Updated docs/config.yml. Commit and push it so the website shows the vault.");
+}
+
+/**
+ * Create or re-key a vault: store its password hashes and write its profile file.
+ *
+ * @param {Object} profile Owner profile (updated and saved).
+ * @param {string} id Vault id.
+ * @param {string} label Vault name.
+ * @param {boolean} listed Whether to list it on the website.
+ * @returns {Promise<void>}
+ */
+async function makeVault(profile, id, label, listed) {
+  const view = await choosePassword("viewing");
+  const edit = await choosePassword("editing");
+  if (worker.normalisePassword(view) === worker.normalisePassword(edit)) throw new Error("The two passwords must differ.");
+  const salt = crypto.randomBytes(16).toString("hex");
+  const access = { label, salt, view: await worker.hashPassword(salt, view), edit: await worker.hashPassword(salt, edit) };
+  withTempJson(access, (file) => putObject(profile, `${id}/_access.json`, file));
+  profile.vaults[id] = { label, listed };
+  writeProfile(profile);
+  const card = path.join(home, `${id}.kulavault`);
+  fs.writeFileSync(card, `${JSON.stringify({ schema: vaultLib.PROFILE_SCHEMA, id, label, url: profile.url }, null, 2)}\n`);
+  publishVaultList(profile);
+  console.log(`
+Vault "${label}" is ready. Passwords are shown once, so save them now:
+
+  Viewing (give to family):   ${view}
+  Editing (keep to editors):  ${edit}
+
+Connection file (no secrets, safe to send): ${card}
+`);
+}
+
+/** @param {string} id @returns {string} The id, or an error when it is not usable. */
+function checkId(id) {
+  if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(id || "")) throw new Error("Give a vault id in lower-case letters, digits and dashes, for example: smith");
+  return id;
+}
+
+/** Sign in, create the bucket, deploy the Worker and make the first vault. */
+async function setup() {
+  const id = checkId(args._[1]);
+  if (!wrangler(["whoami"], { capture: true }).ok) wrangler(["login"]);
+  const who = wrangler(["whoami"], { capture: true });
+  const email = /associated with the email (\S+?)\.?\s/.exec(who.out)?.[1] || "(API token)";
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || /\b[0-9a-f]{32}\b/.exec(who.out)?.[0];
+  if (!accountId) throw new Error(`Could not tell which Cloudflare account is signed in:\n${who.out}`);
+  console.log(`Cloudflare account: ${email} (${accountId})`);
+  if (!args.yes && !/^y/i.test(await ask("Use this account? [y/N] "))) throw new Error('Stopped. Run "wrangler login" with the right account.');
+
+  const old = readProfile();
+  const profile = { accountId, bucket: "kula-vault", worker: "kula-vault", url: old?.url || "", vaults: old?.vaults || {} };
+  const made = wrangler(["r2", "bucket", "create", profile.bucket], { accountId, capture: true });
+  if (!made.ok && !/already exists|10004/i.test(made.out)) {
+    throw new Error(`Could not create the bucket. If R2 is not switched on yet, open the Cloudflare dashboard, choose R2 and add a payment card.\n${made.out}`);
+  }
+  const dep = wrangler(["deploy"], { accountId, capture: true });
+  console.log(dep.out);
+  const url = /https:\/\/[a-z0-9.-]+\.workers\.dev/i.exec(dep.out)?.[0];
+  if (!dep.ok || !url) throw new Error("The Worker did not deploy. See the messages above.");
+  profile.url = url;
+  writeProfile(profile);
+  if (profile.vaults[id]) {
+    publishVaultList(profile);
+    console.log(`Worker updated. Vault "${id}" already exists; use "passwords ${id}" to re-key it.`);
+    return;
+  }
+  await makeVault(profile, id, args.label || id, !args.unlisted);
+}
+
+/** UUID v5 (SHA-1) so packing again gives the same person the same uid. */
+function uuid5(name, namespace = "6ba7b811-9dad-11d1-80b4-00c04fd430c8") {
+  const h = crypto.createHash("sha1").update(Buffer.from(namespace.replace(/-/g, ""), "hex")).update(name).digest();
+  h[6] = (h[6] & 0x0f) | 0x50;
+  h[8] = (h[8] & 0x3f) | 0x80;
+  const x = h.subarray(0, 16).toString("hex");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
+
+/** @param {string} source `.kula` file or tree folder. @returns {{name: string, bundle: Object}} Bundle to upload. */
+function readSource(source) {
+  const full = path.resolve(source || "");
+  if (!source || !fs.existsSync(full)) throw new Error(`Not found: ${source || "(nothing given)"}`);
+  const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
+  if (!fs.statSync(full).isDirectory()) {
+    const bundle = readJson(full);
+    if (bundle.schema !== bundleLib.BUNDLE_SCHEMA) throw new Error("That is not a .kula file.");
+    return { name: vaultLib.treeFileName(path.basename(full).replace(/\.kula$/i, "")), bundle };
+  }
+  const tree = readJson(path.join(full, "tree.json"));
+  const key = path.basename(full);
+  for (const p of tree.people) p.uid ||= uuid5(`${key}:person:${p.id}`);
+  for (const f of tree.families) f.uid ||= uuid5(`${key}:family:${f.id}`);
+  const vedic = path.join(full, "vedic.json");
+  const pdir = path.join(full, "panchang");
+  const files = {};
+  let index = null;
+  if (fs.existsSync(pdir)) {
+    index = readJson(path.join(pdir, "index.json"));
+    for (const f of fs.readdirSync(pdir)) if (/^panchang-\d{4}\.json$/.test(f)) files[f] = readJson(path.join(pdir, f));
+  }
+  const bundle = bundleLib.makeBundle({ tree, vedic: fs.existsSync(vedic) ? readJson(vedic) : null, panchangIndex: index, panchangFiles: files });
+  return { name: vaultLib.treeFileName(tree.title || key), bundle };
+}
+
+const commands = {
+  setup,
+  async add() {
+    const id = checkId(args._[1]);
+    const profile = requireProfile();
+    if (profile.vaults[id]) throw new Error(`Vault "${id}" already exists.`);
+    await makeVault(profile, id, args.label || id, !args.unlisted);
+  },
+  async passwords() {
+    const id = checkId(args._[1]);
+    const profile = requireProfile();
+    const v = profile.vaults[id];
+    if (!v) throw new Error(`No vault "${id}" in ${profilePath}.`);
+    await makeVault(profile, id, args.label || v.label, args.unlisted ? false : v.listed);
+  },
+  async upload() {
+    const id = checkId(args._[1]);
+    const profile = requireProfile();
+    if (!profile.vaults[id]) throw new Error(`No vault "${id}" in ${profilePath}.`);
+    const { name, bundle } = readSource(args._[2]);
+    withTempJson(bundle, (file) => putObject(profile, `${id}/trees/${name}`, file));
+    console.log(`Uploaded ${name} to "${profile.vaults[id].label}" (${bundle.tree.people.length} people).`);
+  },
+  async download() {
+    const id = checkId(args._[1]);
+    const profile = requireProfile();
+    const name = path.basename(args._[2] || "");
+    if (!name.endsWith(".kula")) throw new Error("Give the tree file name, for example smith.kula");
+    const out = path.resolve(name);
+    const res = wrangler(["r2", "object", "get", `${profile.bucket}/${id}/trees/${name}`, "--file", out, "--remote"], { accountId: profile.accountId, capture: true });
+    if (!res.ok) throw new Error(`Download failed:\n${res.out}`);
+    console.log(`Saved ${out}`);
+  },
+  async pack() {
+    const { name, bundle } = readSource(args._[1]);
+    const out = path.resolve(args._[2] || name);
+    fs.writeFileSync(out, JSON.stringify(bundle), { mode: 0o600 });
+    console.log(`Wrote ${out} (${bundle.tree.people.length} people).`);
+  },
+};
+
+const command = commands[args._[0]];
+if (!command) {
+  console.log(USAGE);
+  process.exitCode = args._[0] ? 1 : 0;
+} else {
+  try {
+    await command();
+  } catch (err) {
+    console.error(err.message);
+    process.exitCode = 1;
+  }
+}

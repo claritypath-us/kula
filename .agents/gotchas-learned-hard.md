@@ -27,7 +27,7 @@
   `https://www.claritypath.us`, `https://claritypath-us.github.io`. Symptom:
   `Error 400: origin_mismatch`. It is the origins field, not redirect URIs, and
   can take minutes to hours to propagate.
-- **Bank vaults hide data, not history.** `docs/data/trees/peru/` is still
+- **A vault password protects only the vault copy.** `docs/data/trees/peru/` is still
   plaintext in the public repo and git history. Do not call a tree private until
   the plaintext is gone from both (private repo or history rewrite).
 - Four `test_frontend.mjs` tests (panchang feed vs. the C008 anchor dates, sheet

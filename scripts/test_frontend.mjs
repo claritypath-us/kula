@@ -1289,7 +1289,7 @@ test("the reading section appears only when a narrative exists and labels AI tex
   assert.ok(renderJatagam({ ...SAMPLE_CHART, commentary: "Shown in the window." }).includes("Shown in the window."));
 });
 
-// ---------- Bundle and vault ----------
+// ---------- Bundle ----------
 
 const bundleLib = await loadModule("assets/bundle.js");
 
@@ -1308,18 +1308,77 @@ test("a bundle round-trips a tree, gives everyone a uid and drops the public fee
   assert.throws(() => bundleLib.readBundle({ hello: 1 }), /not a KULA tree/);
 });
 
-test("a vault opens with any of its codes, ignores case and dashes, and rejects others", async () => {
+// ---------- Family vault (Worker + browser client) ----------
+
+const vaultClient = await loadModule("assets/vault.js");
+const workerSource = fs.readFileSync(path.resolve(here, "..", "worker", "src", "index.js"), "utf8");
+const worker = await import(`data:text/javascript;base64,${Buffer.from(workerSource).toString("base64")}`);
+
+/** An in-memory stand-in for the parts of R2 the Worker uses. */
+function fakeBucket() {
+  const objects = new Map();
+  return {
+    objects,
+    async get(key) {
+      const o = objects.get(key);
+      return o ? { body: o.value, text: async () => o.value, json: async () => JSON.parse(o.value) } : null;
+    },
+    async put(key, value, options = {}) {
+      objects.set(key, { value, meta: options.customMetadata });
+    },
+    async list({ prefix }) {
+      const found = [...objects].filter(([k]) => k.startsWith(prefix))
+        .map(([key, o]) => ({ key, size: o.value.length, uploaded: new Date(), customMetadata: o.meta }));
+      return { objects: found, truncated: false };
+    },
+  };
+}
+
+/** A vault "smith" with view password `VIEW-PASS-1234` and editor password `EDIT-PASS-1234`. */
+async function testVault(extraEnv = {}) {
+  const bucket = fakeBucket();
+  await bucket.put("smith/_access.json", JSON.stringify({
+    label: "Smiths", salt: "s", view: await worker.hashPassword("s", "VIEW-PASS-1234"), edit: await worker.hashPassword("s", "EDIT-PASS-1234"),
+  }));
+  const env = { TREES: bucket, ...extraEnv };
+  const fetcher = (url, init) => worker.default.fetch(new Request(url, init), env);
+  return { bucket, fetcher, profile: vaultClient.parseProfile({ id: "smith", url: "https://vault.example/" }) };
+}
+
+test("the vault stores readable trees, keeps history, and enforces both passwords", async () => {
+  const { bucket, fetcher, profile } = await testVault();
   const tree = JSON.parse(read("data/trees/celestial/tree.json"));
   const bundle = bundleLib.makeBundle({ tree });
-  const [c1, c2] = [bundleLib.generateCode(), bundleLib.generateCode()];
-  assert.match(c1, /^[A-Z2-9]{4}(-[A-Z2-9]{4}){4}$/);
-  const vault = await bundleLib.encryptBundle(bundle, [c1, c2], { id: "t", label: "T", iterations: 1000 });
-  assert.ok(!JSON.stringify(vault).includes(tree.people[0].name.display), "no plaintext names in the vault");
-  for (const code of [c1, c2.toLowerCase().replace(/-/g, " ")]) {
-    const out = await bundleLib.decryptVault(vault, code);
-    assert.equal(out.tree.people.length, tree.people.length);
-  }
-  await assert.rejects(bundleLib.decryptVault(vault, "AAAA-BBBB-CCCC-DDDD-EEEE"), /Wrong access code/);
-  const tampered = { ...vault, ct: vault.ct.slice(0, -8) + "AAAAAAAA" };
-  await assert.rejects(bundleLib.decryptVault(tampered, c1));
+
+  await assert.rejects(vaultClient.listVault(profile, "nope", fetcher), /Wrong password/);
+  await assert.rejects(vaultClient.listVault({ ...profile, id: "other" }, "VIEW-PASS-1234", fetcher), /Wrong password/);
+  await assert.rejects(vaultClient.writeVaultTree(profile, "VIEW-PASS-1234", "a.kula", bundle, fetcher), /not change/);
+
+  assert.equal((await vaultClient.writeVaultTree(profile, "edit pass 1234", "a.kula", bundle, fetcher)).replaced, false);
+  assert.equal((await vaultClient.writeVaultTree(profile, "EDIT-PASS-1234", "a.kula", bundle, fetcher)).replaced, true);
+  assert.ok([...bucket.objects.keys()].some((k) => k.startsWith("smith/history/a.")), "the replaced copy is kept");
+  assert.ok(bucket.objects.get("smith/trees/a.kula").value.includes(tree.people[0].name.display), "stored as readable JSON");
+
+  const listing = await vaultClient.listVault(profile, "view-pass-1234", fetcher);
+  assert.equal(listing.role, "view");
+  assert.deepEqual(listing.trees.map((t) => t.file), ["a.kula"]);
+  assert.equal(listing.trees[0].title, tree.title);
+  const back = await vaultClient.readVaultTree(profile, "VIEW-PASS-1234", "a.kula", fetcher);
+  assert.equal(back.tree.people.length, tree.people.length);
+});
+
+test("a tree uploaded without metadata is titled from its file name", async () => {
+  const { bucket, fetcher, profile } = await testVault();
+  await bucket.put("smith/trees/peru-iyers.kula", "{}");
+  assert.equal((await vaultClient.listVault(profile, "VIEW-PASS-1234", fetcher)).trees[0].title, "Peru Iyers");
+});
+
+test("the vault refuses bad files, hidden objects and too many tries", async () => {
+  const { fetcher, profile } = await testVault();
+  await assert.rejects(vaultClient.writeVaultTree(profile, "EDIT-PASS-1234", "a.kula", { hello: 1 }, fetcher), /not a KULA file/);
+  await assert.rejects(vaultClient.readVaultTree(profile, "EDIT-PASS-1234", "_access.json", fetcher), /Not found/);
+  const limited = await testVault({ LIMITER: { limit: async () => ({ success: false }) } });
+  await assert.rejects(vaultClient.listVault(limited.profile, "VIEW-PASS-1234", limited.fetcher), /Too many tries/);
+  assert.throws(() => vaultClient.parseProfile({ id: "x", url: "http://evil.example" }), /not a KULA vault file/);
+  assert.equal(vaultClient.treeFileName("Smith & Sons!"), "smith-sons.kula");
 });

@@ -6,81 +6,37 @@ none of that data. Published with GitHub Pages from `docs/`; in production it is
 served at `claritypath.us/family`. There is no backend and the app stores no
 family data.
 
-## What changed in December 2026 (summary)
-
-| Area | Now |
-| --- | --- |
-| Branding | Header reads **KULA** / *BY CLARITYPATH* with a larger emblem; the ClarityPath logo on the right links to `claritypath.us`. Logos live in `docs/assets/brand/`. |
-| Start screen | Nothing is preloaded. KULA opens on a picker: **Family bank**, open a file, open a link, or a sample tree. |
-| File formats | KULA's own schema is canonical. **`.kula`** (one JSON file: tree + Vedic data + panchang) is the save format. **GEDCOM** import/export carries plain genealogy data only. |
-| Protected trees | The **Family bank** holds encrypted vaults unlocked with an access code. Peru Iyers is the first entry. |
-| Person IDs | Every person and family gets a UUID (`uid`). The sheet ID (`A001`) stays as the internal key and is not shown. |
-| Jatagam | One window: chart, summary cards, optional *Jothishi's reading* (narrative, labelled when AI-assisted), positions table. |
-| Google sign-in | Works again. It broke when the site moved hosts, because the new origins were not on the OAuth client (see [Google sign-in](#google-sign-in)). |
-
 ## Opening a tree
 
 KULA loads nothing by default. On the start screen you can:
 
-- unlock a tree from the **Family bank** with the access code its owner gave
-  you (`?bank=peru` on the link preselects an entry);
-- open a **KULA file** (`.kula`) you saved earlier, or import a **GEDCOM**
-  (`.ged`) from another genealogy tool. Files are read in the browser and never
-  uploaded;
-- open a link: `https://claritypath.us/family/?tree=https://host/path/tree.json`
-  (a folder link means `<folder>/tree.json`; a `.ged` link is parsed in the
-  browser; add `&k=KEY` for a host that wants an access key);
-- open the **Celestial** sample tree.
+- pick the **sample tree** (Celestial);
+- unlock your **family vault** with its password and pick a tree;
+- open a **KULA file** (`.kula`) from a link or from your device (a file is read
+  in the browser and never uploaded).
 
-In the tree toolbar, **Save** writes a `.kula` file (everything, including
-Vedic data and panchang) and **Export GEDCOM** writes plain GEDCOM (names,
-dates, places, notes, families, ids) for other tools. Gotra, nakshatra and the
-other South Indian fields exist only in the `.kula` file. Click the tree name
-in the header, or the KULA logo, to go back to the picker.
+GEDCOM is for exchange only: **Import from GEDCOM** converts a file into a KULA
+tree, and **Export GEDCOM** writes names, dates, places, notes and families for
+other tools. Gotra, nakshatra and the other South Indian fields exist only in
+`.kula` files. **Save** writes a `.kula` file with everything in it.
 
-Anyone can make their own tree: import a GEDCOM, or start from a `.kula` file,
-and keep it on their own device. (Creating and editing people in the browser is
-the next planned feature.)
+## Family vaults
 
-## The Family bank (protected trees)
+A vault is a password-protected folder in Cloudflare R2. The trees inside are
+ordinary, readable `.kula` files. A small Worker checks the password: one
+password views, a second one also adds or replaces trees. Setup and day-to-day
+commands are in [`worker/README.md`](worker/README.md).
 
-A bank entry is an **encrypted vault**: the tree, Vedic catalogue and panchang
-files, gzip-compressed and sealed with AES-256-GCM. The data key is wrapped once
-per access code with PBKDF2-SHA256 (600,000 iterations), so each person you
-share with can have their own code, and a code is revoked by rebuilding without
-it. The vault is useless without a code, so it can live anywhere (this repo,
-Cloudflare R2, Drive) and the browser decrypts it locally.
-
-```bash
-node scripts/bank.mjs code                       # make a new access code
-# put codes, one per line, in a file OUTSIDE the repo, e.g. ~/.kula-codes/peru.txt
-node scripts/bank.mjs build --tree docs/data/trees/peru --id peru \
-     --codes-file ~/.kula-codes/peru.txt          # writes docs/data/bank/peru.vault.json
-node scripts/bank.mjs check --vault docs/data/bank/peru.vault.json \
-     --codes-file ~/.kula-codes/peru.txt          # every code must open it
-```
-
-Register the entry in `docs/config.yml` under `bank:` (`id`, `label`,
-`subtitle`, `file`), then commit the vault. Rebuild after every data change.
-
-Limits to know about:
-
-- An old vault stays readable with an old code. If a code leaks, rotate it and
-  treat anything in older copies (including git history) as exposed.
-- A weak code can be guessed offline. Use generated codes, not words.
-- **The plaintext tree in `docs/data/trees/peru/` (and its public `.ics`
-  feed) is still published until it is moved to a private repo.** The vault is
-  only as private as the least private copy of the data.
-
-`worker/` contains an optional Cloudflare Worker + R2 host with server-side
-access control (key or invited Google account). It is not deployed and the bank
-does not need it.
+**The plaintext tree in `docs/data/trees/peru/` (and its `.ics` feed) is still
+public in this repository and its history.** A vault password does not protect
+that copy.
 
 ## Updating a tree from the Google Sheet (owner workflow)
 
 The Sheet remains the bulk-input door for the Peru tree. After regenerating
-`tree.json` (steps below), run `node scripts/bank.mjs build …` to refresh the
-protected vault.
+`tree.json` (steps below), run
+`node scripts/vault.mjs upload <vault-id> docs/data/trees/peru` to refresh the
+family vault.
 
 1. In the Google Sheet, open **Extensions → Kula Genealogy → Export GEDCOM
    5.5.1 File**. The add-on writes `<workbook>_FamilyTree_<timestamp>.ged` to

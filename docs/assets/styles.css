@@ -2471,6 +2471,10 @@ body[data-route="open"] .me-chip { display: none; }
 .open-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .file-btn { justify-self: start; cursor: pointer; }
+.open-card form:not(.open-row) { display: grid; gap: 0.6rem; }
+.open-card form[hidden], .open-row[hidden], .open-card label[hidden] { display: none; }
+.open-link { color: var(--muted); font-size: 0.85rem; text-decoration: underline; }
+.open-link:hover { color: var(--text); }
 .open-error { margin: 0; padding: 0.55rem 0.8rem; border-radius: 12px; font-size: 0.88rem; color: #7a1f1f; background: #fde8e8; }
 
 .open-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }

@@ -1,13 +1,43 @@
-// KULA private tree host (Cloudflare Worker + R2).
+// KULA family vault (Cloudflare Worker + R2).
 //
-// GET /<tree>/<file>          e.g. /peru/tree.json, /peru/panchang/index.json
+// A vault is one folder in the bucket. Trees are plain, readable `.kula` files:
 //
-// A request is allowed when it carries EITHER
-//   - header `X-Kula-Key: <key>` where <key> is one of the ACCESS_KEYS secret, OR
-//   - header `Authorization: Bearer <Google ID token>` for the configured client
-//     whose verified email is listed in the tree's `access.json` (an R2 object
-//     `<tree>/access.json`: {"emails": ["a@example.com"], "domains": []}).
-// Anything else gets 401. Files are never listed and never cached publicly.
+//   <vault>/_access.json          label and salted password hashes (never served)
+//   <vault>/trees/<name>.kula     one file per tree
+//   <vault>/history/<name>.<time>.kula   previous versions, kept on every replace
+//
+// API (every request except OPTIONS needs the header `X-Kula-Password`,
+// URL-encoded):
+//
+//   GET /v/<vault>                list trees -> {label, role, trees[]}
+//   GET /v/<vault>/<name>.kula    read one tree
+//   PUT /v/<vault>/<name>.kula    add or replace a tree (editor password only)
+
+const VAULT_ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const TREE_FILE = /^[a-z0-9][a-z0-9_-]{0,60}\.kula$/;
+const MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Normalise a typed password: case, spaces and dashes do not matter.
+ * @param {string} text What the visitor typed.
+ * @returns {string} Canonical form.
+ */
+export function normalisePassword(text) {
+  return String(text || "").toUpperCase().replace(/[\s-]+/g, "");
+}
+
+/**
+ * Salted SHA-256 of a password, as hex. The hashes sit beside the plain trees,
+ * so a slow hash would protect nothing extra and would exceed free-plan CPU.
+ * @param {string} salt Vault salt.
+ * @param {string} password Password as typed.
+ * @returns {Promise<string>} Hex digest.
+ */
+export async function hashPassword(salt, password) {
+  const bytes = new TextEncoder().encode(`${salt}:${normalisePassword(password)}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 /**
  * Compare two strings without leaking where they differ.
@@ -16,10 +46,8 @@
  * @returns {boolean} True when equal.
  */
 function safeEqual(a, b) {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] || 0) ^ (y[i] || 0);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return diff === 0;
 }
 
@@ -35,80 +63,134 @@ function corsHeaders(request, env) {
   if (!origin || !allowed.includes(origin)) return {};
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Headers": "X-Kula-Key, Authorization",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "X-Kula-Password, Content-Type",
+    "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
 }
 
 /**
- * Verify a Google ID token with Google's tokeninfo endpoint.
- * @param {string} token The ID token from Google Identity Services.
- * @param {string} clientId Expected audience.
- * @returns {Promise<string|null>} Lower-cased verified email, or null.
+ * Work out what the caller may do in a vault.
+ * @param {Request} request Incoming request.
+ * @param {Object} env Worker bindings.
+ * @param {string} vault Vault id.
+ * @returns {Promise<{role: "view"|"edit", label: string}|null>} Null when refused.
  */
-async function googleEmail(token, clientId) {
-  if (!token || !clientId) return null;
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(token)}`);
-  if (!res.ok) return null;
-  const claims = await res.json();
-  if (claims.aud !== clientId) return null;
-  if (String(claims.email_verified) !== "true") return null;
-  return String(claims.email || "").toLowerCase() || null;
+async function authorise(request, env, vault) {
+  let password = "";
+  try {
+    password = decodeURIComponent(request.headers.get("X-Kula-Password") || "");
+  } catch {
+    return null;
+  }
+  if (!password) return null;
+  const obj = await env.TREES.get(`${vault}/_access.json`);
+  if (!obj) return null;
+  const access = await obj.json().catch(() => null);
+  if (!access?.salt) return null;
+  const hash = await hashPassword(access.salt, password);
+  const label = access.label || vault;
+  if (access.edit && safeEqual(hash, access.edit)) return { role: "edit", label };
+  if (access.view && safeEqual(hash, access.view)) return { role: "view", label };
+  return null;
 }
 
 /**
- * Decide whether the caller may read a tree.
- * @param {Request} request Incoming request.
- * @param {Object} env Worker bindings (TREES, ACCESS_KEYS, GOOGLE_CLIENT_ID).
- * @param {string} tree Tree folder name.
- * @returns {Promise<boolean>} True when access is granted.
+ * List the trees in a vault.
+ * @param {Object} env Worker bindings.
+ * @param {string} vault Vault id.
+ * @returns {Promise<{file: string, title: string, size: number, updated: string}[]>} Sorted by title.
  */
-async function authorised(request, env, tree) {
-  const key = request.headers.get("X-Kula-Key") || "";
-  if (key) {
-    const keys = String(env.ACCESS_KEYS || "").split(",").map((s) => s.trim()).filter(Boolean);
-    if (keys.some((k) => safeEqual(k, key))) return true;
+async function listTrees(env, vault) {
+  const prefix = `${vault}/trees/`;
+  const trees = [];
+  let cursor;
+  do {
+    const page = await env.TREES.list({ prefix, cursor, include: ["customMetadata"] });
+    for (const o of page.objects) {
+      const file = o.key.slice(prefix.length);
+      if (!TREE_FILE.test(file)) continue;
+      // Uploads through wrangler carry no metadata: read the title from the file name.
+      const title = o.customMetadata?.title
+        ? decodeURIComponent(o.customMetadata.title)
+        : file.replace(/\.kula$/, "").replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      trees.push({ file, title, size: o.size, updated: new Date(o.uploaded).toISOString() });
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return trees.sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/**
+ * Store a tree, keeping the version it replaces under `history/`.
+ * @param {Request} request PUT request whose body is a KULA bundle.
+ * @param {Object} env Worker bindings.
+ * @param {string} vault Vault id.
+ * @param {string} file Tree file name.
+ * @returns {Promise<{status: number, body: Object}>} Outcome.
+ */
+async function saveTree(request, env, vault, file) {
+  const text = await request.text();
+  if (text.length > MAX_BYTES) return { status: 413, body: { error: "That tree is larger than 10 MB." } };
+  let bundle;
+  try {
+    bundle = JSON.parse(text);
+  } catch {
+    return { status: 400, body: { error: "That is not a KULA file." } };
   }
-  const bearer = /^Bearer\s+(.+)$/i.exec(request.headers.get("Authorization") || "")?.[1];
-  if (bearer) {
-    const email = await googleEmail(bearer, env.GOOGLE_CLIENT_ID);
-    if (!email) return false;
-    const obj = await env.TREES.get(`${tree}/access.json`);
-    if (!obj) return false;
-    const rules = await obj.json().catch(() => ({}));
-    const emails = (rules.emails || []).map((e) => String(e).toLowerCase());
-    const domains = (rules.domains || []).map((d) => String(d).toLowerCase());
-    return emails.includes(email) || domains.includes(email.split("@")[1] || "");
+  if (bundle?.schema !== "kula.bundle/1" || !Array.isArray(bundle.tree?.people) || !Array.isArray(bundle.tree?.families)) {
+    return { status: 400, body: { error: "That is not a KULA file." } };
   }
-  return false;
+  const key = `${vault}/trees/${file}`;
+  const old = await env.TREES.get(key);
+  if (old) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    await env.TREES.put(`${vault}/history/${file.replace(/\.kula$/, "")}.${stamp}.kula`, await old.text());
+  }
+  await env.TREES.put(key, text, {
+    httpMetadata: { contentType: "application/json" },
+    customMetadata: { title: encodeURIComponent(String(bundle.tree.title || "").slice(0, 120)) },
+  });
+  return { status: 200, body: { file, replaced: Boolean(old) } };
 }
 
 export default {
   /**
    * @param {Request} request Incoming request.
-   * @param {Object} env Worker bindings.
-   * @returns {Promise<Response>} The file, or an error response.
+   * @param {Object} env Worker bindings (TREES, ALLOWED_ORIGINS, LIMITER).
+   * @returns {Promise<Response>} The answer.
    */
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
+    const headers = { ...cors, "Cache-Control": "private, no-store" };
+    const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json" } });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (request.method !== "GET") return new Response("Method not allowed", { status: 405, headers: cors });
+    if (request.method !== "GET" && request.method !== "PUT") return reply(405, { error: "Method not allowed." });
 
-    const path = decodeURIComponent(new URL(request.url).pathname).replace(/^\/+/, "");
-    const [tree, ...rest] = path.split("/");
-    const file = rest.join("/");
-    // Only plain tree files: no traversal, and access.json is never served.
-    if (!tree || !file || path.split("/").some((p) => p === ".." || p === "." || p === "") || file === "access.json") {
-      return new Response("Not found", { status: 404, headers: cors });
+    // Slows password guessing: every request from one address counts.
+    if (env.LIMITER) {
+      const { success } = await env.LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" });
+      if (!success) return reply(429, { error: "Too many tries. Wait a minute and try again." });
     }
-    if (!(await authorised(request, env, tree))) {
-      return new Response("Access key or invited Google account required", { status: 401, headers: cors });
+
+    const [root, vault, file, ...rest] = new URL(request.url).pathname.replace(/^\/+|\/+$/g, "").split("/");
+    if (root !== "v" || !VAULT_ID.test(vault || "") || rest.length || (file && !TREE_FILE.test(file))) {
+      return reply(404, { error: "Not found." });
     }
-    const obj = await env.TREES.get(`${tree}/${file}`);
-    if (!obj) return new Response("Not found", { status: 404, headers: cors });
-    const type = file.endsWith(".json") ? "application/json" : file.endsWith(".ics") ? "text/calendar" : "text/plain; charset=utf-8";
-    return new Response(obj.body, { headers: { ...cors, "Content-Type": type, "Cache-Control": "private, no-store" } });
+    const who = await authorise(request, env, vault);
+    // Same answer for an unknown vault and a wrong password.
+    if (!who) return reply(401, { error: "Wrong password." });
+
+    if (request.method === "PUT") {
+      if (!file) return reply(404, { error: "Not found." });
+      if (who.role !== "edit") return reply(403, { error: "That password can view trees but not change them." });
+      const { status, body } = await saveTree(request, env, vault, file);
+      return reply(status, body);
+    }
+    if (!file) return reply(200, { label: who.label, role: who.role, trees: await listTrees(env, vault) });
+    const obj = await env.TREES.get(`${vault}/trees/${file}`);
+    if (!obj) return reply(404, { error: "That tree is not in the vault." });
+    return new Response(obj.body, { headers: { ...headers, "Content-Type": "application/json" } });
   },
 };

@@ -78,26 +78,21 @@
 
 ## Opening trees (no preload)
 
-- KULA's own schema is canonical: `tree.json` (`kula.site/2.0`). A **bundle**
-  (`.kula`, `docs/assets/bundle.js`) is one JSON file holding tree + Vedic
-  catalogue + panchang files; "Save" writes it, "Open" reads it. GEDCOM
-  (`gedcom.js`) is plain interchange only (names, dates, places, notes,
-  families, `_PID`/`_UID`); gotra, nakshatra etc. live only in the `.kula` file.
+- KULA's own schema is canonical. A **bundle** (`.kula`, `docs/assets/bundle.js`)
+  is one JSON file holding tree + Vedic catalogue + panchang files. It is what
+  Save writes, Open reads and a vault stores. GEDCOM (`gedcom.js`) is import and
+  export only; the app does not open GEDCOM files or links.
 - Every person/family gets a `uid` (UUID) when bundled. `id` (e.g. `A001`) stays
   the internal key and is not shown; new editor-created people should use UUIDs
-  as `id`. `scripts/bank.mjs` derives uids with UUID v5 so rebuilds are stable.
-- The app opens on a picker (`#/open`); nothing loads until the visitor chooses:
-  **Family bank** (protected, access code), a pasted link (`?tree=<link>`,
-  optional `k=` key header), a local `.kula`/`.ged` file, or the listed sample.
-- **Family bank** = encrypted vaults (`docs/data/bank/<id>.vault.json`, listed
-  under `bank:` in `config.yml`). AES-256-GCM, data key wrapped per access code
-  (PBKDF2-SHA256, 600k). Safe to host anywhere (repo, R2, Drive). Build:
-  `node scripts/bank.mjs build --tree docs/data/trees/peru --id peru
-  --codes-file ~/.kula-codes/peru.txt` (codes file stays OUTSIDE the repo; one
-  code per line; `node scripts/bank.mjs code` makes one; rebuild with the full
-  list to add/revoke). `?bank=peru` preselects an entry on the picker.
-- `worker/` (R2 + access key) is an optional alternative host; not needed for
-  the bank. Not deployed.
+  as `id`. `scripts/vault.mjs` derives uids with UUID v5 so repacks are stable.
+- The app opens on a picker (`#/open`): sample dropdown, **family vault**
+  (`?vault=<id>` preselects), or a `.kula` link / local file. Vault passwords
+  live in memory only.
+- **Family vault** = R2 folder behind `worker/src/index.js`. Trees are plaintext
+  in R2; `<vault>/_access.json` holds salted password hashes; replaced trees go
+  to `<vault>/history/`. Manage with `scripts/vault.mjs` (`worker/README.md`).
+  The owner profile (`~/.kula/`) and passwords never go in the repo. The
+  `vaults:` block in `config.yml` is written by the script.
 - Google sign-in only renders on origins in `auth.google.authorized_origins`
   **and** registered on the OAuth client in the Cloud console.
 
