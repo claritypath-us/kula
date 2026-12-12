@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KULA family tree (.kula)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "kula.bundle/1"
+    },
+    "saved_at": {
+      "type": "string"
+    },
+    "tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "home": {
+          "type": "string",
+          "description": "Person id the tree opens on"
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique, e.g. P1"
+              },
+              "gender": {
+                "enum": [
+                  "M",
+                  "F",
+                  "O"
+                ]
+              },
+              "name": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "display": {
+                    "type": "string"
+                  },
+                  "given": {
+                    "type": "string"
+                  },
+                  "surname": {
+                    "type": "string"
+                  },
+                  "alternates": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "display"
+                ]
+              },
+              "birth": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "description": "`14 Mar 1928`, `9 Sep 1955, 22:40` or `1933`"
+                  },
+                  "place": {
+                    "type": "string",
+                    "description": "Town, Country"
+                  }
+                }
+              },
+              "death": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "description": "`14 Mar 1928`, `9 Sep 1955, 22:40` or `1933`"
+                  },
+                  "place": {
+                    "type": "string",
+                    "description": "Town, Country"
+                  }
+                }
+              },
+              "living": {
+                "type": "boolean"
+              },
+              "current_location": {
+                "type": "string",
+                "description": "City only"
+              },
+              "vedic": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "gotra": {
+                    "type": "string"
+                  },
+                  "veda": {
+                    "type": "string"
+                  },
+                  "shakha": {
+                    "type": "string"
+                  },
+                  "sutra": {
+                    "type": "string"
+                  },
+                  "kula_devatha": {
+                    "type": "string"
+                  },
+                  "sampradaya": {
+                    "type": "string"
+                  },
+                  "acharya_thirumaligai": {
+                    "type": "string"
+                  },
+                  "purvikam": {
+                    "type": "string"
+                  },
+                  "parvata": {
+                    "type": "string"
+                  },
+                  "nakshatra": {
+                    "type": "string"
+                  },
+                  "chart_url": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  }
+                }
+              },
+              "ritual": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "birth_time": {
+                    "type": "string"
+                  },
+                  "death_time": {
+                    "type": "string"
+                  },
+                  "birth_nakshatra": {
+                    "type": "string"
+                  },
+                  "birth_masa": {
+                    "type": "string"
+                  },
+                  "death_masa": {
+                    "type": "string"
+                  },
+                  "death_paksha": {
+                    "type": "string"
+                  },
+                  "death_tithi": {
+                    "type": "string"
+                  },
+                  "include": {
+                    "type": "boolean"
+                  },
+                  "location": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "latitude": {
+                        "type": "number"
+                      },
+                      "longitude": {
+                        "type": "number"
+                      },
+                      "elevation_m": {
+                        "type": "number"
+                      },
+                      "timezone": {
+                        "type": "string",
+                        "description": "IANA name"
+                      }
+                    },
+                    "required": [
+                      "latitude",
+                      "longitude",
+                      "timezone"
+                    ]
+                  }
+                },
+                "description": "Recorded ritual facts; they override what would be calculated."
+              },
+              "attributes": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "EMAIL": {
+                    "type": "string",
+                    "description": "Google account, for 'This is me'"
+                  }
+                }
+              }
+            },
+            "required": [
+              "id",
+              "gender",
+              "name"
+            ]
+          }
+        },
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique, e.g. F1"
+              },
+              "father": {
+                "type": "string",
+                "description": "Person id"
+              },
+              "mother": {
+                "type": "string",
+                "description": "Person id"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Person id"
+                }
+              },
+              "marriage": {
+                "type": "string",
+                "description": "Date"
+              },
+              "notes": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "father"
+                ]
+              },
+              {
+                "required": [
+                  "mother"
+                ]
+              }
+            ]
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "is_story": {
+                "type": "boolean"
+              },
+              "title": {
+                "type": "string"
+              },
+              "people": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Person id"
+                }
+              },
+              "paragraphs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "updated": {
+                "type": "string",
+                "description": "YYYY-MM-DD"
+              }
+            },
+            "required": [
+              "id",
+              "is_story",
+              "people",
+              "paragraphs"
+            ]
+          }
+        },
+        "places": {
+          "type": "object",
+          "description": "Birth place name to coordinates, used for charts.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              },
+              "tz": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "lat",
+              "lon",
+              "tz"
+            ]
+          }
+        }
+      },
+      "required": [
+        "title",
+        "people",
+        "families"
+      ]
+    },
+    "vedic": {
+      "type": "null"
+    },
+    "panchang": {
+      "type": "null"
+    }
+  },
+  "required": [
+    "schema",
+    "tree"
+  ]
+}

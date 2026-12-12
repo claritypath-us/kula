@@ -1393,3 +1393,44 @@ test("the vault refuses bad files, hidden objects and too many tries", async () 
   assert.throws(() => vaultClient.parseProfile({ id: "x", url: "http://evil.example" }), /not a KULA vault file/);
   assert.equal(vaultClient.treeFileName("Smith & Sons!"), "smith-sons.kula");
 });
+
+// ---------- Shareable format ----------
+
+test("the template is valid and everything derived is filled in on open", () => {
+  const raw = JSON.parse(read("format/template.kula"));
+  assert.deepEqual(bundleLib.validateTree(raw.tree), []);
+  const { data } = bundleLib.readBundle(raw);
+  const byId = Object.fromEntries(data.people.map((p) => [p.id, p]));
+  assert.equal(byId.P3.parent_family, "F1");
+  assert.deepEqual(byId.P3.families, ["F2"]);
+  assert.deepEqual(data.generations, ["A", "B", "C"]);
+  assert.equal(byId.P6.generation, "B", "a partner who married in shares the generation");
+  assert.equal(byId.P1.birth.year, 1928);
+  assert.equal(data.counts.families, 3);
+  assert.deepEqual(byId.P1.stories, ["S1"]);
+  assert.deepEqual(byId.P7.notes, ["N1"]);
+  assert.ok(layoutOutline({ people: byId, families: Object.fromEntries(data.families.map((f) => [f.id, f])) }, "P1", {}).rows.length >= 9);
+});
+
+test("the checker reports broken references and impossible relationships", () => {
+  const problems = bundleLib.validateTree({
+    home: "Z",
+    people: [{ id: "A", name: "A", gender: "M" }, { id: "A", name: "B", gender: "x" }, { id: "B", name: "B", gender: "F" }],
+    families: [{ id: "F", father: "A", children: ["B", "Q"] }, { id: "G", mother: "B", children: ["A"] }],
+  }).join("\n");
+  for (const expected of [/share the id A/, /gender/, /mentions Q/, /own ancestor/, /"home" is Z/]) assert.match(problems, expected);
+});
+
+test("every field in the template is described by the published schema", () => {
+  const schema = JSON.parse(read("format/kula.schema.json"));
+  const walk = (value, node, where) => {
+    if (Array.isArray(value)) return value.forEach((v, i) => walk(v, node.items, `${where}[${i}]`));
+    if (value === null || typeof value !== "object") return;
+    for (const [key, child] of Object.entries(value)) {
+      const next = node.properties?.[key] || node.additionalProperties;
+      assert.ok(next, `${where}.${key} is not in the schema`);
+      walk(child, next, `${where}.${key}`);
+    }
+  };
+  walk(JSON.parse(read("format/template.kula")), schema, "file");
+});

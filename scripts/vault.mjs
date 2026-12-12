@@ -38,11 +38,15 @@ const USAGE = `KULA family vaults
       Google Sheet to vault in one step: import the GEDCOM export, rebuild the
       calendar, upload. Without a file, the newest *_FamilyTree_*.ged in your
       Downloads folder is used.
+  node scripts/vault.mjs build <file.kula> [out.kula]
+      Calculate lineage, birth charts and calendar for a tree made elsewhere.
   node scripts/vault.mjs upload <vault-id> <file.kula | tree folder | tree name>
-      Put a tree in a vault. A tree name such as "peru" means ~/.kula/trees/peru;
+      Put a tree in a vault (a .kula file is built first). A tree name such as "peru" means ~/.kula/trees/peru;
       its calendar is rebuilt for this year and next, then it is packed.
   node scripts/vault.mjs download <vault-id> <name.kula>
       Save a copy of a tree from the vault into the current folder.
+  node scripts/vault.mjs check <file.kula>
+      Report mistakes in a tree written by hand or by another program.
   node scripts/vault.mjs pack <tree folder> [out.kula]
       Make one .kula file from a tree folder, without uploading it.
 
@@ -268,17 +272,43 @@ function buildCalendar(dir) {
   if (res.status !== 0) throw new Error(`Calendar build failed:\n${res.stdout}${res.stderr}`);
 }
 
+/**
+ * Calculate what a `.kula` file made elsewhere cannot carry: paternal lineage,
+ * birth charts and the ritual calendar. Everything typed in the file is kept.
+ *
+ * @param {string} file Path to the `.kula` file.
+ * @returns {{name: string, bundle: Object}} Completed bundle.
+ */
+function buildKula(file) {
+  const source = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (source.schema !== bundleLib.BUNDLE_SCHEMA) throw new Error("That is not a .kula file.");
+  const problems = bundleLib.validateTree(source.tree);
+  if (!source.tree?.people || !source.tree?.families) throw new Error(problems.join("\n"));
+  if (problems.length) console.warn(`Check these (continuing):\n- ${problems.join("\n- ")}`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kula-build-"));
+  try {
+    const res = spawnSync(venvPython(), [path.join(repo, "scripts", "enrich_kula.py"), file, dir], { cwd: repo, stdio: "inherit" });
+    if (res.status !== 0) throw new Error("Could not calculate the tree.");
+    buildCalendar(dir);
+    const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
+    const tree = bundleLib.normalizeTree(readJson(path.join(dir, "tree.json")));
+    const pdir = path.join(dir, "panchang");
+    const files = {};
+    for (const f of fs.readdirSync(pdir)) if (/^panchang-\d{4}\.json$/.test(f)) files[f] = readJson(path.join(pdir, f));
+    const bundle = bundleLib.makeBundle({ tree, vedic: source.vedic, panchangIndex: readJson(path.join(pdir, "index.json")), panchangFiles: files });
+    return { name: vaultLib.treeFileName(tree.title), bundle };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** @param {string} source `.kula` file, tree folder or private tree name. @returns {{name: string, bundle: Object}} Bundle to upload. */
 function readSource(source) {
   const named = path.join(home, "trees", source || "");
   const full = source && !fs.existsSync(source) && fs.existsSync(named) ? named : path.resolve(source || "");
   if (!source || !fs.existsSync(full)) throw new Error(`Not found: ${source || "(nothing given)"}`);
   const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
-  if (!fs.statSync(full).isDirectory()) {
-    const bundle = readJson(full);
-    if (bundle.schema !== bundleLib.BUNDLE_SCHEMA) throw new Error("That is not a .kula file.");
-    return { name: vaultLib.treeFileName(path.basename(full).replace(/\.kula$/i, "")), bundle };
-  }
+  if (!fs.statSync(full).isDirectory()) return buildKula(full);
   buildCalendar(full);
   const tree = readJson(path.join(full, "tree.json"));
   const key = path.basename(full);
@@ -417,6 +447,27 @@ const commands = {
     const res = wrangler(["r2", "object", "get", `${profile.bucket}/${id}/trees/${name}`, "--file", out, "--remote"], { accountId: profile.accountId, capture: true });
     if (!res.ok) throw new Error(`Download failed:\n${res.out}`);
     console.log(`Saved ${out}`);
+  },
+  async check() {
+    const file = path.resolve(args._[1] || "");
+    let obj;
+    try {
+      obj = JSON.parse(fs.readFileSync(file, "utf8"));
+    } catch (err) {
+      throw new Error(`Cannot read ${args._[1] || "(no file given)"} as JSON: ${err.message}`);
+    }
+    if (obj.schema !== bundleLib.BUNDLE_SCHEMA) throw new Error(`The file needs "schema": "${bundleLib.BUNDLE_SCHEMA}" at the top.`);
+    const problems = bundleLib.validateTree(obj.tree);
+    if (problems.length) throw new Error(`${problems.length} problem(s):\n- ${problems.join("\n- ")}`);
+    console.log(`OK: ${obj.tree.people.length} people, ${obj.tree.families.length} families.`);
+  },
+  async build() {
+    const file = path.resolve(args._[1] || "");
+    if (!args._[1] || !fs.existsSync(file)) throw new Error("Give the .kula file to build.");
+    const { name, bundle } = buildKula(file);
+    const out = path.resolve(args._[2] || name.replace(/\.kula$/, ".built.kula"));
+    fs.writeFileSync(out, JSON.stringify(bundle), { mode: 0o600 });
+    console.log(`Wrote ${out} (${bundle.tree.people.length} people).`);
   },
   async pack() {
     const { name, bundle } = readSource(args._[1]);

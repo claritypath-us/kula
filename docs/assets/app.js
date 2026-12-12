@@ -5,7 +5,7 @@ import { relationship, sentenceFor, familyLine, descendantBranch } from "./relat
 import { pravaraFor } from "./vedic.js?v=8";
 import { renderJatagam } from "./chart.js?v=11";
 import { parseGedcom, toGedcom } from "./gedcom.js?v=2";
-import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=2";
+import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=3";
 import { parseProfile, treeFileName, listVault, readVaultTree, writeVaultTree } from "./vault.js?v=1";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
 
@@ -355,7 +355,9 @@ async function loadTree(id) {
   }
 
   const bundle = await fetchTreeBundle(tree);
-  VEDIC = bundle.vedic && typeof bundle.vedic === "object" ? bundle.vedic : { gotras: {} };
+  // A tree without its own gotra catalogue uses the one published with the app.
+  const vedic = bundle.vedic || await fetch("data/vedic.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  VEDIC = vedic && typeof vedic === "object" ? vedic : { gotras: {} };
   // Kept so "Save" writes back exactly what this tree came with.
   PARTS = { vedic: bundle.vedic || null, panchangIndex: bundle.panchangIndex || null, panchangFiles: bundle.panchangFiles || {} };
   DATA = bundle.data;

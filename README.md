@@ -20,6 +20,12 @@ tree, and **Export GEDCOM** writes names, dates, places, notes and families for
 other tools. Gotra, nakshatra and the other South Indian fields exist only in
 `.kula` files. **Save** writes a `.kula` file with everything in it.
 
+## The file format
+
+[`docs/format/GUIDE.md`](docs/format/GUIDE.md) describes `.kula`, with a
+complete template in [`docs/format/template.kula`](docs/format/template.kula).
+Share both with anyone, or any tool, that will build a tree.
+
 ## Family vaults
 
 A vault is a password-protected folder in Cloudflare R2. The trees inside are
