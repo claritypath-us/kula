@@ -61,7 +61,7 @@ function vedicMarks(person) {
   const vedic = person?.vedic && typeof person.vedic === "object" ? person.vedic : {};
   const gotra = String(vedic.gotra || "").trim();
   const hasRoots = VEDIC_FIELDS.some((field) => String(vedic[field] || "").trim());
-  return { hasRoots, gotra, hasChart: Boolean(vedic.chart) };
+  return { hasRoots, gotra, hasChart: Boolean(person?.hasChart) };
 }
 
 function marksHTML(person) {

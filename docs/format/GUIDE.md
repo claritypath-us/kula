@@ -114,7 +114,7 @@ person's `families`, `uid`, pravara (from gotra), birth charts and the ritual
 calendar.
 
 Written chart readings are a second step, since they need the calculated chart:
-the owner runs `scripts/generate_jyotish_commentary.py` on a synced tree.
+the owner runs `node scripts/vault.mjs readings my-family.kula`.
 
 ## Use the file
 
@@ -122,13 +122,9 @@ The project owner runs:
 
 ```bash
 node scripts/vault.mjs check my-family.kula            # report mistakes
-node scripts/vault.mjs build my-family.kula            # calculate, save a .built.kula
-node scripts/vault.mjs upload <vault-id> my-family.kula  # calculate and publish
+node scripts/vault.mjs build my-family.kula            # fill in the gaps, save a .built.kula
+node scripts/vault.mjs upload <vault-id> my-family.kula  # publish
 ```
 
 Opening the raw file in KULA, or adding it with **Add or replace a tree** in the
-browser, works too, but shows no charts or calendar. Use `upload` for those.
-
-Keep your original file as the master copy: to change something, edit it and
-`upload` again. The file name in the vault comes from `title`, so keep the title
-the same to replace a tree rather than add a second one.
+browser, works too. Charts and the calendar are computed when the tree is open.

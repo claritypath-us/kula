@@ -76,6 +76,28 @@
                   "place": {
                     "type": "string",
                     "description": "Town, Country"
+                  },
+                  "geo": {
+                    "type": "object",
+                    "description": "Coordinates of the birthplace; without them it is looked up by name",
+                    "additionalProperties": false,
+                    "properties": {
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lon": {
+                        "type": "number"
+                      },
+                      "tz": {
+                        "type": "string",
+                        "description": "IANA name"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lon",
+                      "tz"
+                    ]
                   }
                 }
               },
@@ -90,6 +112,28 @@
                   "place": {
                     "type": "string",
                     "description": "Town, Country"
+                  },
+                  "geo": {
+                    "type": "object",
+                    "description": "Coordinates of the birthplace; without them it is looked up by name",
+                    "additionalProperties": false,
+                    "properties": {
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lon": {
+                        "type": "number"
+                      },
+                      "tz": {
+                        "type": "string",
+                        "description": "IANA name"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lon",
+                      "tz"
+                    ]
                   }
                 }
               },
@@ -139,6 +183,25 @@
                   },
                   "notes": {
                     "type": "string"
+                  },
+                  "reading": {
+                    "type": "object",
+                    "description": "A chart reading written by `vault.mjs readings`",
+                    "additionalProperties": false,
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "date": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ]
                   }
                 }
               },

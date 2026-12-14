@@ -40,9 +40,8 @@ Google Sheet ──(Kula add-on: Export GEDCOM)──▶ <name>_FamilyTree_<time
       │                                              ▼
       │                        node scripts/vault.mjs sync <vault> <tree>
       │                          1. import  → ~/.kula/trees/<tree>/tree.json
-      │                          2. calendar → ~/.kula/trees/<tree>/panchang/
-      │                          3. pack     → one .kula file
-      │                          4. upload   → R2: <vault>/trees/<title>.kula
+      │                          2. pack     → one .kula file
+      │                          3. upload   → R2: <vault>/trees/<title>.kula
       └── the Sheet is the master copy           (old copy → <vault>/history/)
 ```
 
@@ -70,9 +69,8 @@ with `--title "Smith family"`.
 | To change | Do this |
 | --- | --- |
 | A name, date, place, relationship, note or gotra | Edit the Sheet, export, `sync` |
-| An exact birth or death time, or a recorded tithi (calendar only) | Edit `~/.kula/trees/<tree>/panchang-overrides.json`, then `node scripts/vault.mjs upload <vault> <tree>` |
-| A written chart reading | `.venv/bin/python scripts/generate_jyotish_commentary.py --tree ~/.kula/trees/<tree>/tree.json --pid <PID>`, then `upload` |
-| The calendar for a new year | `node scripts/vault.mjs upload <vault> <tree>` |
+| An exact birth or death time, or a recorded tithi | Edit `~/.kula/trees/<tree>/panchang-overrides.json`, then `node scripts/vault.mjs upload <vault> <tree>` |
+| AI chart readings | `node scripts/vault.mjs readings <tree> [--pid <PID>]` with your local model running, then `upload` |
 | A tree that has no Sheet | `download`, edit the `.kula` file (it is JSON), then `upload` it |
 | Undo an upload | In the Cloudflare dashboard, download the copy from `history/` and `upload` it |
 
@@ -81,7 +79,8 @@ tree only in the vault: the next `sync` replaces it. Do not use **Import from
 GEDCOM** and **Save to vault** to update such a tree, because a plain GEDCOM
 import has no gotra, charts or calendar.
 
-Readings survive a later `sync` while that person's chart is unchanged.
+Readings survive a later `sync` while that person's birth date and place are
+unchanged.
 
 ## Reusing the app for another family
 
@@ -90,7 +89,6 @@ Everything specific to an instance lives in configuration or data:
 
 * `docs/config.yml` — title, sheet URL, default person, theme, Google account
   mapping, repo, tab names.
-* `vedic.json` in a tree folder — gotra → pravara mappings, aliases and help text.
 * `tree.json` in a tree folder — generated from the GEDCOM; do not edit by hand.
 
 To start a new instance, copy the repo, change `site.default_person` and
@@ -297,172 +295,78 @@ Two rules keep the lineage and the birth data separate:
   is computed from the jatagam. It is never inherited from a parent or a
   spouse, so family spellings are not copied down the line.
 
-Pravara is **derived from gotra at runtime**. It is never stored in
-`tree.json`, so a stale or contradictory pravara value cannot exist. The
-canonical map is `docs/data/vedic.json`:
+Pravara is **derived from the gotra** and never stored, so the two cannot
+disagree. The gotra catalogue (Bharadwaja, Kashyapa, Srivatsa, Harita and their
+spellings) lives in SURYA VADYAAR, `src/lib/engine/roots.json`. Unknown gotras
+show no invented pravara.
 
-```json
-{
-  "gotras": {
-    "bharadwaja": {
-      "display": "Bharadwaja",
-      "pravara": ["Angirasa", "Barhaspatya", "Bharadwaja"],
-      "type": "Tryarsheya"
-    }
-  }
-}
-```
+## Surya Vadyaar, the family priest
 
-Built-in mappings:
+KULA does no Vedic computation of its own. [SURYA
+VADYAAR](https://claritypath.us/surya-vadyaar/) is a separate app that anyone can
+use without KULA; KULA loads its engine (`lib/vadyaar-engine.js`) and asks it
+for everything:
 
-| Gotra | Pravara | Type |
-| --- | --- | --- |
-| Bharadwaja | Angirasa, Barhaspatya, Bharadwaja | Tryarsheya |
-| Kashyapa | Kashyapa, Avatsara, Naidhruva | Tryarsheya |
-| Srivatsa | Bhargava, Chyavana, Apnavana, Aurva, Jamadagnya | Pancharsheya |
-| Harita | Angirasa, Ambarisha, Yuvanasva | Tryarsheya |
+| In KULA | From the engine |
+| --- | --- |
+| Vedic roots on a profile | Lineage fields, pravara, pravara type and their help text |
+| Jatagam window | The South Indian chart and graha positions |
+| Calendar section | Shraddha, janma nakshatra, birthdays, anniversaries, Amavasya, Purnima, festivals and holidays |
 
-Add aliases (for example `sreevatsa` or `kasyapa`) in the same file. Unknown
-gotras show no invented pravara. The help text and source links also live in
-`docs/data/vedic.json` under `concepts`.
+**Ask Surya Vadyaar** and **Print a wall calendar** open that app with the
+family already loaded. The tree travels in the browser tab's session storage;
+nothing is sent to a server, and private people, sheet e-mail addresses,
+stories and photographs are left out. This needs both apps on one origin, as on
+`claritypath.us`.
 
-## Birth charts (jatagam)
+The `vadyaar:` block of `docs/config.yml` sets the app's address and the place
+where the family's days are reckoned (Chennai unless changed). Deploy SURYA
+VADYAAR before KULA when both change. If the engine's `ENGINE_CONTRACT` changes,
+update `docs/assets/vadyaar.js` to match.
 
-When a person's birth details are complete, their profile also shows a
-**Jatagam** button. It opens one window with the South Indian square chart,
-summary cards (lagna, moon rashi, janma nakshatra), an optional **Jothishi's
-reading**, and a positions table, with a **Print** button for a clean paper
-copy.
+There is no Google Calendar sync and no `.ics` feed in KULA. Surya Vadyaar
+prints the year and can save it as an `.ics` file.
 
-### Narrative commentary (optional, offline AI)
+### Birth charts
 
-The reading section appears only when the chart has `commentary` (and optional
-`traits`); otherwise the window is just the chart and table. Generate readings
-selectively, offline, with a local OpenAI-compatible model (default
-`http://127.0.0.1:8080`):
+A **Jatagam** button appears when a person has a birth **date, time and a
+recognised place**. Charts are computed in the browser and are not stored.
 
-```bash
-T=~/.kula/trees/peru/tree.json
-.venv/bin/python scripts/generate_jyotish_commentary.py --tree $T --pid B002
-.venv/bin/python scripts/generate_jyotish_commentary.py --tree $T --only-missing --limit 5
-.venv/bin/python scripts/generate_jyotish_commentary.py --tree $T --pid B002 --dry-run   # preview prompt + reply
-```
+The safest way to enter the time is a real Google Sheets date-time cell
+(**Format → Number → Date time**, `15/08/1950 14:30`, 24-hour, local time at the
+birthplace). Text such as `15 Aug 1950 14:30` also works. A time of exactly
+`00:00` means "no time given".
 
-Each AI reading is stamped `commentary_meta` (source, model, date) and the
-window labels it *AI-assisted*, "for reflection in the South Indian (Parashari)
-tradition, not as a prediction". A reading you write by hand into
-`commentary` is shown without that label. Commentary is written into
-`tree.json`; `upload` the tree afterwards. Basic markdown (`**bold**`,
-paragraphs, `- ` bullets) is rendered; anything else is escaped.
-
-A chart is computed only when **all three** are present:
-
-- a **DOB with a time**
-- a **POB** (birth place)
-- the `vedic.charts` setting enabled in `docs/config.yml` (on by default)
-
-Otherwise there is no button — date-only births simply show their date.
-
-### Entering birth details
-
-The safest format is a **real Google Sheets date-time cell**:
-
-1. Select the DOB column → **Format → Number → Date time**
-2. Enter values like `15/08/1950 14:30` (dd/mm/yyyy, 24-hour, **local time at
-   the birthplace**)
-
-Text dates also work as a fallback: `15 Aug 1950 14:30`, `August 15, 1950
-2:30 PM`, or ISO `1950-08-15T14:30`. A time of exactly `00:00` means "no time
-given", so no chart is produced. Dates before 1927 must be entered as text
-(Sheets serial numbers for those are only four digits and are ambiguous with
-plain years).
-
-Place names are geocoded automatically from the `POB` column. To pin a place
-that resolves to the wrong town, or to force a timezone, add an override:
+Birthplaces are matched against the app's city list. For a place it does not
+know, the importer records coordinates (`birth.geo`) for timed births, from the
+`places:` overrides in `docs/config.yml`, the `private/geocache.json` cache or
+Nominatim:
 
 ```yaml
 places:
   Valliyur: { lat: 8.3833, lon: 77.6667, tz: "Asia/Kolkata" }
-  Marietta: { lat: 33.9526, lon: -84.5499, tz: "America/New_York" }
 ```
 
-Overrides always win over the `private/geocache.json` cache, which stores
-earlier Nominatim lookups (one request per second). The timezone falls back to
-offline lookup from the coordinates, then to `Asia/Kolkata`.
+### Ritual corrections
 
-### How it is computed
-
-Charts are computed **at import time** — the site stays fully static with no
-backend. The engine is Swiss Ephemeris (`pyswisseph`) using the **Lahiri
-ayanamsa** (sidereal), with the nine grahas (Sun through Ketu, Rahu as the mean
-node) and the lagna from the birth moment. It also supplies the Moon's rashi,
-nakshatra and pada, so the sheet no longer needs `RASHI`, `PADA` or `NAKSHATRA`
-columns (nakshatra is derived, and can also be inherited paternally for people
-without a chart).
-The computed payload is stored at `person.vedic.chart`; `counts.charts` in
-`tree.json` reports how many were built.
+`~/.kula/trees/<tree>/panchang-overrides.json`, keyed by PID, records what the
+family knows better than the calculation: `birth_time`, `death_time`,
+`birth_nakshatra`, `birth_masa`, `death_tithi`, `death_paksha`, `death_masa`,
+`location` or `include: false`. `vault.mjs` merges them into `person.ritual`.
 
 ### Privacy note
 
 A birth chart needs a **birth time and place**, and for living people that
 information is in the tree that everyone with the vault password can read. If
-that is a concern, leave their DOB time blank and no chart is generated. Locations are
-already reduced to city level for living people.
+that is a concern, leave their DOB time blank and no chart is shown. Locations
+are already reduced to city level for living people.
 
-### Troubleshooting
+### AI readings
 
-- **Charts are 0 after import:** DOB cells likely have dates but no times.
-- **A DOB shows the current year with no time:** Google Sheets assigns the
-  current year when you type only a day and month into a date cell. If the
-  year is unknown, enter it as text instead (for example `29 June`); the
-  importer warns about these.
-- **"pyswisseph is not installed" warning:** run the importer with the
-  project virtualenv (`.venv/bin/python scripts/import_gedcom.py`), not the
-  system `python3`.
-- **A place cannot be geocoded:** add it under `places:` in
-  `docs/config.yml`. Use `--offline` to avoid network lookups entirely.
-
-## Panchangam and family tithi calendar
-
-`scripts/panchang/` computes a family's ritual dates from its `tree.json`, using
-Swiss Ephemeris with the **Lahiri ayanamsha**:
-
-- **Shraddha / tarpanam** dates for deceased members, matched on the death
-  tithi and masa (with the lunar month as a tie-breaker).
-- **Janma nakshatra** dates for living members.
-- **Amavasya tarpanam** days, which follow the aparahna rule.
-- Festival markers such as Garuda Panchami, Pongal and Deepavali.
-
-The app shows these in a **Tithis** tab when the tree carries a calendar.
-`vault.mjs sync` and `upload` rebuild it for this year and next and store it
-inside the `.kula` file. There is no public `.ics` feed.
-
-Settings live in the `panchang:` block of `docs/config.yml` (ritual location,
-masa system, aparahna window, event kinds). Per-person corrections go in
-`~/.kula/trees/<tree>/panchang-overrides.json`, keyed by PID.
-
-To inspect a private tree from the command line, name its folder:
-
-```bash
-export KULA_TREE_DIR=~/.kula/trees/peru
-.venv/bin/python -m scripts.panchang list --year 2027 --kind shraddha
-.venv/bin/python -m scripts.panchang explain <PID or name> --year 2027
-.venv/bin/python -m scripts.panchang day --date 2027-01-14
-.venv/bin/python -m scripts.panchang validate
-```
-
-### What the dates mean
-
-Death dates in the sheet are dates only, so the ritual tithi is evaluated
-during **aparahna** (13:30–16:00 by default), not at sunrise. Birth
-nakshatras are evaluated at sunrise unless a birth time is recorded. Solar
-masa is taken at sunrise, matching the Tamil month (Karka = Aadi).
-
-When a tithi occurs twice in one solar month, the engine prefers the
-occurrence in the **same amanta lunar month** as the original event.
-
-Dates derived from a date-only death or birth are marked `medium` confidence;
-add a time in the overrides file to make them exact.
+`node scripts/vault.mjs readings <file.kula | tree>` writes a reading for each
+person whose chart can be cast, using a local OpenAI-compatible model and the
+engine's prompt. It is stored at `person.vedic.reading` and labelled
+*AI-assisted* in the Jatagam window.
 
 ## Configuration
 

@@ -22,38 +22,33 @@ gitignored).
 - Google sign-in needs the serving origins on the OAuth client **and** in
   `config.yml` (see `.agents/gotchas-learned-hard.md`).
 
-## Verified reference dates (regression anchors)
+## Vedic features
 
-- Family anchor (found in tests by its recorded death date): the record says
-  10 Aug 1994 20:00, older notes assumed 11 Aug (sunrise Chaturthi, aparahna
-  Sukla Panchami, Karka/Shravana). That gap is why the feed gives 2026-08-16 and
-  not 2026-08-17. Unresolved: ask the owner which date is right.
-- 2026: 12 Amavasya days, aparahna rule; 2026-11-08 is the Aippasi one.
-  Festivals: Pongal 01-14, Puthandu 04-14, Vinayaka Chaturthi 09-15,
-  Mahalaya 10-10, Deepavali 12-08.
-- Feed sizes: ~160 events/year (30 shraddha, ~98 janma nakshatra, 12–13
-  Amavasya, 12–13 Purnima, ~8 festivals).
+KULA holds no astronomy, festival or lineage rules. They come from the SURYA
+VADYAAR engine (sibling repo `../surya-vadyaar`, loaded at runtime through
+`docs/assets/vadyaar.js`). Change a rule or a date there, with its test, never
+here.
 
 ## Test / check suite
 
 ```bash
-.venv/bin/python -m scripts.panchang validate
-.venv/bin/python -m unittest scripts.test_panchang scripts.test_horoscope scripts.test_import_gedcom
+(cd ../surya-vadyaar && npm run build)   # engine used by the Vedic tests
+.venv/bin/python -m unittest scripts.test_import_gedcom
 node --test scripts/test_frontend.mjs
 ```
 
-Known pre-existing failures: 4 panchang/graph tests in `test_frontend.mjs`
-(see gotchas).
+Known failure with the private tree present: the sheet graph test (see
+gotchas). `VADYAAR_DIST` points the tests at another engine build.
 
 `scripts/test_frontend.mjs` covers the wheel layout and HTML renderer as well.
 
-Headless UI smoke test works: `python3 -m http.server` in `docs/`, then
-`google-chrome --headless=new --dump-dom "http://127.0.0.1:PORT/#/panchang"`.
+Headless UI smoke test: serve `docs/` and the engine's `dist/` from one local
+server and set `vadyaar.dev_url` to match.
 
 ## Topics
 
 Read a topic file only when the task matches its trigger.
 
 - Gotchas learned the hard way: read `.agents/gotchas-learned-hard.md` when the task involves gotchas learned the hard way.
-- Panchangam / tithi calendar: read `.agents/panchangam-tithi-calendar.md` when the task involves panchangam / tithi calendar.
+- Calendar section: read `.agents/panchangam-tithi-calendar.md` when the task involves the calendar or Surya Vadyaar.
 - Project: read `.agents/project.md` when the task involves project.

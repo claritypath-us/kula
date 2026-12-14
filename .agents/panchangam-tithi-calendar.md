@@ -1,17 +1,15 @@
-# Panchangam / tithi calendar (added Nov 2026)
+# Calendar and Vedic features
 
-- Engine: `scripts/panchang/` (config, astronomy, engine, matcher, festivals,
-  sources, ics, server, google_calendar, cli). Wrapper: `scripts/panchangam.py`.
-  Tests: `scripts/test_panchang.py`.
-- Astronomy: Swiss Ephemeris (`pyswisseph`), **Lahiri ayanamsha**, sidereal.
-  Ritual rules: death tithi at **aparahna** (13:30–16:00) when no death time,
-  birth nakshatra at sunrise, solar masa at sunrise (Tamil tradition;
-  `masa_system: solar`), lunar amanta month kept as tie-breaker when a tithi
-  occurs twice in one solar month.
-- Build: `vault.mjs sync`/`upload` runs `build` with `KULA_TREE_DIR` set to the
-  private tree folder (`index.json` + per-year files under `panchang/`), then
-  stores them in the `.kula` file. `explain <PID> --year Y` shows a derivation.
-- Site integration: Tithis tab (`#/panchang`, `#/panchang/<PID>`,
-  `?y=YYYY&k=kind`) rendered by `docs/assets/panchang.js`; the tab hides itself
-  when the tree has no calendar.
-- No CI and no public `.ics` feed: the data is not in the repo.
+- One engine, in SURYA VADYAAR (`../surya-vadyaar/src/lib/engine/`): astronomy,
+  festival rules (`rules.yml`), lineage (`roots.json`), charts, family days.
+- `docs/assets/vadyaar.js` loads it and reshapes its answers; `panchang.js`
+  renders the Calendar section (`#/panchang`); `readings.js` writes AI readings
+  for `vault.mjs readings`.
+- Nothing derived is stored in a `.kula` file (`vedic` and `panchang` are
+  `null`). Per-person ritual corrections live in `person.ritual`, filled from
+  `~/.kula/trees/<id>/panchang-overrides.json` by `vault.mjs`.
+- Locally the engine comes from `vadyaar.dev_url` (`npm run preview` in
+  surya-vadyaar); `vault.mjs` reads `VADYAAR_DIST` or `../surya-vadyaar/dist`.
+- Deploy surya-vadyaar first. Bump `ENGINE_CONTRACT` on both sides for a
+  breaking interface change.
+- No Google Calendar sync and no `.ics` feed here.

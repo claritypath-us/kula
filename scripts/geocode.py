@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Geocode birth places for horoscope computation.
+"""Geocode birth places for SURYA VADYAAR to cast charts.
 
 Resolution order for a place string like "Valliyur" or "Marietta, Georgia":
 

@@ -2,15 +2,17 @@
 //
 // Run with:  node --test scripts/test_frontend.mjs
 //
-// The browser modules are plain ES modules without imports, so they can be
-// loaded through a data: URL without adding a package.json to the site.
+// The browser modules tested here have no static imports, so they can be loaded
+// through a data: URL without adding a package.json to the site. Tests of the
+// Vedic features use the SURYA VADYAAR engine built in the sibling repository
+// (or at $VADYAAR_DIST) and are skipped where it has not been built.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const docs = path.resolve(here, "..", "docs");
@@ -28,7 +30,13 @@ const { layoutOutline, outlineHTML } = await loadModule("assets/list.js");
 const wheelModule = await loadModule("assets/wheel.js");
 const { layoutWheel, wheelHTML, wheelLegendHTML } = wheelModule;
 const { relationship, sentenceFor } = await loadModule("assets/relate.js");
-const { normalizeGotra, pravaraFor } = await loadModule("assets/vedic.js");
+const vadyaar = await loadModule("assets/vadyaar.js");
+const vadyaarDist = process.env.VADYAAR_DIST || path.resolve(here, "..", "..", "surya-vadyaar", "dist");
+const engineFile = path.join(vadyaarDist, "lib", "vadyaar-engine.js");
+const hasEngine = fs.existsSync(engineFile);
+const engine = hasEngine ? await import(pathToFileURL(engineFile).href) : null;
+const cities = hasEngine ? JSON.parse(fs.readFileSync(path.join(vadyaarDist, "data", "cities.json"), "utf8")) : null;
+const engineTest = hasEngine ? test : test.skip;
 const { RASI_BOXES, GRAHA_ORDER, degText, renderSouthIndianChart, renderChartReport, renderJatagam, narrativeHTML, renderReading } =
   await loadModule("assets/chart.js");
 const {
@@ -42,8 +50,6 @@ const familyDir = process.env.KULA_TEST_TREE || path.join(os.homedir(), ".kula",
 const hasFamily = fs.existsSync(path.join(familyDir, "tree.json"));
 const familyTest = hasFamily ? test : test.skip;
 const readFamily = (p, fallback) => (hasFamily ? JSON.parse(fs.readFileSync(path.join(familyDir, p), "utf8")) : fallback);
-
-const vedic = readFamily("vedic.json", { gotras: {}, concepts: {} });
 
 const tree = readFamily("tree.json", { people: [], families: [], notes: [] });
 const people = Object.fromEntries(tree.people.map((p) => [p.id, p]));
@@ -60,6 +66,7 @@ const focus = tree.home || tree.people[0]?.id;
 // Calendar regression anchor, found by its recorded date of death.
 const anchor = tree.people.find((p) => p.death?.date?.startsWith("10 AUG 1994"));
 const anchorId = anchor?.id;
+const familyEngineTest = hasFamily && hasEngine ? test : test.skip;
 
 familyTest("each tree declares its own title, subtitle and generation timestamp", () => {
   assert.ok(tree.title, "family tree should have a title");
@@ -292,44 +299,28 @@ test("partial birth and death records stay safe to render", () => {
   }
 });
 
-familyTest("the Vedic sheet is attached to a person without storing a derived pravara", () => {
+familyEngineTest("the Vedic sheet is attached to a person without storing a derived pravara", () => {
   const vedicPeople = tree.people.filter((p) => p.vedic?.gotra);
   assert.ok(vedicPeople.length >= 1, "at least one person should have Vedic sheet data");
   for (const p of tree.people.filter((p) => p.vedic)) {
     assert.equal(p.vedic.pravara, undefined, `${p.id} must not store a pravara; it is derived`);
   }
   for (const p of vedicPeople) {
-    assert.ok(p.vedic.gotra, `${p.id} Vedic data needs a gotra`);
-    const pravara = pravaraFor(p.vedic.gotra, vedic);
+    const pravara = engine.pravaraFor(p.vedic.gotra);
     assert.ok(pravara, `${p.vedic.gotra} should resolve to a pravara`);
     assert.ok(pravara.rishis.length >= 2);
   }
 });
 
-familyTest("the EMAIL attribute is imported and Iyengar fields are supported", () => {
-  // EMAIL field (Persons tab) - at least one person may have it, but the
-  // field should be preserved in attributes when present
-  const withEmail = tree.people.filter((p) => p.attributes?.EMAIL);
-  for (const p of withEmail) {
+familyTest("the EMAIL attribute is imported and Iyengar fields are text", () => {
+  for (const p of tree.people.filter((p) => p.attributes?.EMAIL)) {
     assert.ok(p.attributes.EMAIL.includes("@"), `${p.id} EMAIL should look like an email`);
   }
-
-  // Iyengar-specific Vedic fields: sampradaya and acharya_thirumaligai
-  // should be carried through into person.vedic when present in the sheet
   for (const p of tree.people.filter((x) => x.vedic)) {
-    if (p.vedic.sampradaya) {
-      assert.equal(typeof p.vedic.sampradaya, "string", `${p.id} sampradaya should be a string`);
-    }
-    if (p.vedic.acharya_thirumaligai) {
-      assert.equal(typeof p.vedic.acharya_thirumaligai, "string", `${p.id} acharya_thirumaligai should be a string`);
+    for (const key of ["sampradaya", "acharya_thirumaligai"]) {
+      if (p.vedic[key]) assert.equal(typeof p.vedic[key], "string", `${p.id} ${key} should be a string`);
     }
   }
-
-  // Concept help must exist for the Iyengar fields so the "i" icons work
-  assert.ok(vedic.concepts.sampradaya?.text, "sampradaya needs concept help text");
-  assert.ok(vedic.concepts.sampradaya?.title, "sampradaya needs a concept title");
-  assert.ok(vedic.concepts.acharya_thirumaligai?.text, "acharya_thirumaligai needs concept help text");
-  assert.ok(vedic.concepts.acharya_thirumaligai?.title, "acharya_thirumaligai needs a concept title");
 });
 
 familyTest("graph layout keeps cards finite, unique and on whole edges", () => {
@@ -566,12 +557,14 @@ familyTest("the list renders disclosure toggles, expand/collapse actions and a l
   assert.ok(collapsedHtml.includes('aria-expanded="false"'), "collapsed branches announce their state");
 });
 
-familyTest("people with Vedic roots and Jatakam charts get marker icons", () => {
-  const L = layoutOutline(index, focus);
-  const vedicPerson = L.rows.find((r) => r.kind === "person" && r.person?.vedic?.gotra);
-  const chartPerson = L.rows.find((r) => r.kind === "person" && r.person?.vedic?.chart);
-  assert.ok(vedicPerson, "fixture should include someone with Vedic roots");
-  assert.ok(chartPerson, "fixture should include someone with a Jatakam chart");
+test("people with Vedic roots and Jatakam charts get marker icons", () => {
+  const people = sample.people.map((p) => ({ ...p, hasChart: p.id === "P3" }));
+  const L = layoutOutline({
+    people: Object.fromEntries(people.map((p) => [p.id, p])),
+    families: Object.fromEntries(sample.families.map((f) => [f.id, f])),
+  }, "P1", {});
+  assert.ok(L.rows.some((r) => r.kind === "person" && r.person?.vedic?.gotra), "the sample records Vedic roots");
+  assert.ok(L.rows.some((r) => r.kind === "person" && r.person?.hasChart), "the sample includes a chart");
 
   const html = outlineHTML(L);
   assert.ok(html.includes("outline-mark vedic"), "Vedic roots use the Om marker");
@@ -860,74 +853,6 @@ test("the wheel route does not auto-open the details panel", () => {
   assert.ok(hidesOnWheel, "wheel view must explicitly hide the details panel");
 });
 
-// ---------- Vedic gotra / pravara ----------
-
-test("gotra normalisation ignores case, spacing, punctuation and a trailing 'gotra'", () => {
-  assert.equal(normalizeGotra("Bharadwaja Gotra"), "bharadwaja");
-  assert.equal(normalizeGotra("  bharad-vaja  "), "bharadvaja");
-  assert.equal(normalizeGotra("Srī Vatsa"), "srivatsa");
-  assert.equal(normalizeGotra(""), "");
-  assert.equal(normalizeGotra(null), "");
-});
-
-familyTest("pravara is derived from gotra with the traditional rishis and type", () => {
-  const expected = {
-    Bharadwaja: {
-      rishis: ["Angirasa", "Barhaspatya", "Bharadwaja"],
-      type: "Tryarsheya",
-    },
-    Kashyapa: {
-      rishis: ["Kashyapa", "Avatsara", "Naidhruva"],
-      type: "Tryarsheya",
-    },
-    Srivatsa: {
-      rishis: ["Bhargava", "Chyavana", "Apnavana", "Aurva", "Jamadagnya"],
-      type: "Pancharsheya",
-    },
-  };
-
-  for (const [gotra, want] of Object.entries(expected)) {
-    const result = pravaraFor(gotra, vedic);
-    assert.ok(result, `${gotra} should resolve`);
-    assert.deepEqual(result.rishis, want.rishis, `${gotra} rishis`);
-    assert.equal(result.type, want.type, `${gotra} type`);
-    assert.equal(result.display, gotra, `${gotra} display name`);
-    assert.ok(result.label.includes(want.rishis.join(", ")), `${gotra} label lists every rishi`);
-    assert.ok(result.label.includes(want.type), `${gotra} label includes the type`);
-    assert.ok(result.about, `${gotra} should carry a short explanation`);
-  }
-});
-
-familyTest("gotra aliases resolve to the same pravara, including a trailing 'gotra'", () => {
-  assert.equal(pravaraFor("Bharadwaja Gotra", vedic).key, "bharadwaja");
-  assert.equal(pravaraFor("Bharadwaj", vedic).key, "bharadwaja");
-  assert.equal(pravaraFor("kasyapa", vedic).key, "kashyapa");
-  assert.equal(pravaraFor("Shrivatsa", vedic).key, "srivatsa");
-  assert.equal(pravaraFor("sreevatsa", vedic).key, "srivatsa");
-  assert.deepEqual(pravaraFor("sreevatsa", vedic).rishis, pravaraFor("Srivatsa", vedic).rishis);
-});
-
-test("unknown or empty gotras do not invent a pravara", () => {
-  assert.equal(pravaraFor("Unknown", vedic), null);
-  assert.equal(pravaraFor("", vedic), null);
-  assert.equal(pravaraFor(null, vedic), null);
-  assert.equal(pravaraFor("Bharadwaja", { gotras: {} }), null);
-});
-
-familyTest("every gotra in vedic.json has a well-formed pravara and concept help", () => {
-  assert.ok(Object.keys(vedic.gotras).length >= 3);
-  for (const [key, entry] of Object.entries(vedic.gotras)) {
-    assert.ok(entry.display, `${key} needs a display name`);
-    assert.ok(Array.isArray(entry.pravara) && entry.pravara.length >= 2, `${key} needs at least two rishis`);
-    assert.ok(entry.pravara.every((r) => typeof r === "string" && r.trim()), `${key} has an empty rishi name`);
-    assert.ok(["Tryarsheya", "Pancharsheya", "Dvarsheya"].includes(entry.type), `${key} has an unknown pravara type`);
-    assert.ok(vedic.concepts[entry.type.toLowerCase()], `${key} type should have concept help`);
-  }
-  for (const key of ["gotra", "pravara", "rashi", "nakshatra", "pada", "lagna", "jatagam"]) {
-    assert.ok(vedic.concepts[key]?.text, `concept ${key} needs help text`);
-  }
-});
-
 // ---------- Jatagam (birth chart) ----------
 
 const SAMPLE_CHART = {
@@ -1011,84 +936,117 @@ test("degText renders degrees as deg°min′ and renderJatagam combines grid + r
   assert.equal(renderJatagam(null), "");
 });
 
-test("chart payloads in tree.json are well formed when present", () => {
-  const withCharts = tree.people.filter((p) => p.vedic?.chart);
-  for (const p of withCharts) {
-    const chart = p.vedic.chart;
-    assert.ok(chart.lagna, `${p.id} chart needs a lagna`);
-    assert.ok(chart.moon?.rashi && chart.moon?.nakshatra, `${p.id} chart needs moon rashi/nakshatra`);
-    assert.ok(chart.moon.pada >= 1 && chart.moon.pada <= 4, `${p.id} moon pada out of range`);
-    assert.equal(Object.keys(chart.planets).length, 9, `${p.id} chart needs nine grahas`);
-    const ra = chart.planets.Ra, ke = chart.planets.Ke;
-    // Zodiacal order for the opposition check, not the South-Indian grid order.
-    const zodiac = ["Mesha", "Vrishabha", "Mithuna", "Kataka", "Simha", "Kanya",
-                    "Tula", "Vrischika", "Dhanus", "Makara", "Kumbha", "Meena"];
-    assert.equal(
-      (zodiac.indexOf(ke.rasi) - zodiac.indexOf(ra.rasi) + 12) % 12, 6,
-      `${p.id}: Ketu must be opposite Rahu`,
-    );
-    // Engine-derived vedic fields mirror the chart.
-    assert.equal(p.vedic.rashi, chart.moon.rashi, `${p.id} rashi should come from the engine`);
-    assert.equal(p.vedic.pada, chart.moon.pada, `${p.id} pada should come from the engine`);
+// ---------- SURYA VADYAAR, the family priest ----------
+
+/** A fresh copy of the sample tree with its members, as the app reads it. */
+function sampleFamily() {
+  const data = bundleLib.readBundle(JSON.parse(read("format/template.kula"))).data;
+  return { data, family: vadyaar.readFamily({ engine, cities }, data) };
+}
+
+test("the SURYA VADYAAR address prefers the development server on localhost only", () => {
+  const config = { url: "/surya-vadyaar/", dev_url: "http://localhost:4173/surya-vadyaar" };
+  assert.equal(vadyaar.vadyaarUrl(config, { hostname: "localhost", href: "http://localhost:8000/" }), "http://localhost:4173/surya-vadyaar/");
+  assert.equal(vadyaar.vadyaarUrl(config, { hostname: "claritypath.us", href: "https://claritypath.us/family/" }), "https://claritypath.us/surya-vadyaar/");
+  assert.equal(vadyaar.vadyaarUrl(undefined, { hostname: "example.org", href: "https://example.org/kula/" }), "https://example.org/surya-vadyaar/");
+});
+
+test("the hand-off leaves out private people, sheet attributes and photographs", () => {
+  const out = vadyaar.handoffTree({
+    title: "T",
+    people: [
+      { id: "A", name: { display: "Ana" }, attributes: { EMAIL: "a@example.com" }, photo: "a.jpg", notes: ["N1"] },
+      { id: "B", name: { display: "Bala" }, hidden: true },
+    ],
+    families: [{ id: "F", mother: "A", children: ["B"], notes: "private" }],
+  });
+  assert.deepEqual(out.people.map((p) => p.id), ["A"]);
+  assert.ok(!JSON.stringify(out).includes("example.com"));
+  assert.ok(!("photo" in out.people[0]) && !("notes" in out.families[0]));
+});
+
+engineTest("the engine offers the interface KULA was written against", () => {
+  assert.equal(engine.ENGINE_CONTRACT, vadyaar.ENGINE_CONTRACT);
+});
+
+engineTest("a chart needs a day, a time and a known birthplace", () => {
+  const { family } = sampleFamily();
+  assert.ok(vadyaar.canCast(family.members.get("P3")), "P3 records all three");
+  assert.ok(!vadyaar.canCast(family.members.get("P4")), "P4 records no time");
+  assert.ok(!vadyaar.canCast(family.members.get("P9")), "P9 records only a year");
+});
+
+engineTest("the engine's chart is drawn by KULA's chart renderer", () => {
+  const { family } = sampleFamily();
+  const chart = vadyaar.chartFor(engine, family.members.get("P3"));
+  assert.equal(Object.keys(chart.planets).length, 9);
+  assert.ok(chart.moon.pada >= 1 && chart.moon.pada <= 4);
+  const signs = RASI_BOXES.map((b) => b.sign);
+  for (const sign of [chart.lagna, ...Object.values(chart.planets).map((g) => g.rasi)]) {
+    assert.ok(signs.includes(sign), `${sign} has no box in the chart`);
   }
+  const html = renderJatagam(chart, { name: "Ravi Vanam" });
+  for (const code of GRAHA_ORDER) assert.ok(html.includes(`graha-${code}`), `${code} missing from the chart`);
+  assert.equal(chart.commentary, undefined);
+  const read = vadyaar.chartFor(engine, { ...family.members.get("P3"), reading: { text: "Calm.", model: "m", date: "2026-01-01" } });
+  assert.ok(renderReading(read).includes("AI-assisted"));
 });
 
-// ---------- Panchangam (tithi calendar) ----------
-
-const panchangIndex = readFamily("panchang/index.json", { years: [] });
-const panchangYears = Object.fromEntries(
-  panchangIndex.years.map((y) => [y, readFamily(`panchang/panchang-${y}.json`)]),
-);
-
-test("the panchang feed is tied to the tree: person events reference real people", () => {
-  for (const [year, payload] of Object.entries(panchangYears)) {
-    assert.ok(payload.events.length > 0, `${year} should have events`);
-    const uids = payload.events.map((e) => e.uid);
-    assert.equal(new Set(uids).size, uids.length, `${year} has duplicate uids`);
-    for (const event of payload.events) {
-      assert.ok(event.date.startsWith(year), `${event.uid} is outside ${year}`);
-      assert.ok(KIND_LABELS[event.kind], `${event.uid} has an unknown kind ${event.kind}`);
-      if (event.person_id) {
-        assert.ok(people[event.person_id], `${event.uid} references ${event.person_id}, who is not in tree.json`);
-      }
-    }
+engineTest("the calendar feed is computed from the tree and names its members", () => {
+  const { data, family } = sampleFamily();
+  const chennai = engine.DEFAULT_RITUAL_PLACE;
+  const { events } = vadyaar.yearFeed(engine, 2026, family, chennai);
+  const ids = new Set(data.people.map((p) => p.id));
+  for (const event of events) {
+    assert.ok(event.date.startsWith("2026"), `${event.summary} is outside 2026`);
+    assert.ok(KIND_LABELS[event.kind], `unknown kind ${event.kind}`);
+    if (event.person_id) assert.ok(ids.has(event.person_id), `${event.person_id} is not in the tree`);
   }
+  assert.deepEqual(events.map((e) => e.date), events.map((e) => e.date).sort());
+  const of = (pid) => events.filter((e) => e.person_id === pid).map((e) => e.kind).sort();
+  assert.deepEqual(of("P1"), ["shraddha"], "the departed have a shraddha and nothing else");
+  assert.deepEqual(of("P3"), ["gregorian_birthday", "janma_nakshatra"]);
+  const festival = (name) => events.filter((e) => e.kind === "festival" && e.summary.includes(name)).map((e) => e.date);
+  assert.deepEqual(festival("Deepavali"), ["2026-11-08"]);
+  assert.deepEqual(festival("Vinayaka Chaturthi"), ["2026-09-14"]);
 });
 
-familyTest("the anchor shraddha lands on Garuda Panchami", () => {
-  const event = panchangYears[2026].events.find((e) => e.person_id === anchorId && e.kind === "shraddha");
-  assert.ok(event, "the anchor should have a 2026 shraddha");
-  // Date depends on the recorded death time (time present => tithi at death
-  // time; absent => aparahna). Assert the identity, not a stale calendar date.
-  assert.match(event.date, /^2026-08-1[67]$/);
-  assert.equal(event.tithi?.paksha, "Sukla");
-  assert.ok([4, 5].includes(event.tithi?.index), `unexpected tithi index ${event.tithi?.index}`);
+engineTest("calendar rows link members to the tree and never leak raw HTML", () => {
+  const { data, family } = sampleFamily();
+  const byId = Object.fromEntries(data.people.map((p) => [p.id, p]));
+  const { events } = vadyaar.yearFeed(engine, 2026, family, engine.DEFAULT_RITUAL_PLACE);
+  const shraddha = events.find((e) => e.person_id === "P1");
+  const html = eventRowHTML(shraddha, { personFor: (id) => byId[id], displayName: (p) => p.name.display });
+  assert.ok(html.includes('data-focus="P1"') && html.includes("Arjun Vanam"));
+  assert.ok(eventDetail(shraddha).includes("Bharadwaja"));
+  assert.ok(filterEvents(events, { person: "P1" }).every((e) => e.person_id === "P1"));
+  assert.ok(filterEvents(events, { kind: "shraddha" }).every((e) => e.kind === "shraddha"));
+  const hostile = eventRowHTML({ date: "2026-01-01", kind: "festival", summary: "<img src=x>" }, {});
+  assert.ok(!hostile.includes("<img"), "summary text must be escaped");
+  const groups = groupByMonth(events);
+  assert.equal(groups[0].label, "January 2026");
+  assert.ok(listHTML(groups[0].events, {}).includes("group-label"));
+  assert.ok(listHTML([], {}).includes("No days match"));
 });
 
-test("festivals never repeat on consecutive days", () => {
-  for (const [year, payload] of Object.entries(panchangYears)) {
-    const byName = {};
-    for (const event of payload.events.filter((e) => e.kind === "festival")) {
-      (byName[event.summary] ||= []).push(event.date);
-    }
-    for (const [name, dates] of Object.entries(byName)) {
-      assert.equal(dates.length, 1, `${name} repeats in ${year}: ${dates.join(", ")}`);
-    }
-  }
-});
-
-familyTest("sankranti festivals land on the ingress day, once", () => {
-  // Solar ingress happens once a year; the sign check must not be confused
-  // by the exact boundary instant (it was: Puthandu appeared on Apr 14 AND
-  // May 15 on a different Swiss Ephemeris build).
-  const fests = (y) => Object.fromEntries(
-    panchangYears[y].events.filter((e) => e.kind === "festival").map((e) => [e.summary, e.date]),
-  );
-  assert.equal(fests(2026)["Puthandu (Tamil New Year)"], "2026-04-14");
-  assert.equal(fests(2026)["Pongal"], "2026-01-14");
-  assert.equal(fests(2026)["Vinayaka Chaturthi"], "2026-09-15");
-  assert.equal(fests(2026)["Deepavali"], "2026-12-08");
-  assert.equal(fests(2027)["Puthandu (Tamil New Year)"], "2027-04-14");
+engineTest("createPanchang loads years lazily and person views span every year", async () => {
+  const { data, family } = sampleFamily();
+  const byId = Object.fromEntries(data.people.map((p) => [p.id, p]));
+  const panchang = createPanchang({
+    fetchJson: async (file) => vadyaar.yearFeed(engine, Number(/(\d{4})\.json$/.exec(file)[1]), family, engine.DEFAULT_RITUAL_PLACE),
+    personFor: (id) => byId[id],
+    displayName: (p) => p.name.display,
+    yearsText: () => "",
+    formatDate: (iso) => iso,
+    today: () => new Date("2026-06-01T12:00:00"),
+  });
+  panchang.useIndex(vadyaar.feedIndex(2026));
+  assert.equal(panchang.state.year, 2026, "the current year is the default");
+  assert.deepEqual(panchang.events(), [], "events load lazily");
+  await panchang.prefetchAll();
+  panchang.state.person = "P1";
+  assert.deepEqual(panchang.events().map((e) => e.date.slice(0, 4)), ["2026", "2027"]);
+  assert.ok(panchang.personRowsHTML("P1").includes("Shraddha 2026"));
 });
 
 test("panchang label helpers format kinds, months and weekdays", () => {
@@ -1097,94 +1055,6 @@ test("panchang label helpers format kinds, months and weekdays", () => {
   assert.equal(monthLabel("2026-08"), "August 2026");
   assert.deepEqual(dayParts("2026-08-17"), { day: 17, dow: "Mon" });
   assert.ok(KIND_ORDER.includes("shraddha"));
-});
-
-familyTest("filterEvents narrows by person, kind and the tree's display name", () => {
-  const events = panchangYears[2026].events;
-  const personNameFor = (pid) => people[pid]?.name?.display || "";
-  assert.ok(filterEvents(events, { person: anchorId }).every((e) => e.person_id === anchorId));
-  assert.ok(filterEvents(events, { kind: "shraddha" }).every((e) => e.kind === "shraddha"));
-  // Names are matched from tree.json, not from the event payload.
-  const byTreeName = filterEvents(events, { q: anchor.name.display.toLowerCase(), personNameFor });
-  assert.ok(byTreeName.some((e) => e.person_id === anchorId), "search should match the tree name");
-  const byFestival = filterEvents(events, { q: "garuda" });
-  assert.ok(byFestival.some((e) => (e.festivals || []).some((f) => f.includes("Garuda"))));
-  assert.equal(filterEvents(events, { kind: "amavasya", q: "lakshmi" }).length, 0);
-});
-
-familyTest("eventDetail picks nakshatra for janma, tithi for shraddha, masa for the rest", () => {
-  const shraddha = panchangYears[2026].events.find((e) => e.person_id === anchorId);
-  assert.ok(eventDetail(shraddha).includes("Sukla Panchami"));
-  const janma = panchangYears[2026].events.find((e) => e.kind === "janma_nakshatra");
-  assert.ok(eventDetail(janma).includes(janma.nakshatra.name));
-  const amavasya = panchangYears[2026].events.find((e) => e.kind === "amavasya");
-  assert.equal(eventDetail(amavasya), amavasya.masa.label);
-});
-
-familyTest("eventRowHTML links members to the tree and never leaks raw HTML", () => {
-  const helpers = {
-    personFor: (id) => people[id],
-    displayName: (p) => p.name.display,
-    yearsText: () => "1940 – 1994",
-  };
-  const shraddha = panchangYears[2026].events.find((e) => e.person_id === anchorId);
-  const html = eventRowHTML(shraddha, helpers);
-  assert.ok(html.includes(`data-focus="${anchorId}"`), "the name should navigate to the person");
-  assert.ok(html.includes(anchor.name.display));
-  assert.ok(html.includes("Garuda Panchami"));
-  assert.ok(html.includes('class="panchang-kind"'));
-
-  const generic = eventRowHTML(panchangYears[2026].events.find((e) => e.kind === "amavasya"), helpers);
-  assert.ok(!generic.includes("data-focus"), "a panchang-wide day has no person link");
-  assert.ok(generic.includes("Amavasya Tarpanam"));
-
-  const hostile = eventRowHTML({ date: "2026-01-01", kind: "festival", summary: "<img src=x>" }, helpers);
-  assert.ok(!hostile.includes("<img"), "summary text must be escaped");
-});
-
-familyTest("listHTML groups by month in date order", () => {
-  const groups = groupByMonth(panchangYears[2026].events);
-  assert.equal(groups[0].label, "January 2026");
-  const flat = groups.flatMap((g) => g.events.map((e) => e.date));
-  assert.deepEqual(flat, [...flat].sort(), "groups must keep chronological order");
-  const html = listHTML(groups[0].events, {});
-  assert.ok(html.includes("group-label"));
-  assert.ok(listHTML([], {}).includes("No tithis"));
-});
-
-familyTest("createPanchang loads years lazily and person views span every year", async () => {
-  const files = { "data/trees/family/panchang/index.json": panchangIndex };
-  for (const year of panchangIndex.years) {
-    files[`data/trees/family/panchang/panchang-${year}.json`] = panchangYears[year];
-  }
-  const panchang = createPanchang({
-    fetchJson: async (url) => {
-      if (url in files) return files[url];
-      throw new Error(`unexpected fetch: ${url}`);
-    },
-    basePath: "data/trees/family/panchang",
-    personFor: (id) => people[id],
-    displayName: (p) => p.name.display,
-    yearsText: () => "",
-    formatDate: (iso) => iso,
-    today: () => new Date("2026-06-01T12:00:00"),
-  });
-  assert.equal(panchang.useIndex(panchangIndex), panchangIndex);
-  assert.equal(panchang.available, true);
-  assert.equal(panchang.state.year, 2026, "the current year is the default");
-  assert.deepEqual(panchang.events(), [], "events load lazily");
-
-  await panchang.ensureYear(2026);
-  assert.equal(panchang.events().length, panchangYears[2026].events.length);
-
-  await panchang.prefetchAll();
-  panchang.state.person = anchorId;
-  const mine = panchang.events();
-  assert.deepEqual(mine.map((e) => e.date), ["2026-08-17", "2027-08-06"],
-    "a person view lists that member's tithis across all years");
-  const rows = panchang.personRowsHTML(anchorId);
-  assert.ok(rows.includes("Shraddha 2026") && rows.includes("2026-08-17"));
-  assert.ok(panchang.feedUrl().endsWith("panchang.ics"));
 });
 
 test("a lone full-circle arc is drawn as two half-turns, not an empty path", () => {
@@ -1302,17 +1172,17 @@ test("the reading section appears only when a narrative exists and labels AI tex
 
 // ---------- Bundle ----------
 
-test("a bundle round-trips a tree, gives everyone a uid and drops the public feed", () => {
+test("a bundle round-trips a tree, gives everyone a uid and stores nothing derived", () => {
   const tree = JSON.parse(read("format/template.kula")).tree;
-  const b = bundleLib.makeBundle({ tree, panchangIndex: { feed: "panchang.ics", years: [2026] }, panchangFiles: { "panchang-2026.json": { events: [] } } });
+  const b = bundleLib.makeBundle({ tree });
   assert.ok(b.tree.people.every((p) => /^[0-9a-f-]{36}$/.test(p.uid)), "every person has a uid");
   assert.equal(new Set(b.tree.people.map((p) => p.uid)).size, b.tree.people.length, "uids are unique");
   assert.ok(!("uid" in tree.people[0]), "the source tree is not modified");
-  assert.equal(b.panchang.index.feed, null);
+  assert.equal(b.vedic, null);
+  assert.equal(b.panchang, null);
   const back = bundleLib.readBundle(JSON.parse(JSON.stringify(b)));
   assert.equal(back.data.people.length, tree.people.length);
   assert.equal(back.data.people[0].id, tree.people[0].id, "the old id stays as the key");
-  assert.deepEqual(Object.keys(back.panchangFiles), ["panchang-2026.json"]);
   assert.equal(bundleLib.readBundle(tree).data.people.length, tree.people.length, "a bare tree.json still opens");
   assert.throws(() => bundleLib.readBundle({ hello: 1 }), /not a KULA tree/);
 });

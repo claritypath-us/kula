@@ -1,13 +1,13 @@
 import { layoutTree } from "./layout.js?v=9";
-import { layoutOutline, outlineHTML } from "./list.js?v=9";
+import { layoutOutline, outlineHTML } from "./list.js?v=10";
 import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.js?v=13";
 import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=9";
-import { pravaraFor } from "./vedic.js?v=8";
-import { renderJatagam } from "./chart.js?v=11";
+import { loadVadyaar, vadyaarUrl, readFamily, canCast, yearFeed, feedIndex, chartFor, openVadyaar, DEFAULT_URL } from "./vadyaar.js?v=1";
+import { renderJatagam } from "./chart.js?v=12";
 import { parseGedcom, toGedcom } from "./gedcom.js?v=2";
-import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=3";
+import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=4";
 import { parseProfile, treeFileName, listVault, readVaultTree, writeVaultTree } from "./vault.js?v=1";
-import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=8";
+import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=9";
 
 const DEFAULTS = {
   site: { title: "Family Tree", subtitle: "", intro: "", footer: "", default_person: "home", repo: "" },
@@ -25,11 +25,12 @@ const DEFAULTS = {
   text: {
     search_placeholder: "Find a family member…", tree_tab: "Tree", people_tab: "Everyone",
     stories_tab: "Stories", set_me: "This is me", view_tree: "Tree",
-    panchang_tab: "Tithis",
+    panchang_tab: "Calendar",
     view_vertical: "Vertical", view_horizontal: "Horizontal", view_list: "List", view_wheel: "Wheel",
     tagged_people: "Tagged relatives",
     read_story: "Read story", back: "Back",
   },
+  vadyaar: { url: DEFAULT_URL, dev_url: "" },
   presets: {},
 };
 
@@ -76,7 +77,10 @@ function merge(base, extra) {
 let CFG = DEFAULTS;
 let DATA = null;
 let IDX = null;
-let VEDIC = { gotras: {} };
+// SURYA VADYAAR, the family priest: { engine, cities, url }, or null when it
+// could not be loaded. FAMILY is the open tree as the engine reads it.
+let PRIEST = null;
+let FAMILY = null;
 let PANCHANG = null;
 const state = {
   focus: null, view: "tree", orientation: "vertical", selected: null, layout: null,
@@ -95,8 +99,6 @@ const state = {
   // Tree/List focus: the person whose line is kept at full strength.
   lineFocus: null,
 };
-/** Vedic catalogue and panchang files of the open tree, so Save keeps them. */
-let PARTS = { vedic: null, panchangIndex: null, panchangFiles: {} };
 let googleReady = false;
 let eventsBound = false;
 
@@ -263,67 +265,70 @@ async function loadTree(id) {
   if (!tree) throw new Error(`Unknown tree ${id}`);
   state.tree = id;
 
-  const bundle = await fetchTreeBundle(tree);
-  // A tree without its own gotra catalogue uses the one published with the app.
-  const vedic = bundle.vedic || await fetch("data/vedic.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  VEDIC = vedic && typeof vedic === "object" ? vedic : { gotras: {} };
-  // Kept so "Save" writes back exactly what this tree came with.
-  PARTS = { vedic: bundle.vedic || null, panchangIndex: bundle.panchangIndex || null, panchangFiles: bundle.panchangFiles || {} };
-  DATA = bundle.data;
+  DATA = (await fetchTreeBundle(tree)).data;
   IDX = buildIndex(DATA);
-
-  PANCHANG = createPanchang({
-    fetchJson: bundle.panchangBase === ""
-      // A bundle carries its panchang files; there is nothing to fetch.
-      ? (url) => {
-        const file = PARTS.panchangFiles[url.split("/").pop()];
-        return file ? Promise.resolve(file) : Promise.reject(new Error(`${url}: not in this file`));
-      }
-      : (url) => fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${url}: ${r.status}`)))),
-    basePath: bundle.panchangBase,
-    personFor: (pid) => IDX.people[pid],
-    displayName,
-    yearsText,
-    formatDate,
-  });
-  PANCHANG.useIndex(bundle.panchangIndex);
+  await callPriest();
 
   finishBoot();
 }
 
 /**
- * Read a tree's files from wherever it lives.
+ * Hand the open tree to SURYA VADYAAR for its Vedic roots, charts and calendar.
+ * The tree still opens, without them, when the engine cannot be reached.
+ *
+ * @returns {Promise<void>}
+ */
+async function callPriest() {
+  FAMILY = null;
+  const url = vadyaarUrl(CFG.vadyaar, location);
+  try {
+    PRIEST ||= await loadVadyaar(url);
+    FAMILY = readFamily(PRIEST, DATA);
+  } catch (err) {
+    console.warn("SURYA VADYAAR is not available:", err);
+  }
+  // Marks for the outline; not enumerable, so Save never writes it.
+  for (const p of DATA.people) {
+    if (canCast(FAMILY?.members.get(p.id))) Object.defineProperty(p, "hasChart", { value: true, configurable: true });
+  }
+  const family = FAMILY;
+  PANCHANG = createPanchang({
+    fetchJson: (file) => Promise.resolve(yearFeed(PRIEST.engine, Number(/(\d{4})\.json$/.exec(file)[1]), family, ritualPlace())),
+    basePath: "",
+    personFor: (pid) => IDX.people[pid],
+    displayName,
+    yearsText,
+    formatDate,
+  });
+  PANCHANG.useIndex(family ? feedIndex(new Date().getFullYear()) : null);
+}
+
+/** @returns {Object} Where this tree's days are reckoned: config.yml's `ritual_place`, else Chennai. */
+function ritualPlace() {
+  const at = CFG.vadyaar?.ritual_place;
+  if (!at?.timezone) return PRIEST.engine.DEFAULT_RITUAL_PLACE;
+  return { name: at.name || "", lat: at.latitude, lon: at.longitude, elevation: at.elevation_m || 0, timeZone: at.timezone };
+}
+
+/**
+ * Read a tree from wherever it lives.
  *
  * @param {Object} tree Tree entry (`kind` is "json" or "local").
- * @returns {Promise<{data: Object, vedic: Object|null, panchangIndex: Object|null, panchangBase: string}>}
- *   Parsed data; `panchangBase` is "" when the panchang files travel with the tree.
+ * @returns {Promise<{data: Object}>} Parsed data.
  * @throws {Error} When the file is missing or is not a family tree.
  */
 async function fetchTreeBundle(tree) {
-  if (tree.kind === "local") {
-    return {
-      data: tree.data,
-      vedic: tree.vedic || null,
-      panchangIndex: tree.panchangIndex || null,
-      panchangBase: "",
-      panchangFiles: tree.panchangFiles || {},
-    };
-  }
-  const { base, href: url } = tree;
-  const getJson = (u) => fetch(u, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (tree.kind === "local") return { data: tree.data };
   let res;
   try {
-    res = await fetch(url, { cache: "no-cache" });
+    res = await fetch(tree.href, { cache: "no-cache" });
   } catch {
     throw new Error("Could not reach that link. Check the address, or ask the owner to allow this site (CORS).");
   }
   if (!res.ok) throw new Error(`Could not load the tree (${res.status}). Check the link.`);
   let parsed;
   try { parsed = await res.json(); } catch { throw new Error("That link did not return a KULA tree."); }
-  const parts = readBundle(parsed);
-  if (parsed.schema === BUNDLE_SCHEMA) return { ...parts, panchangBase: "" };
-  const [vedic, panchangIndex] = await Promise.all([getJson(`${base}/vedic.json`), getJson(`${base}/panchang/index.json`)]);
-  return { data: parts.data, vedic, panchangIndex, panchangBase: `${base}/panchang` };
+  return readBundle(parsed);
 }
 
 function finishBoot() {
@@ -362,11 +367,14 @@ function finishBoot() {
   document.querySelector(".app").dataset.view = "ready";
 
   if (PANCHANG.available) {
-    PANCHANG.prefetchAll().then(() => {
-      if (!IDX) return; // the visitor went back to the picker meanwhile
-      if (state.selected) selectPerson(state.selected);
-      if (parseHash().route === "panchang") renderPanchang();
-    });
+    // Computing two years takes a moment: let the tree paint first.
+    setTimeout(() => {
+      PANCHANG.prefetchAll().then(() => {
+        if (!IDX) return; // the visitor went back to the picker meanwhile
+        if (state.selected) selectPerson(state.selected);
+        if (parseHash().route === "panchang") renderPanchang();
+      });
+    }, 300);
   }
 }
 
@@ -478,9 +486,9 @@ function applyText() {
   $("#tab-people").textContent = text.people_tab;
   $("#tab-stories").textContent = narratives.section_title || text.stories_tab;
   $("#tab-stories").hidden = !(narratives.enabled && IDX.stories.length);
-  $("#tab-panchang").textContent = text.panchang_tab || "Tithis";
+  $("#tab-panchang").textContent = text.panchang_tab || "Calendar";
   $("#tab-panchang").hidden = !PANCHANG?.available;
-  $("#panchang-heading").textContent = CFG.panchang?.name || text.panchang_tab || "Tithis";
+  $("#panchang-heading").textContent = CFG.panchang?.name || text.panchang_tab || "Calendar";
   $("#stories-heading").textContent = narratives.section_title || text.stories_tab;
   const views = $$("#view-switch button");
   views[0].textContent = text.view_tree || "Tree";
@@ -707,7 +715,7 @@ function bindPicker() {
 /**
  * Register an in-memory tree (from a file or a vault) and open it.
  *
- * @param {Object} parts `data`, plus optional `vedic`, `panchangIndex`, `panchangFiles`.
+ * @param {{data: Object}} parts Tree data.
  * @param {string} id Id prefix.
  * @param {string} subtitle Subtitle fallback.
  * @param {string} [vaultFile] File name in the vault, when it came from one.
@@ -754,7 +762,7 @@ async function importGedcom(file) {
     showPicker(err?.message || "That GEDCOM could not be read.");
     return;
   }
-  await openInMemory({ data, vedic: null, panchangIndex: null, panchangFiles: {} }, "gedcom", "Imported from GEDCOM. Use Save to keep it.");
+  await openInMemory({ data }, "gedcom", "Imported from GEDCOM. Use Save to keep it.");
 }
 
 /**
@@ -773,13 +781,13 @@ async function openVaultTree() {
  * Add or replace a tree in the unlocked vault, asking before replacing.
  *
  * @param {string} file Tree file name.
- * @param {Object} parts `data`, plus optional `vedic`, `panchangIndex`, `panchangFiles`.
+ * @param {{data: Object}} parts Tree data.
  * @returns {Promise<boolean>} False when the visitor cancelled.
  */
 async function saveToVault(file, parts) {
   const { profile, password } = state.vault;
   if (state.vault.trees.some((t) => t.file === file) && !window.confirm(`Replace “${file}” in the vault? The old copy is kept in its history.`)) return false;
-  const bundle = makeBundle({ tree: parts.data, vedic: parts.vedic, panchangIndex: parts.panchangIndex, panchangFiles: parts.panchangFiles });
+  const bundle = makeBundle({ tree: parts.data });
   await writeVaultTree(profile, password, file, bundle);
   Object.assign(state.vault, await listVault(profile, password));
   return true;
@@ -796,7 +804,7 @@ async function saveOpenTreeToVault() {
   const btn = $("#save-vault");
   btn.disabled = true;
   try {
-    if (await saveToVault(file, { data: DATA, ...PARTS })) window.alert(`Saved to ${state.vault.label} as ${file}.`);
+    if (await saveToVault(file, { data: DATA })) window.alert(`Saved to ${state.vault.label} as ${file}.`);
   } catch (err) {
     window.alert(err?.message || "Could not save to the vault.");
   } finally {
@@ -805,13 +813,13 @@ async function saveOpenTreeToVault() {
 }
 
 /**
- * Save the open tree as a KULA file (tree, Vedic data and panchang together).
+ * Save the open tree as a KULA file.
  *
  * @returns {void}
  */
 function saveKula() {
   if (!DATA) return;
-  const bundle = makeBundle({ tree: DATA, vedic: PARTS.vedic, panchangIndex: PARTS.panchangIndex, panchangFiles: PARTS.panchangFiles });
+  const bundle = makeBundle({ tree: DATA });
   download(JSON.stringify(bundle), "kula", "application/json");
 }
 
@@ -912,15 +920,8 @@ function attributeValue(person, key) {
   return "";
 }
 
+// Recorded details that are not lineage, shown after the roots.
 const VEDIC_LABELS = {
-  veda: "Veda",
-  shakha: "Shakha",
-  sutra: "Sutra",
-  purvikam: "Purvikam",
-  kula_devatha: "Kula Devatha",
-  sampradaya: "Sampradaya",
-  acharya_thirumaligai: "Acharya Thirumaligai",
-  parvata: "Parvata",
   rashi: "Rashi",
   nakshatra: "Nakshatra",
   pada: "Pada",
@@ -930,46 +931,36 @@ const VEDIC_LABELS = {
   notes: "Notes",
 };
 
+/**
+ * A person's Vedic roots: gotra, pravara and the other lineage rows come from
+ * SURYA VADYAAR; recorded extras follow.
+ *
+ * @param {Object} person Person in the tree.
+ * @returns {{fields: Object[], helps: Object}|null} Rows and their explanations.
+ */
 function vedicFor(person) {
   if (!person || person.hidden) return null;
   const vedic = person.vedic && typeof person.vedic === "object" ? person.vedic : {};
-  const gotra = String(vedic.gotra || attributeValue(person, "gotra") || "").trim();
-  const pravara = pravaraFor(gotra, VEDIC);
-  const concepts = VEDIC.concepts || {};
   const fields = [];
   const helps = {};
-  // "chart" holds the computed jatagam payload; it renders via the Jatagam
-  // button, not as a text field.
-  const seen = new Set(["gotra", "pravara", "chart"]);
-
-  const addHelp = (key, extraText = "", source = "") => {
-    const concept = concepts[key];
-    if (!concept && !extraText) return;
-    const parts = [concept?.text, extraText].filter(Boolean);
-    if (!parts.length) return;
-    helps[key] = {
-      title: concept?.title || key,
-      text: parts.join(" "),
-      source: source || concept?.source || "",
-    };
+  const engine = PRIEST?.engine;
+  // These hold the chart and reading, which the Jatagam window shows.
+  const seen = new Set(["pravara", "chart", "reading"]);
+  const help = (key) => {
+    const found = engine?.rootHelp(key);
+    if (found) helps[key] = found;
   };
+  const push = (key, label, value) => fields.push({ key, label, html: esc(value) });
 
-  addHelp("vedic_roots");
-  if (gotra) {
-    fields.push({ key: "gotra", label: "Gotra", html: esc(gotra) });
-    addHelp("gotra", pravara?.about || "", pravara?.source || "");
-  }
-  if (pravara) {
-    fields.push({ key: "pravara", label: "Pravara", html: esc(pravara.rishis.join(", ")) });
-    addHelp("pravara");
-    if (pravara.type) {
-      const typeKey = pravara.type.toLowerCase();
-      seen.add(typeKey);
-      fields.push({ key: typeKey, label: "Pravara type", html: esc(pravara.type) });
-      addHelp(typeKey);
+  help("vedic_roots");
+  if (engine) {
+    const member = FAMILY?.members.get(person.id);
+    for (const row of member ? engine.vedicRoots(member) : []) {
+      push(row.key, row.label, row.value);
+      if (row.help) helps[row.key] = row.help;
     }
+    for (const field of engine.ROOT_FIELDS) seen.add(field.kulaKey);
   }
-
   for (const [key, label] of Object.entries(VEDIC_LABELS)) {
     seen.add(key);
     const value = String(vedic[key] ?? attributeValue(person, key) ?? "").trim();
@@ -980,31 +971,16 @@ function vedicFor(person) {
       }
       continue;
     }
-    fields.push({ key, label, html: esc(value) });
-    addHelp(key);
+    push(key, label, value);
+    help(key);
   }
-
   for (const [key, value] of Object.entries(vedic)) {
     if (seen.has(key) || value == null || value === "") continue;
-    fields.push({
-      key,
-      label: key.replace(/[_.]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-      html: esc(value),
-    });
-  }
-  for (const [key, value] of Object.entries(person.attributes || {})) {
-    const match = key.match(/^vedic\.(.+)$/);
-    if (!match || seen.has(match[1]) || value == null || value === "") continue;
-    fields.push({
-      key: match[1],
-      label: match[1].replace(/[_.]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-      html: esc(value),
-    });
-    addHelp(match[1]);
+    push(key, key.replace(/[_.]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), value);
   }
 
   if (!fields.length) return null;
-  return { fields, helps, gotra, pravara };
+  return { fields, helps };
 }
 
 // ---------- Jatagam (birth chart) modal ----------
@@ -1013,19 +989,21 @@ let chartReturnFocus = null;
 
 function openJatagam(pid) {
   const p = IDX?.people[pid];
-  const chart = p?.vedic?.chart;
+  const member = FAMILY?.members.get(pid);
   const modal = $("#chart-modal");
   const body = $("#chart-body");
-  if (!p || !chart || !modal || !body) return;
+  if (!p || !canCast(member) || !modal || !body) return;
+  const chart = chartFor(PRIEST.engine, member);
   const birthText = [p.birth?.date, p.birth?.place].filter(Boolean).join(" · ");
   const html = renderJatagam(chart, {
     name: p.name?.display || pid,
     birthText,
-    disclaimer: VEDIC?.disclaimer || "",
+    disclaimer: PRIEST.engine.ROOTS_DISCLAIMER,
   });
   if (!html) return;
   $("#chart-title").textContent = `Jatagam — ${p.name?.display || pid}`;
   body.innerHTML = html;
+  $("#chart-ask").dataset.id = pid;
   chartReturnFocus = document.activeElement;
   modal.hidden = false;
   document.body.classList.add("chart-open");
@@ -2030,7 +2008,7 @@ function personPanelHTML(p) {
   if (state.meId === p.id) buttons.push(`<button class="btn" type="button" data-action="unme">Clear “me”</button>`);
   else if (!p.hidden) buttons.push(`<button class="btn" type="button" data-action="me" data-id="${esc(p.id)}">${esc(CFG.text.set_me)}</button>`);
   if (vedic) buttons.push(`<button class="btn vedic-btn" type="button" data-action="vedic" aria-expanded="false" aria-controls="vedic-${esc(p.id)}">Vedic roots</button>`);
-  if (p.vedic?.chart) buttons.push(`<button class="btn jatagam-btn" type="button" data-action="jatagam" data-id="${esc(p.id)}">Jatagam</button>`);
+  if (canCast(FAMILY?.members.get(p.id))) buttons.push(`<button class="btn jatagam-btn" type="button" data-action="jatagam" data-id="${esc(p.id)}">Jatagam</button>`);
   parts.push(`<div class="actions">${buttons.join("")}</div>`);
 
   if (vedic) {
@@ -2046,10 +2024,11 @@ function personPanelHTML(p) {
     const helpPayload = JSON.stringify(vedic.helps || {}).replace(/</g, "\\u003c");
     parts.push(`<section class="vedic-section" id="vedic-${esc(p.id)}" data-vedic="1" hidden>
       <div class="section-title">Vedic roots <button class="info-btn" type="button" data-info-key="vedic_roots" aria-label="About Vedic roots">i</button></div>
-      <p class="vedic-lead">Gotra and pravara are derived from gotra and recited in Vedic rites.</p>
+      <p class="vedic-lead">From Surya Vadyaar, the family priest. The pravara follows from the gotra.</p>
       <ul class="facts vedic-facts">${rows}</ul>
       <div class="vedic-help" data-vedic-help hidden></div>
       <script type="application/json" data-vedic-helps>${helpPayload}</script>
+      ${PRIEST ? `<p><button class="btn" type="button" data-action="vadyaar" data-id="${esc(p.id)}">Ask Surya Vadyaar</button></p>` : ""}
     </section>`);
   }
 
@@ -2072,12 +2051,12 @@ function personPanelHTML(p) {
     parts.push(`<div class="section-title">Life</div><ul class="facts">${facts.join("")}</ul>`);
   }
 
-  // Ritual dates from the panchangam feed (built from this same tree).
+  // Ritual dates, computed from this tree by Surya Vadyaar.
   if (PANCHANG?.available && !p.hidden) {
     const tithiRows = PANCHANG.personRowsHTML(p.id);
     if (tithiRows) {
       parts.push(`<div class="section-title">Tithis</div><ul class="facts">${tithiRows}</ul>
-        <p><button class="btn" type="button" data-action="panchang" data-id="${esc(p.id)}">Open in ${esc(CFG.text.panchang_tab || "Tithis")}</button></p>`);
+        <p><button class="btn" type="button" data-action="panchang" data-id="${esc(p.id)}">Open in ${esc(CFG.text.panchang_tab || "Calendar")}</button></p>`);
     }
   }
 
@@ -2469,18 +2448,24 @@ function renderPanchang() {
   const banner = $("#panchang-person-banner");
   if (PANCHANG.state.person && IDX.people[PANCHANG.state.person]) {
     banner.hidden = false;
-    banner.innerHTML = `Tithis for <strong>${esc(nameOf(PANCHANG.state.person))}</strong>, all years. <button class="btn" type="button" data-panchang-action="clear-person">Show everyone</button>`;
+    banner.innerHTML = `Dates for <strong>${esc(nameOf(PANCHANG.state.person))}</strong>, all years. <button class="btn" type="button" data-panchang-action="clear-person">Show everyone</button>`;
   } else {
     banner.hidden = true;
     banner.innerHTML = "";
   }
-  const sub = $("#panchang-subscribe");
-  if (sub && !sub.dataset.done) {
-    const feed = PANCHANG.feedUrl();
-    sub.innerHTML = feed ? `<a href="${esc(feed)}">Subscribe to the calendar (.ics)</a>` : "";
-    sub.dataset.done = "1";
-  }
   $("#panchang-list").innerHTML = panchangListHTML(PANCHANG.events(), PANCHANG.helpers);
+}
+
+/**
+ * Open Surya Vadyaar with this family, on one person's page when given.
+ *
+ * @param {string} [pid] Person id.
+ * @param {string} [page] Section to open.
+ * @returns {void}
+ */
+function askVadyaar(pid = "", page = "profile") {
+  if (!PRIEST || !DATA) return;
+  openVadyaar(PRIEST.url, DATA, IDX.people[pid]?.uid || "", page);
 }
 
 // ---------- Stories ----------
@@ -2945,6 +2930,7 @@ function bindEvents() {
       return openJatagam(t.dataset.id);
     }
     if (t.dataset.action === "panchang") return go("panchang", t.dataset.id);
+    if (t.dataset.action === "vadyaar") return askVadyaar(t.dataset.id);
     if (t.dataset.action === "close") return hidePanel();
     if (t.dataset.action === "me") {
       setMe(t.dataset.id);
@@ -3048,6 +3034,8 @@ function bindEvents() {
     PANCHANG.state.kind = e.target.value;
     renderPanchang();
   });
+  $("#panchang-print").addEventListener("click", () => askVadyaar("", "profile"));
+  $("#chart-ask").addEventListener("click", (e) => askVadyaar(e.currentTarget.dataset.id));
   $("#panchang-filter").addEventListener("input", (e) => {
     PANCHANG.state.q = e.target.value;
     renderPanchang();

@@ -33,7 +33,7 @@
           <a href="#/tree" data-tab="tree" id="tab-tree">Tree</a>
           <a href="#/people" data-tab="people" id="tab-people">Everyone</a>
           <a href="#/stories" data-tab="stories" id="tab-stories" hidden>Stories</a>
-          <a href="#/panchang" data-tab="panchang" id="tab-panchang" hidden>Tithis</a>
+          <a href="#/panchang" data-tab="panchang" id="tab-panchang" hidden>Calendar</a>
         </nav>
         <div class="search" role="search">
           <input id="search" type="search" autocomplete="off" placeholder="Find a family member…" aria-label="Search people">
@@ -187,14 +187,14 @@
 
       <section class="view view-panchang" id="view-panchang" hidden>
         <div class="list-head">
-          <h2 id="panchang-heading">Tithis</h2>
+          <h2 id="panchang-heading">Calendar</h2>
           <div class="panchang-filters">
             <select id="panchang-year" aria-label="Year"></select>
             <select id="panchang-kind" aria-label="Event type"></select>
-            <input id="panchang-filter" type="search" placeholder="Search names or festivals…" aria-label="Search tithis">
+            <input id="panchang-filter" type="search" placeholder="Search names or festivals…" aria-label="Search the calendar">
           </div>
         </div>
-        <p class="panchang-lead">Ritual dates computed from the family tree: shraddha (death tithi) and janma nakshatra for each member, plus Amavasya, Purnima and festival days. <span id="panchang-subscribe"></span></p>
+        <p class="panchang-lead">Family days, festivals and moon days, reckoned by Surya Vadyaar. <button class="btn" type="button" id="panchang-print">Print a wall calendar</button></p>
         <p class="panchang-person-banner" id="panchang-person-banner" hidden></p>
         <div class="panchang-list" id="panchang-list"></div>
       </section>
@@ -215,6 +215,7 @@
       <div class="chart-head">
         <h2 id="chart-title">Jatagam</h2>
         <div class="chart-actions">
+          <button class="btn" type="button" id="chart-ask">Ask Surya Vadyaar</button>
           <button class="btn" type="button" data-chart="print">Print</button>
           <button class="close" type="button" data-chart="close" aria-label="Close">×</button>
         </div>
@@ -226,6 +227,6 @@
   <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
 
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=24"></script>
+  <script type="module" src="assets/app.js?v=25"></script>
 </body>
 </html>

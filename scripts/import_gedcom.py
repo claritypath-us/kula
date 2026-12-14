@@ -27,11 +27,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-# Re-use the horoscope/geocode helpers for parity with the old importer.
+# Birthplaces are geocoded here; everything Vedic is computed by SURYA VADYAAR.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import geocode  # noqa: E402
-import horoscope  # noqa: E402
-import jyotish_ai  # noqa: E402
 
 try:
     import yaml
@@ -605,132 +603,36 @@ def build_graph(people_by_id: dict[str, Any], families: list[dict[str, Any]]) ->
     return {"nodes": nodes, "edges": edges}
 
 
-def inherit_vedic(people_by_id: dict[str, Any], families: list[dict[str, Any]]):
-    """Copy gotra/veda/shakha/sutra/kula_devatha from father to child.
+def locate_births(people_by_id: dict[str, Any], config: dict[str, Any]) -> int:
+    """Record where each timed birth took place, for casting the birth chart.
 
-    Mirrors the old sheet importer so children inherit their paternal lineage.
+    Only births with a time are looked up: a chart needs one, and no other
+    place is sent to the geocoder.
+
+    Args:
+        people_by_id (dict[str, Any]): People, modified in place.
+        config (dict[str, Any]): Parsed docs/config.yml.
+
+    Returns:
+        int: Number of births located.
     """
-    children_by_family: dict[str, list[str]] = {}
-    for fam in families:
-        children_by_family.setdefault(fam["id"], []).extend(fam.get("children", []))
-
-    VEDIC_INHERIT_FIELDS = ["gotra", "veda", "shakha", "sutra", "kula_devatha"]
-
-    def father_of(pid: str, visited: set[str] | None = None) -> str | None:
-        visited = visited or set()
-        if pid in visited:
-            return None
-        visited.add(pid)
-        for fam in families:
-            if pid in fam.get("children", []) and fam.get("father"):
-                return fam["father"]
-        return None
-
-    def paternal_value(pid: str, field: str, visited: set[str] | None = None):
-        visited = visited or set()
-        if pid in visited:
-            return None
-        visited.add(pid)
-        person = people_by_id.get(pid)
-        if not person:
-            return None
-        vedic = person.get("vedic") or {}
-        value = vedic.get(field, "").strip()
-        if value:
-            return value
-        return paternal_value(father_of(pid, set(visited)), field, visited)
-
-    for person in people_by_id.values():
-        vedic = person.setdefault("vedic", {})
-        for field in VEDIC_INHERIT_FIELDS:
-            if vedic.get(field, "").strip():
-                continue
-            inherited = paternal_value(person["id"], field)
-            if inherited:
-                vedic[field] = inherited
-
-    # A woman marries into her husband's lineage; nakshatra stays with her.
-    for fam in families:
-        husband = people_by_id.get(fam.get("father") or "")
-        wife = people_by_id.get(fam.get("mother") or "")
-        if not husband or not wife:
-            continue
-        husband_vedic = husband.get("vedic") or {}
-        wife_vedic = wife.setdefault("vedic", {})
-        for field in VEDIC_INHERIT_FIELDS:
-            value = husband_vedic.get(field, "").strip()
-            if value and wife_vedic.get(field, "").strip() != value:
-                wife_vedic[field] = value
-
-
-def compute_charts(people_by_id: dict[str, Any], config: dict[str, Any]) -> int:
-    """Compute sidereal birth charts for people with date, time and place."""
-    if horoscope.swe is None:
-        return 0
-
-    charts_enabled = (config.get("vedic") or {}).get("charts", True)
-    if not charts_enabled:
-        return 0
-
-    places_cfg = (config.get("places") or {})
-    geocache_path = config.get("_geocache") or str(
+    places_cfg = config.get("places") or {}
+    cache = config.get("_geocache") or str(
         Path(__file__).resolve().parent.parent / "private" / "geocache.json"
     )
-
-    chart_inputs = []
+    count = 0
     for person in people_by_id.values():
         birth = person.get("birth") or {}
-        if not birth.get("date") or not birth.get("place"):
-            continue
-        # The site only stores charts when a time is present.
-        if not re.search(r"\d{1,2}:\d{2}", birth["date"]):
-            continue
-        parsed = horoscope.parse_birth(birth["date"])
-        if not parsed or not parsed[1]:
-            continue
-        dt = parsed[1]
-        chart_inputs.append((person, dt, birth["place"]))
-
-    count = 0
-    for person, dt, pob in chart_inputs:
-        try:
-            loc = geocode.geocode(pob, places_cfg, geocache_path)
-            if not loc:
-                continue
-            chart = horoscope.compute_chart(dt, loc["lat"], loc["lon"], loc["tz"])
-            if chart:
-                vedic = person.setdefault("vedic", {})
-                vedic["chart"] = chart
-                moon = chart.get("moon", {})
-                vedic["rashi"] = moon.get("rashi")
-                vedic["nakshatra"] = moon.get("nakshatra")
-                vedic["pada"] = moon.get("pada")
-                count += 1
-        except Exception as exc:  # pragma: no cover - optional dependency
-            print(f"Chart failed for {person['id']}: {exc}", file=sys.stderr)
-    return count
-
-
-def generate_commentaries(people_by_id: dict[str, Any], config: dict[str, Any]) -> int:
-    """Generate AI jothishi commentary for charts when enabled in config."""
-    ai_cfg = (config.get("vedic") or {}).get("ai_commentary") or {}
-    if not ai_cfg.get("enabled"):
-        return 0
-
-    count = 0
-    for person in people_by_id.values():
-        chart = (person.get("vedic") or {}).get("chart")
-        if not chart or chart.get("commentary"):
+        if not birth.get("place") or not re.search(r"\d{1,2}:\d{2}", birth.get("date") or ""):
             continue
         try:
-            result = jyotish_ai.commentary_for_chart(chart, config)
-            if result:
-                chart["commentary"] = result["commentary"]
-                if result.get("traits"):
-                    chart["traits"] = result["traits"]
-                count += 1
-        except Exception as exc:  # pragma: no cover - optional LLM dependency
-            print(f"AI commentary failed for {person['id']}: {exc}", file=sys.stderr)
+            found = geocode.geocode(birth["place"], places_cfg, cache)
+        except OSError as exc:
+            print(f"Could not locate the birthplace of {person['id']}: {exc}", file=sys.stderr)
+            continue
+        if found:
+            birth["geo"] = {"lat": found["lat"], "lon": found["lon"], "tz": found["tz"]}
+            count += 1
     return count
 
 
@@ -739,7 +641,6 @@ def build_tree(gedcom_path: Path, config: dict[str, Any], tree_id: str) -> dict[
     records = parse_gedcom(gedcom_path)
     people_by_id, notes_by_xref, xref_to_id = build_people(records)
     families = build_families(records, people_by_id, xref_to_id)
-    inherit_vedic(people_by_id, families)
 
     # Clean up temporary fields and finalize birth/death objects.
     for person in people_by_id.values():
@@ -783,8 +684,7 @@ def build_tree(gedcom_path: Path, config: dict[str, Any], tree_id: str) -> dict[
         else:
             home = ""
 
-    chart_count = compute_charts(people_by_id, config)
-    commentary_count = generate_commentaries(people_by_id, config)
+    locate_births(people_by_id, config)
 
     people = list(people_by_id.values())
     graph = build_graph(people_by_id, families)
@@ -822,8 +722,6 @@ def build_tree(gedcom_path: Path, config: dict[str, Any], tree_id: str) -> dict[
             "families": len(families),
             "stories": len(stories),
             "notes": len(notes),
-            "charts": chart_count,
-            "commentaries": commentary_count,
             "places": len(places_set),
         },
         "people": people,
@@ -989,7 +887,7 @@ def keep_readings(tree: dict[str, Any], out_path: Path) -> None:
     """Carry written chart readings over a re-import.
 
     Readings are added to ``tree.json`` after import, so the Sheet does not have
-    them. One is kept only while the person's computed chart is unchanged.
+    them. One is kept only while the birth date and place are unchanged.
 
     Args:
         tree (dict[str, Any]): Freshly built tree, modified in place.
@@ -1000,20 +898,27 @@ def keep_readings(tree: dict[str, Any], out_path: Path) -> None:
     """
     if not out_path.exists():
         return
-    extra = ("commentary", "commentary_meta", "traits")
 
-    def chart_of(person: dict[str, Any]) -> dict[str, Any]:
-        return (person.get("vedic") or {}).get("chart") or {}
+    def born(person: dict[str, Any]) -> tuple[Any, Any]:
+        birth = person.get("birth") or {}
+        return birth.get("date"), birth.get("place")
 
-    def computed(chart: dict[str, Any]) -> dict[str, Any]:
-        # Compared by value: a file rewritten by JavaScript turns 10.0 into 10.
-        return {k: v for k, v in chart.items() if k not in extra}
+    def reading_of(person: dict[str, Any]) -> dict[str, Any] | None:
+        vedic = person.get("vedic") or {}
+        if vedic.get("reading"):
+            return vedic["reading"]
+        # Trees written before SURYA VADYAAR kept the text on a stored chart.
+        chart = vedic.get("chart") or {}
+        if not chart.get("commentary"):
+            return None
+        meta = chart.get("commentary_meta") or {}
+        return {"text": chart["commentary"], "model": meta.get("model", ""), "date": meta.get("generated", "")}
 
-    old = {p["id"]: chart_of(p) for p in json.loads(out_path.read_text(encoding="utf-8"))["people"]}
+    old = {p["id"]: p for p in json.loads(out_path.read_text(encoding="utf-8"))["people"]}
     for person in tree["people"]:
-        chart, before = chart_of(person), old.get(person["id"]) or {}
-        if chart and before and not chart.get("commentary") and computed(chart) == computed(before):
-            chart.update({k: before[k] for k in extra if k in before})
+        before = old.get(person["id"])
+        if before and born(before) == born(person) and reading_of(before):
+            person.setdefault("vedic", {})["reading"] = reading_of(before)
 
 
 def main(argv=None):
@@ -1092,8 +997,7 @@ def main(argv=None):
     print(f"Wrote {out_path}")
     print(
         f"  people: {tree['counts']['people']}, "
-        f"families: {tree['counts']['families']}, "
-        f"charts: {tree['counts']['charts']}"
+        f"families: {tree['counts']['families']}"
     )
 
 

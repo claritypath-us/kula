@@ -14,7 +14,7 @@
 - **No tree ships with the site.** Trees are opened from a vault, a link or a
   file. `scripts/import_gedcom.py --gedcom <path> --tree <id>` writes to
   `~/.kula/trees/<id>/`. Each tree carries its own `title` and `subtitle`.
-- Config: `docs/config.yml` (site, theme, auth, `panchang:` block,
+- Config: `docs/config.yml` (site, theme, auth, `vadyaar:` block,
   `source.tabs`, and the script-written `vaults:`).
 - Python work always uses the uv-managed venv: `uv venv && uv sync`, then
   `.venv/bin/python`. Dependency declarations live in `pyproject.toml`;
@@ -72,7 +72,7 @@
 ## Opening trees (no preload)
 
 - KULA's own schema is canonical. A **bundle** (`.kula`, `docs/assets/bundle.js`)
-  is one JSON file holding tree + Vedic catalogue + panchang files. It is what
+  is one JSON file holding the tree; nothing derived is stored. It is what
   Save writes, Open reads and a vault stores. GEDCOM (`gedcom.js`) is import and
   export only; the app does not open GEDCOM files or links.
 - Every person/family gets a `uid` (UUID) when bundled. `id` (e.g. `A001`) stays
@@ -92,7 +92,5 @@
 ## Jatagam window
 
 One window (chart, summary cards, "Jothishi's reading", positions table). The
-reading shows only when `vedic.chart.commentary` exists; text stamped
-`commentary_meta.source == "ai"` is labelled AI-assisted. Generate selectively
-offline: `scripts/generate_jyotish_commentary.py --tree ~/.kula/trees/<id>/tree.json --pid <PID>` or
-`--only-missing --limit 5`.
+reading shows only when `vedic.reading` exists and is labelled AI-assisted.
+Write readings with `node scripts/vault.mjs readings <tree> --pid <PID>`.

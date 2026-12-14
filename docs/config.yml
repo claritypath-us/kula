@@ -113,85 +113,22 @@ narratives:
   section_title: "Stories"
 
 # ---------------------------------------------------------------------
-#  Vedic data and birth charts (jatagam)
+#  Vedic roots, birth charts and the family calendar
+#  All of it is computed in the browser by the SURYA VADYAAR engine, loaded
+#  from that app. KULA keeps no rules of its own.
 # ---------------------------------------------------------------------
-vedic:
-  # When true, a sidereal birth chart is computed at import time for every
-  # person whose DOB includes a time AND who has a POB. The Jatagam button
-  # appears on their profile. Requires the optional venv dependencies:
-  #   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-  # then run the importer with .venv/bin/python.
-  charts: true
-
-  # AI-generated "digital jothishi" commentary for each computed chart.
-  # Set enabled: true and ensure llama.cpp (or another OpenAI-compatible
-  # endpoint) is running. Commentary is written into tree.json at import time.
-  ai_commentary:
-    enabled: false
-    url: "http://127.0.0.1:8080/v1/chat/completions"
-    model: "local"
-    temperature: 0.7
-    max_tokens: 400
-    # system_prompt: override the default prompt if you prefer a different style
-
-# ---------------------------------------------------------------------
-#  Panchangam and family tithi calendar
-#  The engine reads the generated tree.json, so run the importer first.
-#  Build the feed with:
-#      .venv/bin/python -m scripts.panchang build --years 2026,2027
-#  `node scripts/vault.mjs upload` rebuilds the calendar of a private tree
-#  and stores it inside the .kula file in the vault.
-# ---------------------------------------------------------------------
-panchang:
-  years: [2026, 2027]
-  # Ritual location. Chennai is the family's Tamil home base; each person can
-  # override this in docs/data/panchang-overrides.json.
-  location:
+vadyaar:
+  # Where the app is served, relative to this site. Both sit on the same host
+  # at claritypath.us and on GitHub Pages.
+  url: "/surya-vadyaar/"
+  # Used on localhost: run `npm run build && npm run preview` in surya-vadyaar.
+  dev_url: "http://localhost:4173/surya-vadyaar/"
+  # Where the family's days are reckoned.
+  ritual_place:
     name: Chennai
     latitude: 13.0827
     longitude: 80.2707
     elevation_m: 10
-    timezone: Asia/Kolkata
-  # solar follows the Tamil/Kerala Iyer masam (Karka = Aadi). Use
-  # lunar_amanta or lunar_purnimanta for North Indian lunar months.
-  masa_system: solar
-  # Death tithi is taken at aparahna (13:30-16:00) when no time is recorded.
-  # Birth nakshatra is taken at sunrise when no time is recorded.
-  death_tithi_reference: aparahna
-  birth_nakshatra_reference: sunrise
-  nakshatra_reference: sunrise
-  event_mode: all-day
-  reminders_days: [1]
-  aparahna_start: "13:30"
-  aparahna_end: "16:00"
-  include:
-    amavasya: true
-    purnima: true
-    ekadasi: false
-    pradosham: false
-    shraddha: true
-    janma_nakshatra: true
-    festivals: true
-    living_members: true
-    deceased_members: true
-    private_members: false
-  sources:
-    kind: tree
-    # Family trees are private and not part of the site: run with
-    # KULA_TREE_DIR=~/.kula/trees/<id>.
-    # Optional hand-entered times, explicit tithi/masa, and per-person
-    # ritual locations. See docs/data/panchang-overrides.json.
-    overrides: docs/data/panchang-overrides.json
-    feed_name: panchang.ics
-  server:
-    host: 127.0.0.1
-    port: 8082
-    public_url: ""
-    cache_seconds: 300
-  google:
-    calendar_id: primary
-    credentials_file: private/google-credentials.json
-    token_file: private/google-token.json
     timezone: Asia/Kolkata
 
 # Hand-verified geocodes for birth places. These always win over the cached

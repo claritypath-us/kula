@@ -1,9 +1,9 @@
 // KULA bundle.
 //
-// A *bundle* is one JSON document holding everything a tree needs: the tree
-// itself (the "kula.site/2.0" model), the optional Vedic catalogue, and the
-// optional panchang feed (index + per-year files). It is the `.kula` file
-// format, on a device and in a family vault.
+// A *bundle* is one JSON document holding everything a tree needs. It is the
+// `.kula` file format, on a device and in a family vault. Vedic data and the
+// calendar are not stored: SURYA VADYAAR computes them from the tree. The
+// `vedic` and `panchang` keys are kept, empty, for older readers.
 
 export const BUNDLE_SCHEMA = "kula.bundle/1";
 
@@ -12,8 +12,8 @@ export const BUNDLE_SCHEMA = "kula.bundle/1";
  * @property {string} schema Always {@link BUNDLE_SCHEMA}.
  * @property {string} saved_at ISO timestamp.
  * @property {Object} tree Tree data (`people`, `families`, …).
- * @property {Object|null} vedic Vedic catalogue (vedic.json) or null.
- * @property {{index: Object|null, files: Record<string, Object>}} panchang Panchang index and year files.
+ * @property {null} vedic Unused.
+ * @property {null} panchang Unused.
  */
 
 /**
@@ -21,29 +21,19 @@ export const BUNDLE_SCHEMA = "kula.bundle/1";
  *
  * @param {Object} parts Pieces to bundle.
  * @param {Object} parts.tree Tree data.
- * @param {Object|null} [parts.vedic] Vedic catalogue.
- * @param {Object|null} [parts.panchangIndex] Panchang index.json contents.
- * @param {Record<string, Object>} [parts.panchangFiles] Year files by file name (`panchang-2026.json`).
  * @returns {Bundle} The bundle, with a UUID on every person and family.
  */
-export function makeBundle({ tree, vedic = null, panchangIndex = null, panchangFiles = {} }) {
+export function makeBundle({ tree }) {
   const copy = JSON.parse(JSON.stringify(tree));
   ensureUids(copy);
-  const index = panchangIndex ? { ...panchangIndex, feed: null } : null; // no public .ics for a private tree
-  return {
-    schema: BUNDLE_SCHEMA,
-    saved_at: new Date().toISOString(),
-    tree: copy,
-    vedic: vedic || null,
-    panchang: { index, files: panchangFiles || {} },
-  };
+  return { schema: BUNDLE_SCHEMA, saved_at: new Date().toISOString(), tree: copy, vedic: null, panchang: null };
 }
 
 /**
  * Validate a parsed bundle (or a bare tree.json) and unpack it.
  *
  * @param {Object} obj Parsed JSON.
- * @returns {{data: Object, vedic: Object|null, panchangIndex: Object|null, panchangFiles: Record<string, Object>}} Parts.
+ * @returns {{data: Object}} Parts.
  * @throws {Error} When the object is not a KULA bundle or tree.
  */
 export function readBundle(obj) {
@@ -53,12 +43,7 @@ export function readBundle(obj) {
   }
   normalizeTree(tree);
   ensureUids(tree);
-  return {
-    data: tree,
-    vedic: obj?.schema === BUNDLE_SCHEMA ? obj.vedic || null : null,
-    panchangIndex: obj?.schema === BUNDLE_SCHEMA ? obj.panchang?.index || null : null,
-    panchangFiles: obj?.schema === BUNDLE_SCHEMA ? obj.panchang?.files || {} : {},
-  };
+  return { data: tree };
 }
 
 /**

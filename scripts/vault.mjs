@@ -13,7 +13,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import readline from "node:readline/promises";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..");
@@ -24,6 +24,9 @@ const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
 const load = async (file) => import(`data:text/javascript;base64,${Buffer.from(fs.readFileSync(path.join(repo, file), "utf8")).toString("base64")}`);
 const bundleLib = await load("docs/assets/bundle.js");
 const vaultLib = await load("docs/assets/vault.js");
+// These import each other, so they are loaded as files.
+const vadyaarLib = await import(new URL("../docs/assets/vadyaar.js", import.meta.url));
+const readingsLib = await import(new URL("../docs/assets/readings.js", import.meta.url));
 const worker = await load("worker/src/index.js");
 
 const USAGE = `KULA family vaults
@@ -35,17 +38,18 @@ const USAGE = `KULA family vaults
   node scripts/vault.mjs passwords <vault-id>
       Replace both passwords of a vault.
   node scripts/vault.mjs sync <vault-id> <tree name> [export.ged]
-      Google Sheet to vault in one step: import the GEDCOM export, rebuild the
-      calendar, upload. Without a file, the newest *_FamilyTree_*.ged in your
-      Downloads folder is used.
+      Google Sheet to vault in one step: import the GEDCOM export and upload.
+      Without a file, the newest *_FamilyTree_*.ged in your Downloads folder is
+      used.
   node scripts/vault.mjs build <file.kula> [out.kula]
-      Calculate lineage, birth charts and calendar for a tree made elsewhere.
+      Check and complete a tree made elsewhere. Lineage, charts and the calendar
+      are computed by SURYA VADYAAR when the tree is opened.
   node scripts/vault.mjs readings <file.kula | tree name> [--pid ID]
-      Add AI chart readings with your local model (llama.cpp). A .kula file is
-      built and updated in place (original kept as .bak); upload it afterwards.
+      Add AI chart readings with your local model (llama.cpp), using the engine
+      from ../surya-vadyaar/dist (or VADYAAR_DIST). A .kula file is updated in
+      place (original kept as .bak); upload it afterwards.
   node scripts/vault.mjs upload <vault-id> <file.kula | tree folder | tree name>
-      Put a tree in a vault (a .kula file is built first). A tree name such as "peru" means ~/.kula/trees/peru;
-      its calendar is rebuilt for this year and next, then it is packed.
+      Put a tree in a vault. A tree name such as "peru" means ~/.kula/trees/peru.
   node scripts/vault.mjs download <vault-id> <name.kula>
       Save a copy of a tree from the vault into the current folder.
   node scripts/vault.mjs check <file.kula>
@@ -259,27 +263,9 @@ function uuid5(name, namespace = "6ba7b811-9dad-11d1-80b4-00c04fd430c8") {
 }
 
 /**
- * Rebuild a tree folder's calendar for this year and next, so uploads are current.
- *
- * @param {string} dir Tree folder.
- * @returns {void}
- */
-function buildCalendar(dir) {
-  const python = path.join(repo, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
-  if (!fs.existsSync(python)) {
-    console.warn('Calendar not rebuilt: run "uv sync" first. Uploading what is there.');
-    return;
-  }
-  const year = new Date().getFullYear();
-  const res = spawnSync(python, ["-m", "scripts.panchang", "build", "--years", `${year},${year + 1}`], {
-    cwd: repo, env: { ...process.env, KULA_TREE_DIR: dir }, encoding: "utf8",
-  });
-  if (res.status !== 0) throw new Error(`Calendar build failed:\n${res.stdout}${res.stderr}`);
-}
-
-/**
- * Calculate what a `.kula` file made elsewhere cannot carry: paternal lineage,
- * birth charts and the ritual calendar. Everything typed in the file is kept.
+ * Check a `.kula` file made elsewhere and complete what the app can work out.
+ * Vedic data and the calendar are not added: SURYA VADYAAR computes them when
+ * the tree is opened.
  *
  * @param {string} file Path to the `.kula` file.
  * @returns {{name: string, bundle: Object}} Completed bundle.
@@ -287,23 +273,31 @@ function buildCalendar(dir) {
 function buildKula(file) {
   const source = JSON.parse(fs.readFileSync(file, "utf8"));
   if (source.schema !== bundleLib.BUNDLE_SCHEMA) throw new Error("That is not a .kula file.");
+  if (!source.tree?.people || !source.tree?.families) throw new Error(bundleLib.validateTree(source.tree).join("\n"));
   const problems = bundleLib.validateTree(source.tree);
-  if (!source.tree?.people || !source.tree?.families) throw new Error(problems.join("\n"));
   if (problems.length) console.warn(`Check these (continuing):\n- ${problems.join("\n- ")}`);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kula-build-"));
-  try {
-    const res = spawnSync(venvPython(), [path.join(repo, "scripts", "enrich_kula.py"), file, dir], { cwd: repo, stdio: "inherit" });
-    if (res.status !== 0) throw new Error("Could not calculate the tree.");
-    buildCalendar(dir);
-    const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
-    const tree = bundleLib.normalizeTree(readJson(path.join(dir, "tree.json")));
-    const pdir = path.join(dir, "panchang");
-    const files = {};
-    for (const f of fs.readdirSync(pdir)) if (/^panchang-\d{4}\.json$/.test(f)) files[f] = readJson(path.join(pdir, f));
-    const bundle = bundleLib.makeBundle({ tree, vedic: source.vedic, panchangIndex: readJson(path.join(pdir, "index.json")), panchangFiles: files });
-    return { name: vaultLib.treeFileName(tree.title), bundle };
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+  const tree = bundleLib.normalizeTree(source.tree);
+  return { name: vaultLib.treeFileName(tree.title), bundle: bundleLib.makeBundle({ tree }) };
+}
+
+/**
+ * Put the hand-kept times and tithis of a tree folder's overrides file on the
+ * people they belong to.
+ *
+ * @param {string} dir Tree folder.
+ * @param {Object} tree Tree data, modified in place.
+ * @returns {void}
+ */
+function applyOverrides(dir, tree) {
+  const file = path.join(dir, "panchang-overrides.json");
+  if (!fs.existsSync(file)) return;
+  const people = JSON.parse(fs.readFileSync(file, "utf8")).people || {};
+  const keys = ["birth_time", "death_time", "birth_nakshatra", "birth_masa", "death_tithi", "death_paksha", "death_masa", "include", "location"];
+  for (const person of tree.people) {
+    const found = people[person.id];
+    if (!found) continue;
+    const ritual = Object.fromEntries(keys.filter((k) => found[k] !== undefined && found[k] !== "").map((k) => [k, found[k]]));
+    if (Object.keys(ritual).length) person.ritual = { ...person.ritual, ...ritual };
   }
 }
 
@@ -312,23 +306,13 @@ function readSource(source) {
   const named = path.join(home, "trees", source || "");
   const full = source && !fs.existsSync(source) && fs.existsSync(named) ? named : path.resolve(source || "");
   if (!source || !fs.existsSync(full)) throw new Error(`Not found: ${source || "(nothing given)"}`);
-  const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
   if (!fs.statSync(full).isDirectory()) return buildKula(full);
-  buildCalendar(full);
-  const tree = readJson(path.join(full, "tree.json"));
+  const tree = JSON.parse(fs.readFileSync(path.join(full, "tree.json"), "utf8"));
   const key = path.basename(full);
   for (const p of tree.people) p.uid ||= uuid5(`${key}:person:${p.id}`);
   for (const f of tree.families) f.uid ||= uuid5(`${key}:family:${f.id}`);
-  const vedic = path.join(full, "vedic.json");
-  const pdir = path.join(full, "panchang");
-  const files = {};
-  let index = null;
-  if (fs.existsSync(pdir)) {
-    index = readJson(path.join(pdir, "index.json"));
-    for (const f of fs.readdirSync(pdir)) if (/^panchang-\d{4}\.json$/.test(f)) files[f] = readJson(path.join(pdir, f));
-  }
-  const bundle = bundleLib.makeBundle({ tree, vedic: fs.existsSync(vedic) ? readJson(vedic) : null, panchangIndex: index, panchangFiles: files });
-  return { name: vaultLib.treeFileName(tree.title || key), bundle };
+  applyOverrides(full, tree);
+  return { name: vaultLib.treeFileName(tree.title || key), bundle: bundleLib.makeBundle({ tree }) };
 }
 
 /** @returns {string} The venv's Python; exits with advice when missing. */
@@ -406,43 +390,52 @@ async function localModel() {
 }
 
 /**
- * Run the reading generator on a tree.json.
+ * The SURYA VADYAAR engine and city list from a built checkout next to this
+ * one, or from VADYAAR_DIST.
  *
- * @param {string} treeFile Tree to annotate in place.
+ * @returns {Promise<{engine: Object, cities: Object}>} The priest.
+ */
+async function localVadyaar() {
+  const dist = path.resolve(process.env.VADYAAR_DIST || path.join(repo, "..", "surya-vadyaar", "dist"));
+  const file = path.join(dist, "lib", "vadyaar-engine.js");
+  if (!fs.existsSync(file)) throw new Error(`No engine at ${file}. Run "npm run build" in surya-vadyaar, or set VADYAAR_DIST.`);
+  const engine = await import(pathToFileURL(file).href);
+  return { engine, cities: JSON.parse(fs.readFileSync(path.join(dist, "data", "cities.json"), "utf8")) };
+}
+
+/**
+ * Add readings to a tree with the local model.
+ *
+ * @param {Object} tree Tree data, modified in place.
  * @returns {Promise<void>}
  */
-async function writeReadings(treeFile) {
+async function addReadings(tree) {
+  const priest = await localVadyaar();
   const { url, model } = await localModel();
   console.log(`Model: ${model}`);
-  const argv = [path.join(repo, "scripts", "generate_jyotish_commentary.py"), "--tree", treeFile, "--url", url, "--model", model];
-  if (args.pid) argv.push("--pid", args.pid);
-  if (!args.redo) argv.push("--only-missing");
-  const res = spawnSync(venvPython(), argv, { cwd: repo, stdio: "inherit" });
-  if (res.status !== 0) console.warn("Some readings were not written (see above). Run the same command again to retry.");
+  const provider = { id: "local", name: "The local model", baseUrl: url.replace(/\/chat\/completions$/, ""), model, apiKey: "" };
+  const { members } = vadyaarLib.readFamily(priest, tree);
+  const { written, failed } = await readingsLib.writeReadings(priest.engine, tree, members, provider, { pid: args.pid, redo: args.redo, log: console.log });
+  console.log(`${written} reading(s) written.`);
+  if (failed) console.warn(`${failed} were not written (see above). Run the same command again to retry.`);
 }
 
 const commands = {
   setup,
   async readings() {
     const source = args._[1] || "";
-    const named = path.join(home, "trees", source);
-    if (source && !fs.existsSync(source) && fs.existsSync(path.join(named, "tree.json"))) {
-      await writeReadings(path.join(named, "tree.json"));
+    const named = path.join(home, "trees", source, "tree.json");
+    if (source && !fs.existsSync(source) && fs.existsSync(named)) {
+      const tree = JSON.parse(fs.readFileSync(named, "utf8"));
+      await addReadings(tree);
+      fs.writeFileSync(named, JSON.stringify(tree, null, 2), { mode: 0o600 });
       console.log(`Now publish them: node scripts/vault.mjs upload <vault-id> ${source}`);
       return;
     }
     const file = path.resolve(source);
     if (!source || !fs.existsSync(file)) throw new Error("Give a .kula file or a private tree name.");
     const { bundle } = buildKula(file);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kula-read-"));
-    try {
-      const treeFile = path.join(dir, "tree.json");
-      fs.writeFileSync(treeFile, JSON.stringify(bundle.tree));
-      await writeReadings(treeFile);
-      bundle.tree = JSON.parse(fs.readFileSync(treeFile, "utf8"));
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    await addReadings(bundle.tree);
     if (!fs.existsSync(`${file}.bak`)) fs.copyFileSync(file, `${file}.bak`);
     fs.writeFileSync(file, JSON.stringify(bundle, null, 2), { mode: 0o600 });
     console.log(`Saved ${file}. Publish it: node scripts/vault.mjs upload <vault-id> ${file}`);

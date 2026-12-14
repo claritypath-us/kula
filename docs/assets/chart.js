@@ -155,7 +155,7 @@ export function renderChartReport(chart, opts = {}) {
       </div>
     </section>
     ${opts.disclaimer ? `<p class="chart-disclaimer">${esc(opts.disclaimer)}</p>` : ""}
-    <p class="chart-engine">Computed with Swiss Ephemeris, Lahiri ayanamsa (sidereal). Birth time in the birthplace's local time zone.</p>
+    <p class="chart-engine">Cast by Surya Vadyaar: Drik ganita, Lahiri ayanamsa (sidereal). Birth time in the birthplace's local time zone.</p>
   </div>`;
 }
 

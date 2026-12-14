@@ -1,10 +1,9 @@
 // Panchangam section: the family's tithi calendar.
 //
-// The events under data/panchang/ are generated at build time by
-// scripts/panchang from docs/data/tree.json — the same Kula database the
-// tree views use — so every shraddha, janma nakshatra and festival date here
-// is sourced from the family sheet.  The small index.json loads eagerly and
-// each year's panchang-<year>.json loads lazily.
+// The events are computed in the browser by the SURYA VADYAAR engine from the
+// open tree (see vadyaar.js), one year at a time, so every shraddha, janma
+// nakshatra and family date here comes from the tree on screen.  This module
+// only lists and filters them.
 //
 // Pure helpers are exported so scripts/test_frontend.mjs can run them in Node.
 
@@ -18,6 +17,8 @@ export const KIND_LABELS = {
   festival: "Festival",
   gregorian_birthday: "Birthday",
   death_anniversary: "Death anniversary",
+  anniversary: "Anniversary",
+  holiday: "Holiday",
 };
 
 export const KIND_ORDER = [
@@ -30,6 +31,8 @@ export const KIND_ORDER = [
   "pradosham",
   "gregorian_birthday",
   "death_anniversary",
+  "anniversary",
+  "holiday",
 ];
 
 // Event kinds that describe a family member and belong on their profile.
@@ -46,6 +49,9 @@ const KIND_TONES = {
   amavasya: "var(--male)",
   purnima: "var(--male)",
   festival: "var(--other)",
+  holiday: "var(--line)",
+  anniversary: "var(--female)",
+  gregorian_birthday: "var(--female)",
   ekadasi: "var(--other)",
   pradosham: "var(--other)",
 };
@@ -89,7 +95,7 @@ export function monthLabel(key) {
 // The short explanation under an event: nakshatra for a janma nakshatra,
 // tithi for a shraddha, the masa for panchang-wide days.
 export function eventDetail(event) {
-  const bits = [];
+  const bits = event.detail ? [event.detail] : [];
   if (event.kind === "janma_nakshatra" && event.nakshatra?.name) bits.push(event.nakshatra.name);
   if (event.kind === "shraddha" && event.tithi?.label) bits.push(event.tithi.label);
   if (event.masa?.label && event.kind !== "janma_nakshatra") bits.push(event.masa.label);
@@ -160,7 +166,7 @@ export function eventRowHTML(event, helpers = {}) {
 }
 
 export function listHTML(events, helpers = {}) {
-  if (!events.length) return `<p class="note-count">No tithis match these filters.</p>`;
+  if (!events.length) return `<p class="note-count">No days match these filters.</p>`;
   const parts = [];
   for (const group of groupByMonth(events)) {
     parts.push(`<div class="group-label">${esc(group.label)}</div>`);
@@ -171,7 +177,7 @@ export function listHTML(events, helpers = {}) {
 
 /**
  * Load and hold the panchang event data.  The browser wires the returned
- * object to the Tithis section; tests exercise the pure helpers above.
+ * object to the Calendar section; tests exercise the pure helpers above.
  *
  * deps: { fetchJson, personFor, displayName, yearsText, formatDate, today }
  */
