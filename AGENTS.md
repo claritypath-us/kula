@@ -35,6 +35,7 @@ here.
 (cd ../surya-vadyaar && npm run build)   # engine used by the Vedic tests
 .venv/bin/python -m unittest scripts.test_import_gedcom
 node --test scripts/test_frontend.mjs
+node --test scripts/test_sheet_export.mjs
 ```
 
 Known failure with the private tree present: the sheet graph test (see

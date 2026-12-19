@@ -4,23 +4,6 @@
   "runtimeVersion": "V8",
   "oauthScopes": [
     "https://www.googleapis.com/auth/spreadsheets.currentonly",
-    "https://www.googleapis.com/auth/script.container.ui",
-    "https://www.googleapis.com/auth/drive"
-  ],
-  "addOns": {
-    "common": {
-      "logoUrl": "https://evolvedhow.github.io/kula/assets/kula.jpg",
-      "name": "குல :: [WELCOME TO KULA GENEALOGY PLUGIN] :: कुल",
-      "layoutProperties": {
-        "primaryColor": "#1c4587",
-        "secondaryColor": "#1c4587"
-      }
-    },
-    "sheets": {
-      "homepageTrigger": {
-        "runFunction": "onHomepage",
-        "enabled": true
-      }
-    }
-  }
+    "https://www.googleapis.com/auth/script.container.ui"
+  ]
 }

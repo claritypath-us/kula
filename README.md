@@ -35,133 +35,65 @@ commands are in [`worker/README.md`](worker/README.md).
 ## How family data reaches a vault
 
 ```
-Google Sheet ──(Kula add-on: Export GEDCOM)──▶ <name>_FamilyTree_<time>.ged
-      │                                              │  download
-      │                                              ▼
-      │                        node scripts/vault.mjs sync <vault> <tree>
-      │                          1. import  → ~/.kula/trees/<tree>/tree.json
-      │                          2. pack     → one .kula file
-      │                          3. upload   → R2: <vault>/trees/<title>.kula
-      └── the Sheet is the master copy           (old copy → <vault>/history/)
+Google Sheet ──(Kula menu: Export KULA file)──▶ <Title>_KULA_<time>.kula
+      │                                               │  in Downloads
+      │                                               ▼
+      │                       node scripts/vault.mjs sync <vault>
+      │                         upload → R2: <vault>/trees/<title>.kula
+      └── the Sheet is the master copy          (old copy → <vault>/history/)
 ```
 
-No family data is stored in this repository. It lives in the Sheet, in
-`~/.kula/trees/<tree>/` on the owner's machine, and in the vault.
+No family data is stored in this repository.
 
 ### Publishing changes made in the Sheet
 
-1. In the Sheet: **Extensions → Kula Genealogy → Export GEDCOM 5.5.1 File**,
-   then download the file.
+1. In the Sheet: **Kula → Export KULA file**, then **Download**. The dialog
+   lists anything contradictory that was left out.
 2. In the project folder:
 
    ```bash
-   node scripts/vault.mjs sync peru peru          # newest export in Downloads
-   node scripts/vault.mjs sync peru peru path/to/export.ged
+   node scripts/vault.mjs sync peru                        # newest export in Downloads
+   node scripts/vault.mjs sync peru path/to/export.kula
    ```
 
 The command reports the number of people before and after and asks before
-uploading fewer. The previous `tree.json` is kept as `tree.json.bak`. It needs
-`uv sync` once, and `wrangler login`. The first sync of a new tree can be named
-with `--title "Smith family"`.
-
-### One-off changes
+uploading fewer. Chart readings, birthplace coordinates and unique ids already
+in the vault are carried over. It needs `wrangler login`. The tree's title
+(**Kula → Name this tree**) decides which vault file is replaced.
 
 | To change | Do this |
 | --- | --- |
-| A name, date, place, relationship, note or gotra | Edit the Sheet, export, `sync` |
-| An exact birth or death time, or a recorded tithi | Edit `~/.kula/trees/<tree>/panchang-overrides.json`, then `node scripts/vault.mjs upload <vault> <tree>` |
-| AI chart readings | `node scripts/vault.mjs readings <tree> [--pid <PID>]` with your local model running, then `upload` |
+| Anything about a person or marriage | Edit the Sheet, export, `sync` |
+| AI chart readings | `download`, then `node scripts/vault.mjs readings <file.kula>` with your local model running, then `upload` |
 | A tree that has no Sheet | `download`, edit the `.kula` file (it is JSON), then `upload` it |
 | Undo an upload | In the Cloudflare dashboard, download the copy from `history/` and `upload` it |
 
-There is no editor for people inside the app yet. Do not change a Sheet-backed
-tree only in the vault: the next `sync` replaces it. Do not use **Import from
-GEDCOM** and **Save to vault** to update such a tree, because a plain GEDCOM
-import has no gotra, charts or calendar.
+Do not change a Sheet-backed tree only in the vault: the next `sync` replaces it.
 
-Readings survive a later `sync` while that person's birth date and place are
-unchanged.
+### Sheet layout
+
+| Tab | Columns |
+| --- | --- |
+| `People` | `NAME`, `KNOWN AS`, `GENDER`, `BORN`, `BIRTH TIME`, `BIRTHPLACE`, `DIED`, `STATUS`, `FATHER`, `MOTHER`, `SPOUSE`, `SPOUSE 2`, `ID`, `EMAIL`, `NOTES`, the Vedic columns (`GOTRA`, `VEDA`, `SHAKHA`, `SUTRA`, `NAKSHATRA`, `KULA DEVATHA`, `SAMPRADAYA`, `ACHARYA THIRUMALIGAI`, `PURVIKAM`) and `DEATH MASA`, `DEATH PAKSHA`, `DEATH TITHI` |
+| `Marriages` | `PERSON 1`, `PERSON 2`, `DATE` |
+| `$Config` | Hidden reference lists for the dropdowns |
+
+Columns are found by header, so they may be reordered but not renamed. Other
+columns are ignored. Relationship cells name a person by `KNOWN AS` (or `NAME`
+when that is blank), which must be unique. Renaming someone updates those cells.
+`ID` is filled in for new rows and is the person's permanent key.
+
+`export.gs` converts the tabs and `kula.gs` holds the menu; both are pushed to
+the Sheet's script with `clasp`. Living people keep only the town of their
+birthplace.
 
 ## Reusing the app for another family
 
 The application code contains no family names, IDs, emails or sheet URLs.
-Everything specific to an instance lives in configuration or data:
-
-* `docs/config.yml` — title, sheet URL, default person, theme, Google account
-  mapping, repo, tab names.
-* `tree.json` in a tree folder — generated from the GEDCOM; do not edit by hand.
-
-To start a new instance, copy the repo, change `site.default_person` and
-`auth.google.people`, set up a vault (`worker/README.md`), export a GEDCOM from
-your sheet and `sync` it. The sheet tabs and column
-headers are documented below; the tab names can be overridden in `source.tabs`.
-
-### Sheet layout
-
-| Tab | Purpose |
-| --- | --- |
-| `Persons` | `PID`, names, `EMAIL` (for Google sign-in), gender, `DOB`, `POB`, current location, `STATUS`, `DOD` (date of death), optional `POD` (place of death), notes, `GEN` (generation: A, B, C, …) |
-| `Vedic` | Per-person gotra, veda, shakha, sutra, nakshatra, kula devatha, sampradaya (Iyengar), acharya thirumaligai (Iyengar), purvikam, parvata. Lineage fields are inherited down the paternal line; after marriage a woman takes her husband's lineage but keeps her own nakshatra |
-| `$Config` | Gotra defaults for veda, shakha, sutra and nakshatra |
-| `KG` | The knowledge graph: `SUBJECT`, `PREDICATE`, `OBJECT`, `DATE`, `NOTES`, one relationship per row |
-| `Stories` | `NOTE_ID`, `TYPE`, `TITLE`, `IS_STORY`, `TAGGED_PEOPLE`, `TAGGED_NAMES`, `TEXT`, `UPDATED` |
-
-All relationships are edges in the `KG` tab. `SUBJECT` and `OBJECT` contain
-readable keys of the form `<PID>-<KNOWN_NAME>`, for example `P049-Sriram`, and
-`PREDICATE` is one of `spouseOf`, `parentOf` or `childOf`:
-
-```
-SUBJECT        PREDICATE  OBJECT
-P-101-Himavan  spouseOf   P-102-Mena
-P-101-Himavan  parentOf   P-202-Parvati
-P-202-Parvati  childOf    P-101-Himavan
-```
-
-The known name is only a data-entry convenience: the PID prefix is the real
-key, and it keeps the reference unambiguous when two people share a known name.
-The importer resolves every relationship by that PID (falling back to an exact
-`REF_NAME` or a unique known name for hand-edited sheets), and all internal
-relationships are stored by PID. A name edit therefore does not break a link.
-
-There are no separate `Unions` or `Offsprings` tabs. The importer derives the
-union/children model from the graph: `spouseOf` edges become union nodes,
-`parentOf`/`childOf` edges become those unions' children, and co-parenting is
-inferred through spouses. The generated JSON keeps every original column as an
-attribute on the person or union node. The site graph has:
-
-* `person` nodes for every `Persons` row;
-* `union` nodes derived from the `spouseOf` and parent edges;
-* `partner` edges from a person to their union;
-* `offspring` edges from a union to each child.
-
-### Living people
-
-Locations for anyone whose `STATUS` is not `Deceased` are reduced to the city
-level before publishing (for example `Marietta, Georgia, USA` becomes
-`Marietta`). Birth places are treated the same way. This is a build-time rule
-in `scripts/import_gedcom.py`.
-
-### GEDCOM export
-
-The spreadsheet add-on is the only exporter. Open **Extensions → Kula
-Genealogy → Export GEDCOM 5.5.1 File**; the add-on writes
-`<workbook>_FamilyTree_<timestamp>.ged` to your Google Drive and shows a
-download link. Use that same `.ged` file both to regenerate the site
-(`scripts/import_gedcom.py`) and to import into Gramps (**Family Trees →
-Import → GEDCOM**).
-
-What survives the trip:
-
-* people, families, birth and death events, and the marriage date;
-* notes and stories, attached to each person they are tagged with;
-* `GOTRA`, `VEDA`, `SHAKHA`, `SUTRA`, `NAKSHATRA`, `KULA_DEVATHA`,
-  `SAMPRADAYA` and `PURVIKAM`, as custom `_` attributes;
-* the original sheet PID, as the `_PID` attribute, so records can be traced
-  back to the sheet.
-
-What does not: the sidereal birth chart (no GEDCOM equivalent), and the site's
-tree/list layout. The generation letter is recovered from `_PID` when the PID
-starts with a single uppercase letter.
+Everything specific to an instance lives in configuration or data. To start a
+new one, copy the repo, change `auth.google.people` in `docs/config.yml`, set up
+a vault (`worker/README.md`), then copy a Sheet with the layout above and `sync`
+its export.
 
 ## Tree view
 
@@ -280,17 +212,15 @@ purvikam, and parvata where present. Each field has an **i** help button that
 explains the concept.
 
 Vedic **lineage fields** are inherited down the paternal line: if a child’s
-Vedic tab is empty, the importer copies gotra, veda, shakha, sutra, kula
+Vedic columns are empty, the importer copies gotra, veda, shakha, sutra, kula
 devatha, sampradaya, acharya thirumaligai, purvikam and parvata from the
 father (and, if needed, from the grandfather) so the patrilineal lineage stays
 consistent without re-entering every field for each generation.
 
 Two rules keep the lineage and the birth data separate:
 
-* **Marriage.** Once a woman is linked to a husband with a `spouseOf` edge in
-  `KG`, she inherits his lineage fields. Her own nakshatra is not replaced. If
-  the husband has no recorded lineage, her existing values are left in place
-  rather than being erased.
+* **Marriage.** Once a woman is recorded with a husband, her gotra, veda, shakha, sutra and kula devatha are exactly his. Where
+  his is blank, hers is blank too. Her own nakshatra is not replaced.
 * **Nakshatra is personal.** It follows the place, date and time of birth and
   is computed from the jatagam. It is never inherited from a parent or a
   spouse, so family spellings are not copied down the line.
@@ -395,7 +325,7 @@ auth:
 **Email matching:** The sign-in checks two places (in order):
 
 1. `auth.google.people` in `config.yml` — explicit email → PID mapping
-2. The `EMAIL` column in the Persons tab — put each person's Gmail address
+2. The `EMAIL` column in the People tab — put each person's Gmail address
    there and sign-in links them automatically, no config edit needed
 
 Create an OAuth 2.0 Web client in Google Cloud Console, configure the OAuth

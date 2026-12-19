@@ -205,3 +205,32 @@ export function validateTree(tree) {
   if (tree.home && !people.has(tree.home)) problems.push(`"home" is ${tree.home}, who is not in "people".`);
   return problems;
 }
+
+/**
+ * Keep what was added to a published tree and is not in its source, when the
+ * tree is published again: unique ids, chart readings, birthplace coordinates,
+ * the subtitle and the opening person. A reading is kept only while the birth
+ * date and place are unchanged.
+ *
+ * @param {{people: Object[], families: Object[]}} old The tree being replaced.
+ * @param {{people: Object[], families: Object[]}} next The new tree, modified in place.
+ * @returns {void}
+ */
+export function carryOver(old, next) {
+  const people = new Map(old.people.map((p) => [p.id, p]));
+  for (const p of next.people) {
+    const before = people.get(p.id);
+    if (!before) continue;
+    p.uid = before.uid || p.uid;
+    const samePlace = before.birth?.place === p.birth?.place;
+    if (samePlace && before.birth?.geo) p.birth.geo ??= before.birth.geo;
+    if (samePlace && before.birth?.date === p.birth?.date && before.vedic?.reading) {
+      p.vedic = { ...p.vedic, reading: before.vedic.reading };
+    }
+  }
+  const pair = (f) => `${f.father || ""}|${f.mother || ""}`;
+  const families = new Map(old.families.map((f) => [pair(f), f]));
+  for (const f of next.families) f.uid = families.get(pair(f))?.uid || f.uid;
+  next.subtitle ||= old.subtitle || "";
+  if (next.people.some((p) => p.id === old.home)) next.home = old.home;
+}

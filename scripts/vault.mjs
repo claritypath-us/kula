@@ -37,10 +37,9 @@ const USAGE = `KULA family vaults
       Add another family's vault.
   node scripts/vault.mjs passwords <vault-id>
       Replace both passwords of a vault.
-  node scripts/vault.mjs sync <vault-id> <tree name> [export.ged]
-      Google Sheet to vault in one step: import the GEDCOM export and upload.
-      Without a file, the newest *_FamilyTree_*.ged in your Downloads folder is
-      used.
+  node scripts/vault.mjs sync <vault-id> [export.kula]
+      Publish a Google Sheet export (Kula menu, Export KULA file). Without a
+      file, the newest *_KULA_*.kula in your Downloads folder is used.
   node scripts/vault.mjs build <file.kula> [out.kula]
       Check and complete a tree made elsewhere. Lineage, charts and the calendar
       are computed by SURYA VADYAAR when the tree is opened.
@@ -61,7 +60,6 @@ Options
   --profile NAME   owner profile to use (default: "default")
   --unlisted       do not list the vault on the website; share the .kulavault file instead
   --ask            type your own passwords instead of generating them
-  --title TEXT     name the tree (sync; needed only the first time)
   --model NAME     local model to use (readings; default: the first one listed)
   --redo           replace readings that already exist
   --yes            do not ask for confirmation`;
@@ -315,17 +313,10 @@ function readSource(source) {
   return { name: vaultLib.treeFileName(tree.title || key), bundle: bundleLib.makeBundle({ tree }) };
 }
 
-/** @returns {string} The venv's Python; exits with advice when missing. */
-function venvPython() {
-  const python = path.join(repo, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
-  if (!fs.existsSync(python)) throw new Error('Run "uv sync" in the project folder first.');
-  return python;
-}
-
 /**
  * The most recent Sheet export in a Downloads folder.
  *
- * @returns {string} Path to the newest `*_FamilyTree_*.ged`.
+ * @returns {string} Path to the newest `*_KULA_*.kula`.
  */
 function newestExport() {
   const dirs = [process.env.KULA_DOWNLOADS, path.join(os.homedir(), "Downloads")];
@@ -337,11 +328,11 @@ function newestExport() {
   for (const dir of dirs.filter(Boolean)) {
     try {
       for (const f of fs.readdirSync(dir)) {
-        if (/_FamilyTree_.*\.ged$/i.test(f)) found.push({ file: path.join(dir, f), time: fs.statSync(path.join(dir, f)).mtimeMs });
+        if (/_KULA_.*\.kula$/i.test(f)) found.push({ file: path.join(dir, f), time: fs.statSync(path.join(dir, f)).mtimeMs });
       }
     } catch { /* folder missing or not ours to read */ }
   }
-  if (!found.length) throw new Error("No Sheet export found in Downloads. In the Sheet choose Kula Genealogy, Export GEDCOM, download it, then run this again (or give the file name).");
+  if (!found.length) throw new Error("No Sheet export found in Downloads. In the Sheet choose Kula, Export KULA file, download it, then run this again (or give the file name).");
   return found.sort((a, b) => b.time - a.time)[0].file;
 }
 
@@ -352,15 +343,18 @@ function newestExport() {
  * @param {string} id Vault id.
  * @param {string} name Tree file name.
  * @param {Object} bundle KULA bundle.
- * @returns {void}
+ * @param {(old: Object) => Promise<void>} [review] Called with the bundle being
+ *   replaced, before anything is written. It may change `bundle` or throw.
+ * @returns {Promise<void>}
  */
-function storeTree(profile, id, name, bundle) {
+async function storeTree(profile, id, name, bundle, review) {
   const key = `${profile.bucket}/${id}/trees/${name}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kula-"));
   try {
     const old = path.join(dir, "old.kula");
     const res = wrangler(["r2", "object", "get", key, "--file", old, "--remote"], { accountId: profile.accountId, capture: true });
     if (res.ok) {
+      if (review) await review(JSON.parse(fs.readFileSync(old, "utf8")));
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       putObject(profile, `${id}/history/${name.replace(/\.kula$/, "")}.${stamp}.kula`, old);
       console.log("The previous copy is kept in the vault's history folder.");
@@ -444,32 +438,22 @@ const commands = {
     const id = checkId(args._[1]);
     const profile = requireProfile();
     if (!profile.vaults[id]) throw new Error(`No vault "${id}" in ${profilePath}.`);
-    const tree = checkId(args._[2]);
-    const gedcom = path.resolve(args._[3] || newestExport());
-    if (!fs.existsSync(gedcom)) throw new Error(`Not found: ${gedcom}`);
-    console.log(`Using ${gedcom} (saved ${fs.statSync(gedcom).mtime.toLocaleString()})`);
-
-    const folder = path.join(home, "trees", tree);
-    const current = path.join(folder, "tree.json");
-    const before = fs.existsSync(current) ? fs.readFileSync(current) : null;
-    const count = (text) => JSON.parse(text).people.length;
-    fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
-    const res = spawnSync(venvPython(), [path.join(repo, "scripts", "import_gedcom.py"), "--gedcom", gedcom, "--out", current, "--tree", tree, ...(args.title ? ["--title", args.title] : [])], {
-      cwd: repo, env: { ...process.env, KULA_HOME: home }, stdio: "inherit",
-    });
-    if (res.status !== 0) throw new Error("The import failed. Nothing was uploaded.");
-    if (before) {
-      fs.writeFileSync(`${current}.bak`, before, { mode: 0o600 });
-      const was = count(before);
-      const now = count(fs.readFileSync(current));
-      console.log(`People: ${was} before, ${now} now.`);
+    const file = path.resolve(args._[2] || newestExport());
+    if (!fs.existsSync(file)) throw new Error(`Not found: ${file}`);
+    console.log(`Using ${file} (saved ${fs.statSync(file).mtime.toLocaleString()})`);
+    const { name, bundle } = buildKula(file);
+    let replaced = false;
+    await storeTree(profile, id, name, bundle, async (old) => {
+      replaced = true;
+      const was = old.tree.people.length;
+      const now = bundle.tree.people.length;
+      console.log(`People: ${was} in the vault, ${now} now.`);
       if (now < was && !args.yes && !/^y/i.test(await ask(`${was - now} people would disappear. Upload anyway? [y/N] `))) {
-        fs.writeFileSync(current, before);
         throw new Error("Stopped. Nothing was uploaded.");
       }
-    }
-    const { name, bundle } = readSource(folder);
-    storeTree(profile, id, name, bundle);
+      bundleLib.carryOver(old.tree, bundle.tree);
+    });
+    if (!replaced) console.log(`This is a new tree in the vault. If you meant to replace one, check the title in the Sheet (Kula, Name this tree).`);
   },
   async add() {
     const id = checkId(args._[1]);
@@ -489,7 +473,7 @@ const commands = {
     const profile = requireProfile();
     if (!profile.vaults[id]) throw new Error(`No vault "${id}" in ${profilePath}.`);
     const { name, bundle } = readSource(args._[2]);
-    storeTree(profile, id, name, bundle);
+    await storeTree(profile, id, name, bundle);
   },
   async download() {
     const id = checkId(args._[1]);

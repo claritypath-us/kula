@@ -1,16 +1,10 @@
 # Project
 
-- Source of truth: a Google Sheet → Kula add-on GEDCOM 5.5.1 export →
-  `scripts/vault.mjs sync` (import → calendar → pack → upload). Private trees
-  are generated in `~/.kula/trees/<id>/`, never in the repo. Never edit
-  `tree.json` by hand; regenerate it.
-- Relationships are entered in the sheet's `KG` tab as readable triples
-  (`SUBJECT`, `PREDICATE`, `OBJECT`), e.g.
-  `VenkiteswaraIyerA001 spouseOf RajammalA002` (REF_NAME = FULL_NAME without
-  spaces + PID). The GEDCOM exporter converts those triples into `FAM`
-  records; the importer
-  rebuilds the union/children model from them. `KG` is the only relationship
-  store: the old `Unions`/`Offsprings` tabs are gone and are not read.
+- Source of truth: a Google Sheet (`People` and `Marriages` tabs) → Kula menu,
+  Export KULA file (`export.gs`) → `scripts/vault.mjs sync`. GEDCOM is not part
+  of publishing. Tests: `node --test scripts/test_sheet_export.mjs`.
+- The Sheet script is `kula.gs` + `export.gs`, pushed with `clasp`; check the
+  `scriptId` in `.clasp.json` is the intended Sheet before pushing.
 - **No tree ships with the site.** Trees are opened from a vault, a link or a
   file. `scripts/import_gedcom.py --gedcom <path> --tree <id>` writes to
   `~/.kula/trees/<id>/`. Each tree carries its own `title` and `subtitle`.

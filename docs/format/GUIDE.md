@@ -65,8 +65,8 @@ What each date unlocks:
 All are text.
 
 `gotra`, `veda`, `shakha`, `sutra` and `kula_devatha` pass down from the father,
-so give them for the oldest man in each line. A wife takes her husband's values
-for these five. Give `nakshatra` only when it is known and there is no birth
+so give them for the oldest man in each line. A married woman takes her
+husband's values for these five, blank ones included. Give `nakshatra` only when it is known and there is no birth
 time; a calculated chart replaces it.
 
 ### `ritual`
