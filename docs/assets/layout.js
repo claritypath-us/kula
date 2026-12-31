@@ -156,7 +156,8 @@ function descendantBlock(pid, depth, ctx) {
   ctx.seenPeople.add(pid);
 
   const slots = [{ id: pid, owner: null, fam: null }];
-  if (depth > 0) familySlots(pid, ctx, slots);
+  // Partners are drawn on every row; only children stop at the depth limit.
+  familySlots(pid, ctx, slots);
   const more = depth > 0 ? 0 : (person?.families || []).reduce(
     (n, fid) => n + ((idx.families[fid]?.children || []).length), 0);
 
@@ -164,7 +165,7 @@ function descendantBlock(pid, depth, ctx) {
   let cursor = 0;
   slots.forEach((s, i) => {
     if (!s.fam) return;
-    const kidIds = (s.fam.children || []).filter(
+    const kidIds = depth <= 0 ? [] : (s.fam.children || []).filter(
       (c) => idx.people[c] && !ctx.seenPeople.has(c) && c !== s.fam.father && c !== s.fam.mother);
     const blocks = kidIds.map((c) => descendantBlock(c, depth - 1, ctx));
     const childrenW = blocks.reduce((a, b) => a + b.w, 0) + gx * Math.max(0, blocks.length - 1);

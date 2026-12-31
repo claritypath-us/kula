@@ -1,4 +1,4 @@
-import { layoutTree } from "./layout.js?v=9";
+import { layoutTree } from "./layout.js?v=10";
 import { layoutOutline, outlineHTML } from "./list.js?v=10";
 import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.js?v=13";
 import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=9";

@@ -1236,3 +1236,15 @@ test("a rename survives publishing again, until the source changes the name", ()
   bundleLib.renamePerson(old, "A", "Ana Rao");
   assert.equal(old.people[0].renamedFrom, undefined);
 });
+
+test("partners are drawn on the last row of the tree too", async () => {
+  const { layoutTree } = await loadModule("assets/layout.js");
+  const person = (families, parent_family) => ({ families, parent_family });
+  const index = {
+    people: { A: person(["U1"]), B: person(["U2"], "U1"), C: person(["U2"]), D: person([], "U2") },
+    families: { U1: { id: "U1", father: "A", children: ["B"] }, U2: { id: "U2", father: "B", mother: "C", children: ["D"] } },
+  };
+  const ids = layoutTree(index, "A", { down: 1 }).cards.map((c) => c.id);
+  assert.ok(ids.includes("C"), "partner on the last row");
+  assert.ok(!ids.includes("D"), "children past the limit stay hidden");
+});
