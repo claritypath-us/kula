@@ -207,9 +207,36 @@ export function validateTree(tree) {
 }
 
 /**
+ * Give a person a new name. The name they had first is kept in `renamedFrom`,
+ * so that publishing the unchanged source again does not undo the rename.
+ *
+ * @param {{people: Object[], families: Object[]}} tree Tree, modified in place.
+ * @param {string} id Person id.
+ * @param {string} name New full name.
+ * @returns {boolean} False when there was nothing to change.
+ */
+export function renamePerson(tree, id, name) {
+  const person = tree.people.find((p) => p.id === id);
+  const display = String(name ?? "").trim().replace(/\s+/g, " ");
+  const before = person?.name?.display;
+  if (!person || !display || display === before) return false;
+  const words = display.split(" ");
+  const old = person.name.surname;
+  const surname = old && (display === old || display.endsWith(` ${old}`)) ? old : words.length > 1 ? words.at(-1) : "";
+  const given = surname ? display.slice(0, -surname.length).trim() : display;
+  person.name = { ...person.name, display, given, surname };
+  person.renamedFrom ||= before;
+  if (person.renamedFrom === display) delete person.renamedFrom;
+  for (const f of tree.families) {
+    if (f.ref_name) f.ref_name = f.ref_name.replace(`${id}-${before}`, () => `${id}-${display}`);
+  }
+  return true;
+}
+
+/**
  * Keep what was added to a published tree and is not in its source, when the
  * tree is published again: unique ids, chart readings, birthplace coordinates,
- * photos,
+ * photos, renames,
  * the subtitle and the opening person. A reading is kept only while the birth
  * date and place are unchanged.
  *
@@ -223,6 +250,10 @@ export function carryOver(old, next) {
     const before = people.get(p.id);
     if (!before) continue;
     p.uid = before.uid || p.uid;
+    // A rename made here holds while the source still has the earlier name.
+    if (before.renamedFrom && p.name?.display === before.renamedFrom) {
+      renamePerson(next, p.id, before.name.display);
+    }
     // A photo follows the name too: an ID can be given to someone else.
     if (before.avatar && before.name?.display === p.name?.display) p.avatar ||= before.avatar;
     const samePlace = before.birth?.place === p.birth?.place;

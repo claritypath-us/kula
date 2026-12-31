@@ -16,6 +16,12 @@ Faces are stored inside the tree (160 px), so they go into the vault with it.
 - From a folder: put the pictures in `private/photos/<vault-id>/` (gitignored: never commit photos) and run
   `node scripts/vault.mjs sync <vault-id>`.
 
+## Renaming a person
+
+Unlock the vault with the editing password, open a person, choose **Rename**,
+then **Save to vault**. A later `sync` keeps the new name while the Sheet still
+has the old one; a different name in the Sheet replaces it.
+
 ## Opening a tree
 
 KULA ships with no family tree. On the start screen you can:

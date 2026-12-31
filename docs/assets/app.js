@@ -4,7 +4,7 @@ import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.j
 import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=9";
 import { loadVadyaar, vadyaarUrl, readFamily, canCast, yearFeed, feedIndex, loadViews, openVadyaar, DEFAULT_URL } from "./vadyaar.js?v=2";
 import { parseGedcom, toGedcom } from "./gedcom.js?v=2";
-import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=5";
+import { makeBundle, readBundle, renamePerson, BUNDLE_SCHEMA } from "./bundle.js?v=6";
 import { safeAvatar, matchPhoto, shrinkPhoto } from "./avatar.js?v=2";
 import { parseProfile, treeFileName, listVault, readVaultTree, writeVaultTree } from "./vault.js?v=1";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=9";
@@ -833,9 +833,40 @@ function saveKula() {
   photosUnsaved = false;
 }
 
+// ---------- Names ----------
+
+/**
+ * Ask for a person's new name. Only for whoever unlocked the vault with the
+ * editing password.
+ *
+ * @param {string} pid Person id.
+ * @returns {void}
+ */
+function askRename(pid) {
+  const person = IDX.people[pid];
+  if (!person || person.hidden || state.vault?.role !== "edit") return;
+  const name = window.prompt("Full name", person.name?.display || "");
+  const wasMe = chosenMe() === pid;
+  if (name === null || !renamePerson(DATA, pid, name)) return;
+  photosUnsaved = true;
+  if (wasMe) setMe(pid);
+  if (PRIEST) FAMILY = readFamily(PRIEST, DATA);
+  if (state.view === "list") renderListStage(state.focus, { preserveScroll: true });
+  else if (state.view === "wheel") renderTree(state.focus);
+  else {
+    // Cards are updated in place, so the pan and zoom stay where they were.
+    const card = $(`#cards [data-card="${CSS.escape(pid)}"]`);
+    if (card) {
+      card.querySelector(".name").textContent = displayName(person);
+      card.setAttribute("aria-label", displayName(person));
+    }
+  }
+  refreshFaces();
+}
+
 // ---------- Photos ----------
 
-// True after a photo changes, until the tree is saved somewhere.
+// True after a photo or name changes, until the tree is saved somewhere.
 let photosUnsaved = false;
 window.addEventListener("beforeunload", (e) => {
   if (photosUnsaved) e.preventDefault();
@@ -2085,6 +2116,7 @@ function personPanelHTML(p) {
   if (state.meId === p.id) buttons.push(`<button class="btn" type="button" data-action="unme">Clear “me”</button>`);
   else if (!p.hidden) buttons.push(`<button class="btn" type="button" data-action="me" data-id="${esc(p.id)}">${esc(CFG.text.set_me)}</button>`);
   if (!p.hidden) {
+    if (state.vault?.role === "edit") buttons.push(`<button class="btn" type="button" data-action="rename" data-id="${esc(p.id)}">Rename</button>`);
     buttons.push(`<button class="btn" type="button" data-action="photo" data-id="${esc(p.id)}">${safeAvatar(p.avatar) ? "Change photo" : "Add photo"}</button>`);
     if (safeAvatar(p.avatar)) buttons.push(`<button class="btn" type="button" data-action="unphoto" data-id="${esc(p.id)}">Remove photo</button>`);
   }
@@ -3008,6 +3040,7 @@ function bindEvents() {
       return;
     }
     if (t.dataset.action === "photo") return pickPhoto(t.dataset.id);
+    if (t.dataset.action === "rename") return askRename(t.dataset.id);
     if (t.dataset.action === "unphoto") return setPhoto(t.dataset.id, "");
     if (t.dataset.action === "jatagam") {
       return openJatagam(t.dataset.id);

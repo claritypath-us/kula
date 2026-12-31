@@ -1219,3 +1219,20 @@ test("publishing again keeps a photo, but not for someone who took over an ID", 
   bundleLib.carryOver({ people: [person("Ana", "data:x")], families: [] }, moved);
   assert.equal(moved.people[0].avatar, undefined);
 });
+
+test("a rename survives publishing again, until the source changes the name", () => {
+  const source = (name) => ({ people: [{ id: "A", name: { display: name, given: name, surname: "Rao" } }], families: [{ ref_name: `A-${name}` }] });
+  const old = source("Ana Rao");
+  assert.equal(bundleLib.renamePerson(old, "A", "  Anna   Rao "), true);
+  assert.deepEqual(old.people[0].name, { display: "Anna Rao", given: "Anna", surname: "Rao" });
+  assert.equal(old.families[0].ref_name, "A-Anna Rao");
+  const next = source("Ana Rao");
+  bundleLib.carryOver(old, next);
+  assert.equal(next.people[0].name.display, "Anna Rao");
+  assert.equal(next.people[0].renamedFrom, "Ana Rao");
+  const changed = source("Anika Rao");
+  bundleLib.carryOver(old, changed);
+  assert.equal(changed.people[0].name.display, "Anika Rao");
+  bundleLib.renamePerson(old, "A", "Ana Rao");
+  assert.equal(old.people[0].renamedFrom, undefined);
+});
