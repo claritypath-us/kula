@@ -5,7 +5,7 @@ import { relationship, sentenceFor, familyLine, descendantBranch } from "./relat
 import { loadVadyaar, vadyaarUrl, readFamily, canCast, yearFeed, feedIndex, loadViews, openVadyaar, DEFAULT_URL } from "./vadyaar.js?v=2";
 import { parseGedcom, toGedcom } from "./gedcom.js?v=2";
 import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=5";
-import { safeAvatar, matchPhoto, shrinkPhoto } from "./avatar.js?v=1";
+import { safeAvatar, matchPhoto, shrinkPhoto } from "./avatar.js?v=2";
 import { parseProfile, treeFileName, listVault, readVaultTree, writeVaultTree } from "./vault.js?v=1";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=9";
 
@@ -844,6 +844,12 @@ window.addEventListener("beforeunload", (e) => {
 /** Redraw the views that show faces. */
 function refreshFaces() {
   route();
+  // route() leaves an unchanged tree alone, so swap the faces on its cards.
+  for (const card of $$("#cards [data-card]")) {
+    const person = IDX.people[card.dataset.card];
+    const face = card.querySelector(".avatar");
+    if (person && face) face.outerHTML = avatarHTML(person);
+  }
   if (state.selected && !$("#panel").hidden) selectPerson(state.selected);
 }
 

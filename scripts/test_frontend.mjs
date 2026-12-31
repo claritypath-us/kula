@@ -1203,6 +1203,7 @@ test("a photo file is matched by ID or full name, and only when one person fits"
   assert.equal(matchPhoto("D021.jpg", people).id, "D021");
   assert.equal(matchPhoto("d012 ravi.png", people).id, "D012");
   assert.equal(matchPhoto("vish-ganapathy.jpeg", people).id, "D021");
+  assert.equal(matchPhoto("avatar-vish-ganapathy.jpeg", people).id, "D021");
   assert.equal(matchPhoto("Ravi Rao.jpg", people), null);
   assert.equal(matchPhoto("holiday.jpg", people), null);
   assert.ok(safeAvatar("data:image/jpeg;base64,AAAA"));

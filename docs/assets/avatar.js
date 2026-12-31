@@ -24,14 +24,16 @@ const plain = (text) => String(text ?? "").normalize("NFKD").toLowerCase().repla
 /**
  * Who a photo belongs to, going by its file name: a person's ID (`D021.jpg`),
  * ID followed by anything (`D021 Vish.jpg`), uid, or full name
- * (`Vish Ganapathy.jpg`).
+ * (`Vish Ganapathy.jpg`, `vish-ganapathy.jpg`). A leading
+ * `avatar-` or `photo-` is ignored.
  *
  * @param {string} fileName File name, with or without folders.
  * @param {Object[]} people People of the tree.
  * @returns {Object|null} The one matching person; null when none or several match.
  */
 export function matchPhoto(fileName, people) {
-  const stem = String(fileName).split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
+  const stem = String(fileName).split(/[\\/]/).pop().replace(/\.[^.]+$/, "")
+    .replace(/^(avatar|photo)[\s_-]+/i, "");
   const first = stem.split(/[\s_]+/)[0].toLowerCase();
   const byId = people.filter((p) => [p.id, p.uid].some((id) => id && [stem.toLowerCase(), first].includes(String(id).toLowerCase())));
   if (byId.length === 1) return byId[0];
