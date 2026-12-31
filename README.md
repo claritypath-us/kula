@@ -6,6 +6,16 @@ none of that data. Published with GitHub Pages from `docs/`; in production it is
 served at `claritypath.us/family`. There is no backend and the app stores no
 family data.
 
+## Photos
+
+Faces are stored inside the tree (160 px), so they go into the vault with it.
+
+- In the app: **Add photo** on a person, or **Add photos…** to pick many at
+  once. Files are matched by name: `D021.jpg`, `D021 Vish.jpg` or
+  `Full Name.jpg`. Then **Save to vault** (editing password).
+- From a folder: put the pictures in `private/photos/<vault-id>/` (gitignored: never commit photos) and run
+  `node scripts/vault.mjs sync <vault-id>`.
+
 ## Opening a tree
 
 KULA ships with no family tree. On the start screen you can:

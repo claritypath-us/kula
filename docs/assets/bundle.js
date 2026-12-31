@@ -209,6 +209,7 @@ export function validateTree(tree) {
 /**
  * Keep what was added to a published tree and is not in its source, when the
  * tree is published again: unique ids, chart readings, birthplace coordinates,
+ * photos,
  * the subtitle and the opening person. A reading is kept only while the birth
  * date and place are unchanged.
  *
@@ -222,6 +223,8 @@ export function carryOver(old, next) {
     const before = people.get(p.id);
     if (!before) continue;
     p.uid = before.uid || p.uid;
+    // A photo follows the name too: an ID can be given to someone else.
+    if (before.avatar && before.name?.display === p.name?.display) p.avatar ||= before.avatar;
     const samePlace = before.birth?.place === p.birth?.place;
     if (samePlace && before.birth?.geo) p.birth.geo ??= before.birth.geo;
     if (samePlace && before.birth?.date === p.birth?.date && before.vedic?.reading) {

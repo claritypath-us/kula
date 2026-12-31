@@ -140,6 +140,11 @@
               "living": {
                 "type": "boolean"
               },
+              "avatar": {
+                "type": "string",
+                "description": "Small face photo as a data:image/jpeg;base64 URL (png and webp too)",
+                "pattern": "^data:image/(jpeg|png|webp);base64,"
+              },
               "current_location": {
                 "type": "string",
                 "description": "City only"

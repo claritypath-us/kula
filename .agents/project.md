@@ -83,6 +83,13 @@
 - Google sign-in only renders on origins in `auth.google.authorized_origins`
   **and** registered on the OAuth client in the Cloud console.
 
+## Me and photos
+
+- "Me" is the visitor's own choice, per tree, matched by uid and name; a
+  Google sign-in fills it only when they never chose. PIDs get renumbered.
+- Photos are `person.avatar` data URLs (`docs/assets/avatar.js`); render only
+  through `safeAvatar`. Never commit photos.
+
 ## Jatagam window
 
 One window (chart, summary cards, "Jothishi's reading", positions table). The

@@ -28,6 +28,7 @@ const vaultLib = await load("docs/assets/vault.js");
 const vadyaarLib = await import(new URL("../docs/assets/vadyaar.js", import.meta.url));
 const readingsLib = await import(new URL("../docs/assets/readings.js", import.meta.url));
 const worker = await load("worker/src/index.js");
+const avatarLib = await load("docs/assets/avatar.js");
 
 const USAGE = `KULA family vaults
 
@@ -56,7 +57,12 @@ const USAGE = `KULA family vaults
   node scripts/vault.mjs pack <tree folder> [out.kula]
       Make one .kula file from a tree folder, without uploading it.
 
+Photos
+  sync and upload add the pictures in private/photos/<vault-id>/ (gitignored) to the tree,
+  matched by file name: D021.jpg, "D021 Vish.jpg" or "Full Name.jpg".
+
 Options
+  --photos DIR     another photo folder (also for build and pack)
   --profile NAME   owner profile to use (default: "default")
   --unlisted       do not list the vault on the website; share the .kulavault file instead
   --ask            type your own passwords instead of generating them
@@ -314,6 +320,33 @@ function readSource(source) {
 }
 
 /**
+ * Add the face photos of a folder to a tree, matched by file name.
+ *
+ * @param {Object} tree Tree data, modified in place.
+ * @param {string} [id] Vault whose folder under private/photos (gitignored) is the default.
+ * @returns {void}
+ */
+function addPhotos(tree, id) {
+  const dir = args.photos ? path.resolve(args.photos) : id && path.join(repo, "private", "photos", id);
+  if (!dir || !fs.existsSync(dir)) {
+    if (args.photos) throw new Error(`No photo folder at ${dir}.`);
+    return;
+  }
+  const matched = new Map();
+  for (const name of fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort()) {
+    const person = avatarLib.matchPhoto(name, tree.people.filter((p) => !p.hidden));
+    if (person) matched.set(path.join(dir, name), person);
+    else console.warn(`No single person matches the photo ${name}.`);
+  }
+  if (!matched.size) return;
+  const res = spawnSync("uv", ["run", "--project", repo, "python", path.join(here, "shrink_photo.py"), ...matched.keys()], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"] });
+  if (res.status !== 0) throw new Error("Could not prepare the photos. Is uv installed?");
+  const small = JSON.parse(res.stdout);
+  for (const [file, person] of matched) if (small[file]) person.avatar = small[file];
+  console.log(`${Object.keys(small).length} photo(s) added from ${dir}.`);
+}
+
+/**
  * The most recent Sheet export in a Downloads folder.
  *
  * @returns {string} Path to the newest `*_KULA_*.kula`.
@@ -442,6 +475,7 @@ const commands = {
     if (!fs.existsSync(file)) throw new Error(`Not found: ${file}`);
     console.log(`Using ${file} (saved ${fs.statSync(file).mtime.toLocaleString()})`);
     const { name, bundle } = buildKula(file);
+    addPhotos(bundle.tree, id);
     let replaced = false;
     await storeTree(profile, id, name, bundle, async (old) => {
       replaced = true;
@@ -473,7 +507,8 @@ const commands = {
     const profile = requireProfile();
     if (!profile.vaults[id]) throw new Error(`No vault "${id}" in ${profilePath}.`);
     const { name, bundle } = readSource(args._[2]);
-    await storeTree(profile, id, name, bundle);
+    addPhotos(bundle.tree, id);
+    await storeTree(profile, id, name, bundle, async (old) => bundleLib.carryOver(old.tree, bundle.tree));
   },
   async download() {
     const id = checkId(args._[1]);
@@ -502,12 +537,14 @@ const commands = {
     const file = path.resolve(args._[1] || "");
     if (!args._[1] || !fs.existsSync(file)) throw new Error("Give the .kula file to build.");
     const { name, bundle } = buildKula(file);
+    addPhotos(bundle.tree);
     const out = path.resolve(args._[2] || name.replace(/\.kula$/, ".built.kula"));
     fs.writeFileSync(out, JSON.stringify(bundle), { mode: 0o600 });
     console.log(`Wrote ${out} (${bundle.tree.people.length} people).`);
   },
   async pack() {
     const { name, bundle } = readSource(args._[1]);
+    addPhotos(bundle.tree);
     const out = path.resolve(args._[2] || name);
     fs.writeFileSync(out, JSON.stringify(bundle), { mode: 0o600 });
     console.log(`Wrote ${out} (${bundle.tree.people.length} people).`);

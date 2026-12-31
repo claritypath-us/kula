@@ -124,6 +124,9 @@
           <div class="toolbar-group file-group">
             <button class="btn" type="button" id="save-kula" title="Save this tree as a KULA file (keeps everything)">Save</button>
             <button class="btn" type="button" id="save-vault" title="Save this tree into the unlocked family vault" hidden>Save to vault</button>
+            <button class="btn" type="button" id="add-photos" title="Add face photos; each file is matched by the person's name or ID">Add photos…</button>
+            <input id="photo-many" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+            <input id="photo-one" type="file" accept="image/jpeg,image/png,image/webp" hidden>
             <button class="btn" type="button" id="save-gedcom" title="Export names, dates and relationships as GEDCOM for other genealogy tools">Export GEDCOM</button>
             <button class="btn" type="button" id="open-other" title="Choose a different tree">Open…</button>
           </div>
@@ -227,6 +230,6 @@
   <div class="wheel-tooltip" id="wheel-tooltip" hidden></div>
 
   <script src="vendor/js-yaml.min.js"></script>
-  <script type="module" src="assets/app.js?v=26"></script>
+  <script type="module" src="assets/app.js?v=27"></script>
 </body>
 </html>

@@ -184,13 +184,10 @@ auth:
     # Optional email-domain allowlist, e.g. ["gmail.com"] or ["example.org"].
     # Empty means any Google account may sign in.
     allowed_domains: []
-    # Map Google account emails to sheet PIDs. On sign-in "This is me" is set
-    # to that person, the person card inherits the Gmail avatar, and the panel
-    # shows how they are related. Nothing is written to the public JSON.
-    people: {
-      "vish.ganapathy@gmail.com": D012
-    }
-      # "you@gmail.com": P049
+    # Optional: map Google account emails to sheet PIDs for "This is me". PIDs
+    # move when the sheet is renumbered, so prefer its EMAIL column, which is
+    # used when nothing is listed here. A visitor's own choice always wins.
+    people: {}
     # Set to false to sign in without changing the visitor's "This is me".
     auto_me: true
 

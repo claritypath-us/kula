@@ -1194,3 +1194,27 @@ test("every field in the template is described by the published schema", () => {
   };
   walk(JSON.parse(read("format/template.kula")), schema, "file");
 });
+
+// ---------- Photos ----------
+
+test("a photo file is matched by ID or full name, and only when one person fits", async () => {
+  const { matchPhoto, safeAvatar } = await loadModule("assets/avatar.js");
+  const people = [{ id: "D021", name: { display: "Vish Ganapathy" } }, { id: "D012", name: { display: "Ravi Rao" } }, { id: "E001", name: { display: "Ravi Rao" } }];
+  assert.equal(matchPhoto("D021.jpg", people).id, "D021");
+  assert.equal(matchPhoto("d012 ravi.png", people).id, "D012");
+  assert.equal(matchPhoto("vish-ganapathy.jpeg", people).id, "D021");
+  assert.equal(matchPhoto("Ravi Rao.jpg", people), null);
+  assert.equal(matchPhoto("holiday.jpg", people), null);
+  assert.ok(safeAvatar("data:image/jpeg;base64,AAAA"));
+  for (const bad of ["https://example.org/a.jpg", "data:image/svg+xml;base64,AAAA", 'data:image/png;base64,A" onerror="x', null]) assert.equal(safeAvatar(bad), "");
+});
+
+test("publishing again keeps a photo, but not for someone who took over an ID", () => {
+  const person = (name, avatar) => ({ id: "A", name: { display: name }, ...(avatar && { avatar }) });
+  const next = { people: [person("Ana")], families: [] };
+  bundleLib.carryOver({ people: [person("Ana", "data:x")], families: [] }, next);
+  assert.equal(next.people[0].avatar, "data:x");
+  const moved = { people: [person("Bala")], families: [] };
+  bundleLib.carryOver({ people: [person("Ana", "data:x")], families: [] }, moved);
+  assert.equal(moved.people[0].avatar, undefined);
+});

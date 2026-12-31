@@ -44,6 +44,7 @@ Keep `schema` exactly as shown, and leave `vedic` and `panchang` as `null`.
 | `living` | no | `false` for someone who has died with no known date |
 | `current_location` | no | City only, for living people |
 | `attributes.EMAIL` | no | Their Google address, so sign-in can mark "This is me" |
+| `avatar` | no | Small face photo (data URL); the app adds these, leave it out by hand |
 | `vedic` | no | See below |
 | `ritual` | no | See below |
 

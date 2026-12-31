@@ -4,7 +4,8 @@ import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.j
 import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=9";
 import { loadVadyaar, vadyaarUrl, readFamily, canCast, yearFeed, feedIndex, loadViews, openVadyaar, DEFAULT_URL } from "./vadyaar.js?v=2";
 import { parseGedcom, toGedcom } from "./gedcom.js?v=2";
-import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=4";
+import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=5";
+import { safeAvatar, matchPhoto, shrinkPhoto } from "./avatar.js?v=1";
 import { parseProfile, treeFileName, listVault, readVaultTree, writeVaultTree } from "./vault.js?v=1";
 import { createPanchang, listHTML as panchangListHTML, KIND_ORDER, KIND_LABELS } from "./panchang.js?v=9";
 
@@ -33,7 +34,8 @@ const DEFAULTS = {
   presets: {},
 };
 
-const ME_KEY = "family-tree:me";
+// Each tree remembers who the visitor said they are.
+const ME_KEY = "family-tree:me:v2";
 const AUTH_KEY = "family-tree:google";
 const RECENT_KEY = "kula:recent-links";
 const VAULTS_KEY = "kula:vaults";
@@ -331,15 +333,17 @@ async function fetchTreeBundle(tree) {
 }
 
 function finishBoot() {
-  state.meId = store.get(ME_KEY);
-  if (state.meId && !IDX.people[state.meId]) state.meId = null;
+  const chosen = chosenMe();
+  state.meId = chosen || null;
+  state.authMe = false;
   state.auth = readStoredAuth();
   const google = treeAuth();
   if (!google?.client_id) {
     state.auth = null;
   } else if (state.auth?.email) {
     state.auth.pid = mappedPersonId(google, state.auth.email);
-    if (google.auto_me !== false && state.auth.pid) {
+    // The visitor's own choice, even "nobody", outranks the sign-in.
+    if (chosen === undefined && google.auto_me !== false && state.auth.pid) {
       state.meId = state.auth.pid;
       state.authMe = true;
     }
@@ -708,6 +712,12 @@ function bindPicker() {
   $("#save-kula").addEventListener("click", saveKula);
   $("#save-vault").addEventListener("click", saveOpenTreeToVault);
   $("#save-gedcom").addEventListener("click", saveGedcom);
+  $("#add-photos").addEventListener("click", () => $("#photo-many").click());
+  $("#photo-many").addEventListener("change", (e) => {
+    const files = [...e.target.files];
+    e.target.value = "";
+    if (files.length) addPhotos(files);
+  });
   $("#open-other").addEventListener("click", () => { location.hash = "#/open"; });
 }
 
@@ -803,7 +813,7 @@ async function saveOpenTreeToVault() {
   const btn = $("#save-vault");
   btn.disabled = true;
   try {
-    if (await saveToVault(file, { data: DATA })) window.alert(`Saved to ${state.vault.label} as ${file}.`);
+    if (await saveToVault(file, { data: DATA })) photosUnsaved = false, window.alert(`Saved to ${state.vault.label} as ${file}.`);
   } catch (err) {
     window.alert(err?.message || "Could not save to the vault.");
   } finally {
@@ -820,6 +830,80 @@ function saveKula() {
   if (!DATA) return;
   const bundle = makeBundle({ tree: DATA });
   download(JSON.stringify(bundle), "kula", "application/json");
+  photosUnsaved = false;
+}
+
+// ---------- Photos ----------
+
+// True after a photo changes, until the tree is saved somewhere.
+let photosUnsaved = false;
+window.addEventListener("beforeunload", (e) => {
+  if (photosUnsaved) e.preventDefault();
+});
+
+/** Redraw the views that show faces. */
+function refreshFaces() {
+  route();
+  if (state.selected && !$("#panel").hidden) selectPerson(state.selected);
+}
+
+/**
+ * Set or, with "", remove a person's photo.
+ *
+ * @param {string} pid Person id.
+ * @param {string} avatar Data URL from shrinkPhoto.
+ * @returns {void}
+ */
+function setPhoto(pid, avatar) {
+  const person = IDX.people[pid];
+  if (!person) return;
+  if (avatar) person.avatar = avatar;
+  else delete person.avatar;
+  photosUnsaved = true;
+  refreshFaces();
+}
+
+/** Ask for one picture and give it to a person. */
+function pickPhoto(pid) {
+  const input = $("#photo-one");
+  input.onchange = async () => {
+    const [file] = input.files;
+    input.value = "";
+    if (!file) return;
+    try {
+      setPhoto(pid, await shrinkPhoto(file));
+    } catch {
+      window.alert("That picture could not be read. Use a JPEG, PNG or WebP file.");
+    }
+  };
+  input.click();
+}
+
+/**
+ * Add many pictures at once, matching each to a person by its file name.
+ *
+ * @param {File[]} files Chosen pictures.
+ * @returns {Promise<void>}
+ */
+async function addPhotos(files) {
+  const missed = [];
+  let added = 0;
+  for (const file of files) {
+    const person = matchPhoto(file.name, DATA.people.filter((p) => !p.hidden));
+    try {
+      if (!person) throw new Error("no match");
+      IDX.people[person.id].avatar = await shrinkPhoto(file);
+      added++;
+    } catch {
+      missed.push(file.name);
+    }
+  }
+  if (added) {
+    photosUnsaved = true;
+    refreshFaces();
+  }
+  const where = state.vault?.role === "edit" ? "Save to vault" : "Save";
+  window.alert(`${added} photo(s) added.${added ? ` Choose “${where}” to keep them.` : ""}${missed.length ? `\n\nNot matched or not readable (name each file after the person or their ID):\n${missed.join("\n")}` : ""}`);
 }
 
 /**
@@ -1010,8 +1094,9 @@ function googleAuthFor(person) {
 
 function avatarHTML(person, className = "avatar") {
   const auth = googleAuthFor(person);
-  const face = auth?.picture
-    ? `<img src="${esc(auth.picture)}" alt="" referrerpolicy="no-referrer" loading="lazy">`
+  const picture = (!person.hidden && safeAvatar(person.avatar)) || auth?.picture;
+  const face = picture
+    ? `<img src="${esc(picture)}" alt="" referrerpolicy="no-referrer" loading="lazy">`
     : esc(initials(person));
   return `<span class="${className}">${face}</span>`;
 }
@@ -1993,6 +2078,10 @@ function personPanelHTML(p) {
   const buttons = [`<button class="btn primary" type="button" data-focus="${esc(p.id)}">Center tree here</button>`];
   if (state.meId === p.id) buttons.push(`<button class="btn" type="button" data-action="unme">Clear “me”</button>`);
   else if (!p.hidden) buttons.push(`<button class="btn" type="button" data-action="me" data-id="${esc(p.id)}">${esc(CFG.text.set_me)}</button>`);
+  if (!p.hidden) {
+    buttons.push(`<button class="btn" type="button" data-action="photo" data-id="${esc(p.id)}">${safeAvatar(p.avatar) ? "Change photo" : "Add photo"}</button>`);
+    if (safeAvatar(p.avatar)) buttons.push(`<button class="btn" type="button" data-action="unphoto" data-id="${esc(p.id)}">Remove photo</button>`);
+  }
   if (vedic) buttons.push(`<button class="btn vedic-btn" type="button" data-action="vedic" aria-expanded="false" aria-controls="vedic-${esc(p.id)}">Vedic roots</button>`);
   if (canCast(FAMILY?.members.get(p.id))) buttons.push(`<button class="btn jatagam-btn" type="button" data-action="jatagam" data-id="${esc(p.id)}">Jatagam</button>`);
   parts.push(`<div class="actions">${buttons.join("")}</div>`);
@@ -2329,8 +2418,8 @@ function handleGoogleCredential(response) {
   };
   state.authError = null;
   store.set(AUTH_KEY, JSON.stringify(state.auth));
-  if (linked && google.auto_me !== false) {
-    setMe(linked);
+  if (linked && google.auto_me !== false && chosenMe() === undefined) {
+    showMe(linked);
     state.authMe = true;
   }
 
@@ -2347,7 +2436,7 @@ function signOutGoogle() {
   store.remove(AUTH_KEY);
   state.auth = null;
   state.authError = null;
-  if (state.authMe && authPid && state.meId === authPid) setMe(null);
+  if (state.authMe && authPid && state.meId === authPid) showMe(null);
   state.authMe = false;
   renderAuth();
   refreshMeChip();
@@ -2912,6 +3001,8 @@ function bindEvents() {
       $("#panel").classList.toggle("vedic-open", open);
       return;
     }
+    if (t.dataset.action === "photo") return pickPhoto(t.dataset.id);
+    if (t.dataset.action === "unphoto") return setPhoto(t.dataset.id, "");
     if (t.dataset.action === "jatagam") {
       return openJatagam(t.dataset.id);
     }
@@ -3058,10 +3149,43 @@ function bindEvents() {
   });
 }
 
+/** @returns {Object} Saved "me" choices, keyed by tree. */
+function meChoices() {
+  try {
+    return JSON.parse(store.get(ME_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Who the visitor last said they are in the open tree. People are matched by
+ * uid and name, so renumbered IDs do not move "me" to someone else.
+ *
+ * @returns {string|null|undefined} Person id; null when cleared or no longer
+ *   found; undefined when never chosen.
+ */
+function chosenMe() {
+  const saved = meChoices()[treeFileName(DATA.title)];
+  if (saved === undefined) return undefined;
+  if (!saved) return null;
+  const named = DATA.people.filter((p) => p.name?.display === saved.name);
+  const found = named.find((p) => p.uid === saved.uid) || (named.length === 1 ? named[0] : null);
+  return found && !found.hidden ? found.id : null;
+}
+
+/** Remember the visitor's own choice of "me" (null for nobody) and show it. */
 function setMe(id) {
+  const person = id ? IDX.people[id] : null;
+  const choices = { ...meChoices(), [treeFileName(DATA.title)]: person ? { uid: person.uid, name: person.name?.display } : null };
+  store.set(ME_KEY, JSON.stringify(choices));
+  state.authMe = false;
+  showMe(id);
+}
+
+/** Mark a person as "me" on screen without remembering it. */
+function showMe(id) {
   state.meId = id;
-  if (id) store.set(ME_KEY, id);
-  else store.remove(ME_KEY);
   refreshMeChip();
   markSelectedCards();
   $$(".card").forEach((c) => c.classList.toggle("me", c.dataset.card === id));
