@@ -1676,12 +1676,31 @@ function unionCardHTML(c) {
   const fam = DATA.families?.find((f) => f.id === c.id) || {};
   const marriage = fam.marriage && fam.marriage.year ? `m. ${fam.marriage.year}` : "";
   return `<div class="union-card" data-union="${esc(c.id)}" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px" title="${esc(fam.ref_name || c.id)}">
-    <span class="union-dot"></span>
+    ${fam.father && fam.mother ? SPOUSES_ICON : '<span class="union-dot"></span>'}
     ${marriage ? `<span class="union-label">${esc(marriage)}</span>` : ""}
   </div>`;
 }
 
+// Two linked rings: the circle where a couple meet.
+const SPOUSES_ICON = `<svg class="union-icon" viewBox="0 0 24 24" role="img" aria-label="Spouses">
+  <circle cx="9" cy="13" r="6"></circle><circle cx="15" cy="13" r="6"></circle></svg>`;
+
 const f = (n) => Math.round(n * 10) / 10;
+
+/**
+ * Two heads side by side, marking the line that joins brothers and sisters.
+ *
+ * @param {number} x Centre.
+ * @param {number} y Centre.
+ * @param {string} who Person ids, so the icon fades with its lines.
+ * @returns {string} SVG group.
+ */
+function siblingsIcon(x, y, who) {
+  return `<g class="siblings-icon"${who ? ` data-people="${esc(who)}"` : ""} transform="translate(${f(x)} ${f(y)})">
+    <title>Siblings</title><circle class="badge" r="11"></circle>
+    <circle cx="-3.5" cy="-3" r="2.5"></circle><circle cx="4" cy="-2" r="2.5"></circle>
+    <path d="M-7.5 6a4 4.5 0 0 1 8 0M0.5 6.5a3.5 4 0 0 1 7 0"></path></g>`;
+}
 
 function linksSVG(L) {
   const angular = CFG.layout.connector_style === "angular";
@@ -1704,6 +1723,8 @@ function linksSVG(L) {
           const all = [...sy, ...ty];
           d += `M${f(bus)} ${f(Math.min(...all))}V${f(Math.max(...all))}`;
           for (const y of ty) d += `M${f(bus)} ${f(y)}H${f(tx)}`;
+          // Beside the union, clear of the marriage year under it.
+          if (l.kind === "offspring" && ty.length > 1) extras += siblingsIcon(bus, sy[0] + 34, who);
         } else {
           const m = (tx - sx) * 0.5;
           for (const y1 of sy) {
@@ -1730,6 +1751,11 @@ function linksSVG(L) {
         const all = [...l.sx, ...l.tx];
         d += `M${f(Math.min(...all))} ${f(bus)}H${f(Math.max(...all))}`;
         for (const tx of l.tx) d += `M${f(tx)} ${f(bus)}V${f(ty)}`;
+        if (l.kind === "offspring" && l.tx.length > 1) {
+          // Beside the union, on the side where the line runs further.
+          const side = Math.max(...l.tx) - l.sx[0] >= l.sx[0] - Math.min(...l.tx) ? 1 : -1;
+          extras += siblingsIcon(l.sx[0] + side * 34, bus, who);
+        }
       } else {
         const m = (ty - sy) * 0.5;
         for (const sx of l.sx) {
