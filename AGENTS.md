@@ -27,7 +27,8 @@ gitignored).
 KULA holds no astronomy, festival or lineage rules. They come from the SURYA
 VADYAAR engine (sibling repo `../surya-vadyaar`, loaded at runtime through
 `docs/assets/vadyaar.js`). Change a rule or a date there, with its test, never
-here.
+here. The same holds for the jatagam report: KULA only mounts that app's
+`lib/vadyaar-view.js` into its window.
 
 ## Test / check suite
 

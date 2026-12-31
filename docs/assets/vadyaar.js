@@ -11,9 +11,6 @@ export const DEFAULT_URL = "/surya-vadyaar/";
 
 const HANDOFF = "surya-vadyaar-handoff";
 
-// chart.js names three rasis differently from the engine; order is the same.
-const RASIS = ["Mesha", "Vrishabha", "Mithuna", "Kataka", "Simha", "Kanya", "Tula", "Vrischika", "Dhanus", "Makara", "Kumbha", "Meena"];
-
 // Engine event kinds under KULA's names. Ekadasi and pradosham are left out.
 const FEED_KINDS = {
   shraddha: "shraddha", janma: "janma_nakshatra", amavasya: "amavasya", purnima: "purnima",
@@ -107,34 +104,14 @@ export function feedIndex(now) {
 }
 
 /**
- * A computed birth chart in the shape chart.js draws, with any reading written
- * earlier for this person.
+ * Load the views SURYA VADYAAR shares, so a jatakam looks the same in both
+ * apps. Loaded only when a chart is opened.
  *
- * @param {Object} engine The engine.
- * @param {Object} member From readFamily.
- * @returns {Object} Chart payload.
+ * @param {string} url Address of the app, ending in "/".
+ * @returns {Promise<{mountJatakam: Function}>} The view module.
  */
-export function chartFor(engine, member) {
-  const jatakam = engine.castJatakam(member.birthDate, member.birthTime, member.place);
-  const planets = Object.fromEntries(jatakam.grahas.map((g) => [g.code, {
-    name: g.name, rasi: RASIS[g.rashi], deg: g.degree, nakshatra: g.nakshatra, pada: g.pada, retro: g.retrograde,
-  }]));
-  const rasis = {};
-  for (const [code, rashi] of [["La", jatakam.lagna.rashi], ...jatakam.grahas.map((g) => [g.code, g.rashi])]) {
-    (rasis[RASIS[rashi]] ||= []).push(code);
-  }
-  const chart = {
-    lagna: RASIS[jatakam.lagna.rashi],
-    lagna_deg: jatakam.lagna.degree,
-    moon: { rashi: planets.Mo.rasi, nakshatra: jatakam.nakshatra, pada: jatakam.pada },
-    planets,
-    rasis,
-  };
-  if (member.reading) {
-    chart.commentary = member.reading.text;
-    chart.commentary_meta = { source: "ai", model: member.reading.model, generated: member.reading.date };
-  }
-  return chart;
+export function loadViews(url) {
+  return import(`${url}lib/vadyaar-view.js`);
 }
 
 /**

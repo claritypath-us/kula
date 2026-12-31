@@ -5,6 +5,8 @@
 - `docs/assets/vadyaar.js` loads it and reshapes its answers; `panchang.js`
   renders the Calendar section (`#/panchang`); `readings.js` writes AI readings
   for `vault.mjs readings`.
+- The jatagam window mounts `lib/vadyaar-view.js` in a shadow root; KULA draws
+  no chart of its own.
 - Nothing derived is stored in a `.kula` file (`vedic` and `panchang` are
   `null`). Per-person ritual corrections live in `person.ritual`, filled from
   `~/.kula/trees/<id>/panchang-overrides.json` by `vault.mjs`.

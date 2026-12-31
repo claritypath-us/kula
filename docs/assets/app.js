@@ -2,8 +2,7 @@ import { layoutTree } from "./layout.js?v=9";
 import { layoutOutline, outlineHTML } from "./list.js?v=10";
 import { layoutWheel, wheelHTML, wheelLegendHTML, spotlightIds } from "./wheel.js?v=13";
 import { relationship, sentenceFor, familyLine, descendantBranch } from "./relate.js?v=9";
-import { loadVadyaar, vadyaarUrl, readFamily, canCast, yearFeed, feedIndex, chartFor, openVadyaar, DEFAULT_URL } from "./vadyaar.js?v=1";
-import { renderJatagam } from "./chart.js?v=12";
+import { loadVadyaar, vadyaarUrl, readFamily, canCast, yearFeed, feedIndex, loadViews, openVadyaar, DEFAULT_URL } from "./vadyaar.js?v=2";
 import { parseGedcom, toGedcom } from "./gedcom.js?v=2";
 import { makeBundle, readBundle, BUNDLE_SCHEMA } from "./bundle.js?v=4";
 import { parseProfile, treeFileName, listVault, readVaultTree, writeVaultTree } from "./vault.js?v=1";
@@ -920,63 +919,39 @@ function attributeValue(person, key) {
   return "";
 }
 
-// Recorded details that are not lineage, shown after the roots.
-const VEDIC_LABELS = {
-  rashi: "Rashi",
-  nakshatra: "Nakshatra",
-  pada: "Pada",
-  birth_time: "Birth time",
-  birth_place: "Vedic birth place",
-  chart_url: "Birth chart",
-  notes: "Notes",
-};
-
 /**
- * A person's Vedic roots: gotra, pravara and the other lineage rows come from
- * SURYA VADYAAR; recorded extras follow.
+ * A person's Vedic roots, as SURYA VADYAAR lists them: lineage first, then the
+ * recorded details.
  *
  * @param {Object} person Person in the tree.
  * @returns {{fields: Object[], helps: Object}|null} Rows and their explanations.
  */
 function vedicFor(person) {
   if (!person || person.hidden) return null;
-  const vedic = person.vedic && typeof person.vedic === "object" ? person.vedic : {};
   const fields = [];
   const helps = {};
   const engine = PRIEST?.engine;
-  // These hold the chart and reading, which the Jatagam window shows.
-  const seen = new Set(["pravara", "chart", "reading"]);
   const help = (key) => {
     const found = engine?.rootHelp(key);
     if (found) helps[key] = found;
   };
-  const push = (key, label, value) => fields.push({ key, label, html: esc(value) });
 
   help("vedic_roots");
-  if (engine) {
-    const member = FAMILY?.members.get(person.id);
-    for (const row of member ? engine.vedicRoots(member) : []) {
-      push(row.key, row.label, row.value);
+  const member = engine && FAMILY?.members.get(person.id);
+  if (member) {
+    // The relatives sheet may give some details only as flat attributes.
+    const recorded = { ...member.recorded };
+    for (const key of ["rashi", "nakshatra", "pada", "birth_time", "birth_place", "chart_url", "notes"]) {
+      const value = String(attributeValue(person, key) ?? "").trim();
+      if (value && !recorded[key]) recorded[key] = value;
+    }
+    for (const row of engine.vedicRoots({ ...member, recorded })) {
+      const html = row.href
+        ? `<a href="${esc(row.href)}" target="_blank" rel="noopener noreferrer">${esc(row.value)}</a>`
+        : esc(row.value);
+      fields.push({ key: row.key, label: row.label, html });
       if (row.help) helps[row.key] = row.help;
     }
-    for (const field of engine.ROOT_FIELDS) seen.add(field.kulaKey);
-  }
-  for (const [key, label] of Object.entries(VEDIC_LABELS)) {
-    seen.add(key);
-    const value = String(vedic[key] ?? attributeValue(person, key) ?? "").trim();
-    if (!value) continue;
-    if (key === "chart_url") {
-      if (/^https?:\/\//i.test(value)) {
-        fields.push({ key, label, html: `<a href="${esc(value)}" target="_blank" rel="noopener noreferrer">View chart</a>` });
-      }
-      continue;
-    }
-    push(key, label, value);
-    help(key);
-  }
-  for (const [key, value] of Object.entries(vedic)) {
-    if (seen.has(key) || value == null || value === "") continue;
-    push(key, key.replace(/[_.]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), value);
   }
 
   if (!fields.length) return null;
@@ -987,32 +962,43 @@ function vedicFor(person) {
 
 let chartReturnFocus = null;
 
-function openJatagam(pid) {
+// Removes the shared view from the open jatagam window.
+let chartUnmount = null;
+
+async function openJatagam(pid) {
   const p = IDX?.people[pid];
   const member = FAMILY?.members.get(pid);
   const modal = $("#chart-modal");
   const body = $("#chart-body");
   if (!p || !canCast(member) || !modal || !body) return;
-  const chart = chartFor(PRIEST.engine, member);
-  const birthText = [p.birth?.date, p.birth?.place].filter(Boolean).join(" · ");
-  const html = renderJatagam(chart, {
-    name: p.name?.display || pid,
-    birthText,
-    disclaimer: PRIEST.engine.ROOTS_DISCLAIMER,
-  });
-  if (!html) return;
-  $("#chart-title").textContent = `Jatagam — ${p.name?.display || pid}`;
-  body.innerHTML = html;
-  $("#chart-ask").dataset.id = pid;
   chartReturnFocus = document.activeElement;
+  $("#chart-title").textContent = `Jatagam — ${p.name?.display || pid}`;
+  $("#chart-ask").dataset.id = pid;
+  chartUnmount?.();
+  chartUnmount = null;
+  const holder = document.createElement("div");
+  holder.textContent = "Casting the chart…";
+  body.replaceChildren(holder);
   modal.hidden = false;
   document.body.classList.add("chart-open");
   $(".chart-dialog", modal)?.focus();
+  try {
+    const { mountJatakam } = await loadViews(PRIEST.url);
+    // The window may have been closed or reused while the view was loading.
+    if (!holder.isConnected) return;
+    holder.textContent = "";
+    chartUnmount = mountJatakam(holder, { person: member, reading: member.reading, assetBase: PRIEST.url });
+  } catch {
+    holder.textContent = "Surya Vadyaar could not show this chart. Try again after reloading the page.";
+  }
 }
 
 function closeJatagam() {
   const modal = $("#chart-modal");
   if (modal) modal.hidden = true;
+  chartUnmount?.();
+  chartUnmount = null;
+  $("#chart-body")?.replaceChildren();
   document.body.classList.remove("chart-open");
   chartReturnFocus?.focus?.();
   chartReturnFocus = null;

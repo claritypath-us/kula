@@ -37,8 +37,6 @@ const hasEngine = fs.existsSync(engineFile);
 const engine = hasEngine ? await import(pathToFileURL(engineFile).href) : null;
 const cities = hasEngine ? JSON.parse(fs.readFileSync(path.join(vadyaarDist, "data", "cities.json"), "utf8")) : null;
 const engineTest = hasEngine ? test : test.skip;
-const { RASI_BOXES, GRAHA_ORDER, degText, renderSouthIndianChart, renderChartReport, renderJatagam, narrativeHTML, renderReading } =
-  await loadModule("assets/chart.js");
 const {
   createPanchang, KIND_ORDER, KIND_LABELS, kindLabel, dayParts, monthLabel,
   eventDetail, filterEvents, groupByMonth, eventRowHTML, listHTML,
@@ -855,86 +853,6 @@ test("the wheel route does not auto-open the details panel", () => {
 
 // ---------- Jatagam (birth chart) ----------
 
-const SAMPLE_CHART = {
-  engine: "swisseph-lahiri/test",
-  lagna: "Vrishabha",
-  lagna_deg: 3.25,
-  moon: { rashi: "Tula", nakshatra: "Swati", pada: 4 },
-  planets: {
-    Su: { name: "Sun", rasi: "Dhanus", deg: 16.52, nakshatra: "Purva Ashadha", pada: 1, retro: false },
-    Mo: { name: "Moon", rasi: "Tula", deg: 19.47, nakshatra: "Swati", pada: 4, retro: false },
-    Ma: { name: "Mars", rasi: "Kumbha", deg: 4.11, nakshatra: "Dhanishta", pada: 4, retro: false },
-    Me: { name: "Mercury", rasi: "Dhanus", deg: 8.04, nakshatra: "Mula", pada: 3, retro: false },
-    Ju: { name: "Jupiter", rasi: "Mesha", deg: 1.4, nakshatra: "Ashwini", pada: 1, retro: false },
-    Ve: { name: "Venus", rasi: "Vrischika", deg: 7.71, nakshatra: "Anuradha", pada: 2, retro: false },
-    Sa: { name: "Saturn", rasi: "Mesha", deg: 16.54, nakshatra: "Bharani", pada: 1, retro: true },
-    Ra: { name: "Rahu", rasi: "Kataka", deg: 11.19, nakshatra: "Pushya", pada: 3, retro: true },
-    Ke: { name: "Ketu", rasi: "Makara", deg: 11.19, nakshatra: "Shravana", pada: 1, retro: true },
-  },
-  rasis: {
-    Mesha: ["Ju", "Sa"], Vrishabha: ["La"], Dhanus: ["Su", "Me"], Tula: ["Mo"],
-    Kumbha: ["Ma"], Vrischika: ["Ve"], Kataka: ["Ra"], Makara: ["Ke"],
-  },
-};
-
-test("the South Indian chart fixes the twelve rasis to their traditional boxes", () => {
-  assert.equal(RASI_BOXES.length, 12);
-  const at = (row, col) => RASI_BOXES.find((b) => b.row === row && b.col === col)?.sign;
-  assert.equal(at(0, 1), "Mesha");      // top row, second box
-  assert.equal(at(0, 0), "Meena");      // top-left corner
-  assert.equal(at(0, 3), "Mithuna");    // top-right corner
-  assert.equal(at(3, 3), "Kanya");      // bottom-right corner
-  assert.equal(at(3, 0), "Dhanus");     // bottom-left corner
-  assert.equal(at(3, 2), "Tula");
-  assert.equal(at(2, 0), "Makara");
-  const signs = new Set(RASI_BOXES.map((b) => b.sign));
-  assert.equal(signs.size, 12);
-});
-
-test("the chart renderer places grahas in their rasis and marks the lagna", () => {
-  const html = renderSouthIndianChart(SAMPLE_CHART, { name: "Test Person", birthText: "1 Jan 2000, 12:00 · Chennai" });
-  // Every rasi box appears exactly once with its grid position.
-  for (const { sign, row, col } of RASI_BOXES) {
-    assert.ok(html.includes(`data-sign="${sign}"`), `${sign} box missing`);
-    assert.ok(html.includes(`grid-row:${row + 1}`), `row ${row + 1} missing`);
-    assert.ok(html.includes(`grid-column:${col + 1}`), `col ${col + 1} missing`);
-  }
-  // Sun and Mercury are in Dhanus.
-  const box = html.match(/<div class="rasi-box[^"]*"[^>]*data-sign="Dhanus"[\s\S]*?<\/div>/);
-  assert.ok(box, "Dhanus box not found");
-  assert.ok(box[0].includes("graha-Su"), "Sun should be in Dhanus");
-  assert.ok(box[0].includes("graha-Me"), "Mercury should be in Dhanus");
-  // Lagna box carries the La chip and the lagna class.
-  assert.ok(html.includes('rasi-box lagna'), "lagna box should have the lagna class");
-  assert.ok(html.includes(">La<"), "lagna box should contain the La chip");
-  // Center panel shows name and lagna.
-  assert.ok(html.includes("Test Person"));
-  assert.ok(html.includes("Lagna: Vrishabha"));
-  // Retrograde graha is marked.
-  assert.ok(html.includes('class="retro"'), "retrograde marker missing");
-});
-
-test("the report lists lagna plus all nine grahas in traditional order", () => {
-  const html = renderChartReport(SAMPLE_CHART, { disclaimer: "Test disclaimer." });
-  assert.ok(html.includes("Moon rashi"), "summary missing moon rashi");
-  assert.ok(html.includes("Swati"), "summary missing janma nakshatra");
-  assert.ok(html.includes("pada 4"), "summary missing pada");
-  const bodyRows = [...html.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map((m) => m[1]);
-  assert.deepEqual(bodyRows, ["Lagna", ...GRAHA_ORDER.map((c) => SAMPLE_CHART.planets[c].name)]);
-  assert.ok(html.includes("Retrograde"), "retrograde column should show for Saturn");
-  assert.ok(html.includes("Test disclaimer."));
-  assert.ok(html.includes("Lahiri"));
-});
-
-test("degText renders degrees as deg°min′ and renderJatagam combines grid + report", () => {
-  assert.equal(degText(16.52), "16°31′");
-  assert.equal(degText(0), "0°00′");
-  const html = renderJatagam(SAMPLE_CHART, { name: "X" });
-  assert.ok(html.includes('class="jatagam"'));
-  assert.ok(html.includes("si-chart"));
-  assert.ok(html.includes("chart-report"));
-  assert.equal(renderJatagam(null), "");
-});
 
 // ---------- SURYA VADYAAR, the family priest ----------
 
@@ -976,20 +894,15 @@ engineTest("a chart needs a day, a time and a known birthplace", () => {
   assert.ok(!vadyaar.canCast(family.members.get("P9")), "P9 records only a year");
 });
 
-engineTest("the engine's chart is drawn by KULA's chart renderer", () => {
-  const { family } = sampleFamily();
-  const chart = vadyaar.chartFor(engine, family.members.get("P3"));
-  assert.equal(Object.keys(chart.planets).length, 9);
-  assert.ok(chart.moon.pada >= 1 && chart.moon.pada <= 4);
-  const signs = RASI_BOXES.map((b) => b.sign);
-  for (const sign of [chart.lagna, ...Object.values(chart.planets).map((g) => g.rasi)]) {
-    assert.ok(signs.includes(sign), `${sign} has no box in the chart`);
-  }
-  const html = renderJatagam(chart, { name: "Ravi Vanam" });
-  for (const code of GRAHA_ORDER) assert.ok(html.includes(`graha-${code}`), `${code} missing from the chart`);
-  assert.equal(chart.commentary, undefined);
-  const read = vadyaar.chartFor(engine, { ...family.members.get("P3"), reading: { text: "Calm.", model: "m", date: "2026-01-01" } });
-  assert.ok(renderReading(read).includes("AI-assisted"));
+engineTest("the engine lists recorded details after the lineage", () => {
+  const { data } = sampleFamily();
+  data.people[0].vedic = { ...data.people[0].vedic, notes: "Kept by the family" };
+  const member = vadyaar.readFamily({ engine, cities }, data).members.get(data.people[0].id);
+  assert.equal(engine.vedicRoots(member).at(-1).value, "Kept by the family");
+});
+
+engineTest("SURYA VADYAAR ships the view KULA mounts", () => {
+  assert.ok(fs.existsSync(path.join(vadyaarDist, "lib", "vadyaar-view.js")));
 });
 
 engineTest("the calendar feed is computed from the tree and names its members", () => {
@@ -1147,27 +1060,6 @@ test("GEDCOM reader copes with plain third-party files", () => {
   assert.equal(asha.attributes.NOTES, "first line\nsecond line");
   assert.equal(t.people.find((p) => p.id === "I1").birth.year, 1950);
   assert.throws(() => parseGedcom("hello world"), /no people/);
-});
-
-// ---------- Jatagam narrative reading ----------
-
-test("narrativeHTML escapes input and supports paragraphs, bold and bullets", () => {
-  const html = narrativeHTML("**Moon.** Calm <script>alert(1)</script>\n\n- one\n- two\n\nline a\nline b");
-  assert.ok(!html.includes("<script>"), "markup in commentary must be escaped");
-  assert.ok(html.includes("<strong>Moon.</strong>"));
-  assert.ok(html.includes("<ul><li>one</li><li>two</li></ul>"));
-  assert.ok(html.includes("line a<br>line b"));
-  assert.equal(narrativeHTML(""), "");
-});
-
-test("the reading section appears only when a narrative exists and labels AI text", () => {
-  assert.equal(renderReading(SAMPLE_CHART), "", "no commentary and no traits means no section");
-  const ai = renderReading({ ...SAMPLE_CHART, commentary: "A steady chart.", traits: ["Steady"], commentary_meta: { source: "ai", generated: "2026-12-10" } });
-  assert.ok(ai.includes("A steady chart.") && ai.includes("Steady"));
-  assert.ok(ai.includes("AI-assisted"), "AI readings are labelled");
-  const hand = renderReading({ ...SAMPLE_CHART, commentary: "Written by hand." });
-  assert.ok(!hand.includes("AI-assisted"), "hand-written readings are not labelled as AI");
-  assert.ok(renderJatagam({ ...SAMPLE_CHART, commentary: "Shown in the window." }).includes("Shown in the window."));
 });
 
 // ---------- Bundle ----------
